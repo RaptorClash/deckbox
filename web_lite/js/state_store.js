@@ -14,6 +14,8 @@ export class StateStore {
       topDiscard: null,
       activeColor: null,
       activeSide: 'light',
+      pendingPenaltyDraws: 0,
+      rulesBook: null,
       drawPileCount: 0,
       direction: 1, // 1 (clockwise) or -1 (counter-clockwise)
       turnSeat: 0,
@@ -104,6 +106,15 @@ export class StateStore {
     }
     if (payload.active_color !== undefined) this._state.activeColor = payload.active_color || null;
     if (payload.active_side !== undefined) this._state.activeSide = payload.active_side;
+    if (payload.pending_penalty_draws !== undefined) {
+      this._state.pendingPenaltyDraws = Math.max(0, Number(payload.pending_penalty_draws) || 0);
+    }
+    if (payload.rules_book !== undefined) {
+      const rb = payload.rules_book;
+      this._state.rulesBook = (rb && typeof rb === 'object' && !Array.isArray(rb) && Object.keys(rb).length > 0)
+        ? structuredClone(rb)
+        : null;
+    }
     if (payload.draw_pile_count !== undefined) this._state.drawPileCount = payload.draw_pile_count;
     if (payload.direction !== undefined) this._state.direction = payload.direction;
     if (payload.turn_seat !== undefined) this._state.turnSeat = payload.turn_seat;
@@ -113,7 +124,16 @@ export class StateStore {
         name: p.name,
         cardCount: p.card_count ?? p.cardCount ?? 0,
         calledUno: Boolean(p.called_uno ?? p.calledUno),
-        id: p.id || null
+        id: p.id || null,
+        visibleBacks: Array.isArray(p.visible_backs)
+          ? p.visible_backs
+              .filter(b => b && typeof b === 'object')
+              .map(b => ({
+                color: String(b.color ?? 'wild'),
+                value: String(b.value ?? ''),
+                side: String(b.side ?? 'dark')
+              }))
+          : []
       }));
     }
 

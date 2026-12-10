@@ -45,6 +45,28 @@
   color: #212529;
 }
 
+/* Flip! Dark Side Color Themes */
+.card--pink {
+  background: linear-gradient(145deg, #ec407a, #ad1457);
+  color: #ffffff;
+}
+
+.card--teal {
+  background: linear-gradient(145deg, #26a69a, #00695c);
+  color: #ffffff;
+}
+
+.card--purple {
+  background: linear-gradient(145deg, #8e24aa, #4a148c);
+  color: #ffffff;
+}
+
+.card--orange {
+  background: linear-gradient(145deg, #fb8c00, #e65100);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
 .card--wild {
   background: conic-gradient(#e53935 0 90deg, #1e88e5 90deg 180deg, #43a047 180deg 270deg, #fdd835 270deg 360deg);
   color: #ffffff;
@@ -195,4 +217,78 @@
   color: rgba(255, 255, 255, 0.4);
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+/* Large-Hand Density Scaling (10–30+ cards stay ergonomic on mobile) */
+.hand-tray.hand--dense {
+  gap: 6px;
+  padding: 10px 14px;
+}
+
+.hand-tray.hand--dense .card {
+  width: clamp(62px, 16vw, 88px);
+  height: clamp(90px, 22.5vw, 124px);
+  padding: 6px;
+  margin-left: -10px;
+}
+
+.hand-tray.hand--dense .card:first-child {
+  margin-left: 0;
+}
+
+.hand-tray.hand--massive {
+  gap: 4px;
+  padding: 10px 14px;
+}
+
+.hand-tray.hand--massive .card {
+  width: clamp(54px, 13.5vw, 76px);
+  height: clamp(80px, 19vw, 108px);
+  padding: 5px;
+  margin-left: -16px;
+  border-radius: 8px;
+}
+
+.hand-tray.hand--massive .card:first-child {
+  margin-left: 0;
+}
+
+.hand-tray.hand--massive .card--playable {
+  margin-right: 6px;
+  z-index: 5;
+}
+
+/* Flip! Opposite-Side Mini-Backs */
+.card--mini-back {
+  width: 28px;
+  height: 40px;
+  border-radius: 5px;
+  padding: 2px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.66rem;
+  line-height: 1;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.card--mini-back .mini-back__sym {
+  font-size: 0.52rem;
+  opacity: 0.88;
+}
+
+.flip-backs-grid .card--mini-back {
+  width: 58px;
+  height: 84px;
+  border-radius: 8px;
+  font-size: 1rem;
+  gap: 3px;
+}
+
+.flip-backs-grid .card--mini-back .mini-back__sym {
+  font-size: 0.78rem;
 }

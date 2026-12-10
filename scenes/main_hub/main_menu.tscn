@@ -91,9 +91,10 @@ text = "🎨 Karten-Editor"
 
 [node name="ProfileTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
 layout_mode = 2
-text = "👤 Profil"
+text = "📊 Profil & Statistik"
 
 [node name="StatsTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
+visible = false
 layout_mode = 2
 text = "📊 Statistik"
 
@@ -102,6 +103,7 @@ layout_mode = 2
 text = "⚙ Einstellungen"
 
 [node name="UpdaterTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
+visible = false
 layout_mode = 2
 text = "⬇ Updater"
 
@@ -164,7 +166,7 @@ theme_override_constants/v_separation = 12
 columns = 4
 
 [node name="AlleAblegenCard" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid"]
-custom_minimum_size = Vector2(215, 162)
+custom_minimum_size = Vector2(215, 176)
 layout_mode = 2
 size_flags_horizontal = 0
 
@@ -192,10 +194,20 @@ text = "Ablege-Klassiker in 3D & Web-Lite. Inkl. Gnadenlos, Flip! & eigenen Edit
 autowrap_mode = 3
 
 [node name="SelectUnoBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "▶ Alle Ablegen! auswählen"
+
+[node name="ActionRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
+layout_mode = 2
+
+[node name="UnoRulesBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox/ActionRow"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "? Spielregeln"
 
 [node name="WizardCard" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid"]
 custom_minimum_size = Vector2(215, 162)
@@ -411,6 +423,10 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 text = "🃏 Alle Ablegen! — Match-Setup"
 
+[node name="MatchRulesBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+text = "? Spielregeln"
+
 [node name="OpenSettingsShortcutBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
 layout_mode = 2
 text = "⚙ Grafik, Tisch & TURN-Einstellungen"
@@ -437,6 +453,60 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
+
+[node name="WizardModeRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WizardModeBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🧭 Assistent (Wo sind alle?)"
+
+[node name="ManualModeBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🎛 Manuelle Auswahl"
+
+[node name="WizardBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WizardTitle" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Wo sind deine Mitspieler?"
+
+[node name="WizardWhereRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WhereLocalBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🛋 An diesem Gerät"
+
+[node name="WhereLanBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "📶 Im selben WLAN"
+
+[node name="WhereOnlineBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🌍 Über das Internet"
+
+[node name="ProHelpBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+visible = false
+layout_mode = 2
+text = "🛠 Verbindungsprobleme? / Kostenlose TURN-Server erklärt"
+
+[node name="ProHelpLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3
+text = ""
 
 [node name="ModeLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
@@ -809,6 +879,18 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "⚙ Einstellungen, Steuerung & Netzwerk"
 
+[node name="UiStyleRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+layout_mode = 2
+
+[node name="UiStyleLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/UiStyleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "UI-Stil (Design):"
+
+[node name="UiStyleOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/UiStyleRow"]
+custom_minimum_size = Vector2(215, 32)
+layout_mode = 2
+
 [node name="LanguageRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
 layout_mode = 2
 
@@ -993,6 +1075,11 @@ custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "💾 Alle Einstellungen & TURN speichern"
+
+[node name="OpenUpdaterBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "⬇ Auto-Updater"
 
 [node name="SettingsStatusLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow"]
 layout_mode = 2

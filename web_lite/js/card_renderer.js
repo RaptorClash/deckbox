@@ -8,6 +8,10 @@ export const COLOR_SYMBOLS = {
   blue: { name: 'Diamond', char: '◆', shape: 'diamond' },
   green: { name: 'Circle', char: '●', shape: 'circle' },
   yellow: { name: 'Star', char: '★', shape: 'star' },
+  pink: { name: 'Triangle', char: '▲', shape: 'triangle' },
+  teal: { name: 'Diamond', char: '◆', shape: 'diamond' },
+  purple: { name: 'Circle', char: '●', shape: 'circle' },
+  orange: { name: 'Star', char: '★', shape: 'star' },
   wild: { name: 'Wild', char: '✱', shape: 'wild' }
 };
 
@@ -15,8 +19,14 @@ export const VALUE_LABELS = {
   '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
   '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
   'skip': '⊘',
+  'skip_everyone': '⏭',
   'reverse': '⇄',
   'draw_two': '+2',
+  'draw_five': '+5',
+  'draw_six': '+6',
+  'draw_ten': '+10',
+  'discard_all': 'ALL',
+  'flip': '🔄',
   'wild': 'W',
   'wild_draw_four': '+4'
 };
@@ -160,16 +170,49 @@ export class CardRenderer {
     if (!container) return;
     container.replaceChildren();
 
+    container.classList.remove('hand--empty', 'hand--normal', 'hand--dense', 'hand--massive');
     if (!Array.isArray(cards) || cards.length === 0) {
       container.classList.add('hand--empty');
       return;
     }
 
-    container.classList.remove('hand--empty');
+    if (cards.length >= 18) {
+      container.classList.add('hand--massive');
+    } else if (cards.length >= 10) {
+      container.classList.add('hand--dense');
+    } else {
+      container.classList.add('hand--normal');
+    }
+
     for (const card of cards) {
       const cardEl = this.renderCard(card, options);
       container.appendChild(cardEl);
     }
+  }
+
+  renderMiniBack(back) {
+    const doc = globalThis.document;
+    const el = doc.createElement('div');
+    const color = String(back?.color || 'wild').toLowerCase();
+    const rawValue = String(back?.value ?? '?').replace(/[<>"'&]/g, '');
+    const displayLabel = VALUE_LABELS[rawValue] || rawValue;
+    const symbolInfo = COLOR_SYMBOLS[color] || COLOR_SYMBOLS.wild;
+
+    el.classList.add('card--mini-back', `card--${color}`);
+    el.setAttribute('aria-label', `${color} ${displayLabel}`.trim());
+
+    const valSpan = doc.createElement('span');
+    valSpan.classList.add('mini-back__val');
+    valSpan.textContent = displayLabel;
+    el.appendChild(valSpan);
+
+    const symSpan = doc.createElement('span');
+    symSpan.classList.add('mini-back__sym', `symbol-${symbolInfo.shape}`);
+    symSpan.setAttribute('aria-hidden', 'true');
+    symSpan.textContent = symbolInfo.char;
+    el.appendChild(symSpan);
+
+    return el;
   }
 
   renderDeck(count, container) {

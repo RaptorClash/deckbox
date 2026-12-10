@@ -24,6 +24,7 @@
         <span class="status-text">Connecting...</span>
       </div>
       <div class="header-controls">
+        <button id="btn-rules" class="btn-header-icon btn-header-icon--hidden" type="button">? Regeln</button>
         <div id="room-badge" class="badge badge--room">PIN: <strong id="display-room-code">----</strong></div>
         <select id="role-selector" class="role-select" aria-label="Select Role">
           <option value="player">Player</option>
@@ -35,9 +36,16 @@
 
     <!-- Main Game Arena -->
     <main class="game-arena">
+      <!-- Always-visible Opponents & Flip! Visible Backs Strip -->
+      <section id="opponents-strip" class="opponents-strip opponents-strip--empty" aria-label="Gegner"></section>
+
       <!-- Center Table Playmat (Visible across all roles) -->
       <section id="table-playmat" class="playmat-container" aria-label="Game Table">
-        <div class="turn-banner" id="turn-banner">Waiting for players...</div>
+        <div class="arena-meta-row">
+          <div class="turn-banner" id="turn-banner">Waiting for players...</div>
+          <div id="active-color-pill" class="active-color-pill">Farbe: --</div>
+        </div>
+        <div id="penalty-banner" class="penalty-banner penalty-banner--hidden" aria-live="polite"></div>
         <div class="table-center">
           <div id="draw-deck-container" class="deck-area"></div>
           <div id="discard-pile-container" class="discard-area"></div>
@@ -58,6 +66,7 @@
 
       <!-- Player Action Bar (Visible only in Player role) -->
       <nav id="player-actions" class="action-bar" aria-label="Player Actions">
+        <button id="btn-sort-playable" class="btn btn--sort" type="button">✨ Spielbare</button>
         <button id="btn-draw" class="btn btn--action btn--draw" disabled>Karte ziehen</button>
         <button id="btn-uno" class="btn btn--action btn--uno">LETZTE!</button>
       </nav>
@@ -109,6 +118,24 @@
           <button type="submit" id="btn-submit-join" class="btn btn--primary btn--full">Join Match</button>
         </form>
       </div>
+    </dialog>
+
+    <!-- Active-Game Rulebook Modal (synced from host) -->
+    <dialog id="rules-modal" class="modal-dialog modal-dialog--wide">
+      <div class="modal-header-row">
+        <h3 class="modal-title">Spielregeln</h3>
+        <button id="btn-close-rules" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <div id="rules-modal-body" class="modal-scroll-body"></div>
+    </dialog>
+
+    <!-- Flip! Full Opponent Backs Modal -->
+    <dialog id="flip-backs-modal" class="modal-dialog modal-dialog--wide">
+      <div class="modal-header-row">
+        <h3 id="flip-backs-title" class="modal-title">Flip! Rückseiten</h3>
+        <button id="btn-close-flip-backs" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <div id="flip-backs-grid" class="modal-scroll-body flip-backs-grid"></div>
     </dialog>
   </div>
 

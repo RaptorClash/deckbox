@@ -99,6 +99,9 @@ func handle_json_rpc(_peer_id: int, request: Dictionary) -> Dictionary:
 		"get_public_state":
 			var pub = cartridge.get_public_state() if cartridge.has_method("get_public_state") else {}
 			return { "jsonrpc": "2.0", "id": rpc_id, "result": pub }
+		"get_rules_book":
+			var rb = cartridge.get_rules_book() if cartridge.has_method("get_rules_book") else {}
+			return { "jsonrpc": "2.0", "id": rpc_id, "result": rb }
 		"get_player_view":
 			var p_id = str(params.get("player_id", ""))
 			var view = cartridge.get_player_view(p_id) if cartridge.has_method("get_player_view") else {}

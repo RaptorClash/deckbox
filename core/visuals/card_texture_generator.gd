@@ -292,8 +292,12 @@ static func _get_or_create_material(skin: String, key: String, is_special: bool,
 	mat.albedo_texture = tex
 	mat.albedo_color = tint
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mat.roughness = 0.78 if tint != Color(1.0, 1.0, 1.0, 1.0) else (0.38 if is_special else 0.52)
-	mat.metallic = 0.10 if (is_special and tint == Color(1.0, 1.0, 1.0, 1.0)) else 0.0
+	mat.roughness = 0.74 if tint != Color(1.0, 1.0, 1.0, 1.0) else (0.34 if is_special else 0.46)
+	mat.metallic = 0.12 if (is_special and tint == Color(1.0, 1.0, 1.0, 1.0)) else 0.02
+	if tint == Color(1.0, 1.0, 1.0, 1.0):
+		mat.clearcoat_enabled = true
+		mat.clearcoat = 0.20
+		mat.clearcoat_roughness = 0.25
 	if is_special and tint == Color(1.0, 1.0, 1.0, 1.0):
 		mat.rim_enabled = true
 		mat.rim = 0.25
@@ -414,8 +418,9 @@ static func _draw_minimal_dark_front(img: Image, col_name: String, val_name: Str
 	var shadow = Color(0.02, 0.02, 0.04, 0.9)
 
 	img.fill(bg)
-	_fill_rounded_rect(img, Rect2i(8, 8, TEX_W - 16, TEX_H - 16), 16, accent)
+	_fill_rounded_rect(img, Rect2i(7, 7, TEX_W - 14, TEX_H - 14), 16, accent)
 	_fill_rounded_rect(img, Rect2i(13, 13, TEX_W - 26, TEX_H - 26), 12, inner_bg)
+	_fill_rounded_rect(img, Rect2i(16, TEX_H / 2, TEX_W - 32, TEX_H / 2 - 16), 10, inner_bg.darkened(0.18))
 
 	var cx = TEX_W * 0.5
 	var cy = TEX_H * 0.5

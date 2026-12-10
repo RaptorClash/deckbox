@@ -69,13 +69,18 @@ var _cur_flip_angle: float = 0.0
 @onready var preview_rotate_check: CheckButton = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow/PreviewRotateCheck
 
 func _ready() -> void:
-	theme = UIThemeScript.create_theme()
+	var prof_svc = load("res://core/profile/profile_service.gd").new()
+	var prof = prof_svc.load_profile()
+	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	model = PackEditorModelScript.new()
 	pack_manager = CardPackManagerScript.new()
 	_setup_options()
 	_setup_3d_card_stage()
 	_sync_ui_from_model()
 	_update_card_preview()
+
+func apply_ui_style(style_id: String) -> void:
+	theme = UIThemeScript.create_theme(style_id)
 
 func _process(delta: float) -> void:
 	if _preview_card_node == null or not is_instance_valid(_preview_card_node):

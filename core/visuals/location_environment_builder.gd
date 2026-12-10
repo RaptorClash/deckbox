@@ -157,19 +157,23 @@ static func _apply_table_materials(table_node: Node3D, cfg: Dictionary) -> void:
 
 				if "felt" in nname or "felt" in mat_name or "cloth" in mat_name or "surface" in nname:
 					target_mat.albedo_color = felt_col
-					target_mat.roughness = 0.85
+					target_mat.roughness = 0.88
+					target_mat.metallic = 0.02
 				elif "neon" in nname or "neon" in mat_name or "ring" in nname or "glow" in mat_name or "led" in mat_name:
 					target_mat.albedo_color = accent_col
 					target_mat.emission_enabled = true
 					target_mat.emission = accent_col
-					target_mat.emission_energy_multiplier = 1.4
+					target_mat.emission_energy_multiplier = 1.55
 				elif "rim" in nname or "wood" in mat_name or "frame" in nname or "leg" in nname:
 					target_mat.albedo_color = rim_col
-					target_mat.roughness = 0.55
+					target_mat.roughness = 0.42
+					target_mat.metallic = 0.08
 				elif s_idx == 0:
 					target_mat.albedo_color = felt_col
+					target_mat.roughness = 0.88
 				else:
 					target_mat.albedo_color = rim_col
+					target_mat.roughness = 0.48
 
 				mi.set_surface_override_material(s_idx, target_mat)
 

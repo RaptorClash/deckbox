@@ -45,12 +45,14 @@ func apply_quality_preset(preset: String) -> void:
 		"medium":
 			if key_light:
 				key_light.shadow_enabled = true
+				key_light.shadow_blur = 1.4
 			if world_env and world_env.environment:
 				world_env.environment.glow_enabled = (theme_id == "arcade_ps5")
 				world_env.environment.ssao_enabled = false
 		"high", _:
 			if key_light:
 				key_light.shadow_enabled = true
+				key_light.shadow_blur = 1.8
 			if world_env and world_env.environment:
 				world_env.environment.glow_enabled = (theme_id == "arcade_ps5")
 				world_env.environment.ssao_enabled = false
@@ -87,15 +89,15 @@ func _update_camera_rig() -> void:
 		target = Vector3(0.0, 0.75, 0.0)
 		cam_fov = 54.0
 	elif _view_mode == "clean_25d":
-		# Crisp high-angle 2.5D top-down overview
-		cam_pos = Vector3(0.0, 2.28 * cam_scale, 0.70 * cam_scale)
-		target = Vector3(0.0, 0.75, 0.08)
-		cam_fov = 52.0
+		# Crisp high-angle 2.5D top-down overview (high readability on smaller screens / Android)
+		cam_pos = Vector3(0.0, 2.08 * cam_scale, 0.62 * cam_scale)
+		target = Vector3(0.0, 0.75, 0.06)
+		cam_fov = 50.0
 	elif _view_mode == "hybrid_25d":
 		# Slightly higher view leaving clean foreground room for the 2.5D curved hand fan
-		cam_pos = Vector3(0.0, 1.92 * cam_scale, 1.32 * cam_scale)
-		target = Vector3(0.0, 0.72, 0.14)
-		cam_fov = 56.0
+		cam_pos = Vector3(0.0, 1.84 * cam_scale, 1.24 * cam_scale)
+		target = Vector3(0.0, 0.72, 0.12)
+		cam_fov = 54.0
 	else:
 		# Full 3D Immersive over-the-hand perspective
 		var extra_h = (cam_scale - 1.0) * 0.75

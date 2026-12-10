@@ -35,11 +35,16 @@ var _donut_chart: Control
 var _bar_chart: Control
 
 func _ready() -> void:
-	theme = UIThemeScript.create_theme()
+	var prof_svc = load("res://core/profile/profile_service.gd").new()
+	var prof = prof_svc.load_profile()
+	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	_apply_kpi_card_styles()
 	_stats_svc = StatsServiceScript.new()
 	_init_charts()
 	apply_language()
+
+func apply_ui_style(style_id: String) -> void:
+	theme = UIThemeScript.create_theme(style_id)
 
 func _set_rel_text(rel_path: String, key: String) -> void:
 	var n = get_node_or_null(rel_path)

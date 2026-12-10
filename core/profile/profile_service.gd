@@ -8,6 +8,7 @@ const DEFAULT_THEME_PRESET: String = "arcade_ps5"
 const DEFAULT_QUALITY_PRESET: String = "high"
 const DEFAULT_AVATAR_ID: String = "avatar_default_01"
 const DEFAULT_CARD_BACK: String = "classic_blue"
+const DEFAULT_UI_STYLE: String = "warm_slate"
 
 var _storage_path: String = DEFAULT_STORAGE_PATH
 var _profile_data: Dictionary = {}
@@ -44,6 +45,7 @@ func create_default_profile(display_name: String = "Player") -> Dictionary:
 		"quality_preset": DEFAULT_QUALITY_PRESET,
 		"view_mode": "full_3d",
 		"card_skin": "classic_arcade",
+		"ui_style": DEFAULT_UI_STYLE,
 		"bot_speed": "normal",
 		"turn_url": "",
 		"turn_username": "",
@@ -166,6 +168,8 @@ func migrate_schema(data: Dictionary) -> Dictionary:
 			migrated["uuid"] = migrated["player_id"]
 		if not migrated.has("keypair"):
 			migrated["keypair"] = _generate_keypair()
+		if not migrated.has("ui_style") or str(migrated.get("ui_style", "")).strip_edges().is_empty():
+			migrated["ui_style"] = DEFAULT_UI_STYLE
 	else:
 		# Retain all future fields non-destructively
 		if not migrated.has("preferred_back") and migrated.has("preferred_card_back"):
@@ -202,6 +206,8 @@ func migrate_schema(data: Dictionary) -> Dictionary:
 			migrated["sfx_volume"] = 0.9
 		if not migrated.has("animation_speed"):
 			migrated["animation_speed"] = 1.0
+		if not migrated.has("ui_style") or str(migrated.get("ui_style", "")).strip_edges().is_empty():
+			migrated["ui_style"] = DEFAULT_UI_STYLE
 
 	return migrated
 

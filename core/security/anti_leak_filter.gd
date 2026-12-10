@@ -46,18 +46,33 @@ static func filter_public_state(game: Object) -> Dictionary:
 		if raw_top.has("chosen_color"):
 			sanitized_top["chosen_color"] = raw_top["chosen_color"]
 
+	var is_flip_mode := false
+	if "rules_config" in game and game.rules_config is Dictionary:
+		is_flip_mode = bool(game.rules_config.get("expansion_flip", false))
+	var current_side := "light"
+	if "active_side" in game:
+		var s := str(game.active_side).to_lower()
+		if s == "dark" or s == "light":
+			current_side = s
+	var opp_side := "dark" if current_side == "light" else "light"
+	var opp_color_key := opp_side + "_color"
+	var opp_val_key := opp_side + "_value"
+
 	var player_summaries: Array[Dictionary] = []
 	if "players" in game and game.players is Array:
 		for p in game.players:
 			if p is Dictionary:
 				var p_id = str(p.get("player_id", ""))
+				var raw_p_hand: Array = []
 				var card_count = 0
-				if game.has_method("get_player_card_count"):
-					card_count = game.get_player_card_count(p_id)
-				elif "player_hands" in game and game.player_hands is Dictionary and game.player_hands.has(p_id):
-					card_count = game.player_hands[p_id].size()
+				if "player_hands" in game and game.player_hands is Dictionary and game.player_hands.has(p_id):
+					raw_p_hand = game.player_hands[p_id]
+					card_count = raw_p_hand.size()
 				elif "hands" in game and game.hands is Dictionary and game.hands.has(p_id):
-					card_count = game.hands[p_id].size()
+					raw_p_hand = game.hands[p_id]
+					card_count = raw_p_hand.size()
+				elif game.has_method("get_player_card_count"):
+					card_count = game.get_player_card_count(p_id)
 				elif p.has("card_count"):
 					card_count = int(p.get("card_count", 0))
 
@@ -69,6 +84,20 @@ static func filter_public_state(game: Object) -> Dictionary:
 					"is_bot": bool(p.get("is_bot", false)),
 					"eliminated": bool(p.get("eliminated", false))
 				}
+				if is_flip_mode:
+					var backs: Array[Dictionary] = []
+					for hc in raw_p_hand:
+						if hc is Dictionary:
+							var bc := str(hc.get(opp_color_key, "wild"))
+							var bv := str(hc.get(opp_val_key, ""))
+							if bv.is_empty():
+								bv = str(hc.get("value", ""))
+							backs.append({
+								"color": bc,
+								"value": bv,
+								"side": opp_side
+							})
+					summary["visible_backs"] = backs
 				player_summaries.append(summary)
 
 	var pub_state = {
@@ -90,6 +119,10 @@ static func filter_public_state(game: Object) -> Dictionary:
 		pub_state["active_side"] = str(game.active_side)
 	if "mercy_hand_limit" in game:
 		pub_state["mercy_hand_limit"] = int(game.mercy_hand_limit)
+	if game.has_method("get_rules_book"):
+		var rb = game.get_rules_book()
+		if rb is Dictionary and not rb.is_empty():
+			pub_state["rules_book"] = rb.duplicate(true)
 
 	return pub_state
 

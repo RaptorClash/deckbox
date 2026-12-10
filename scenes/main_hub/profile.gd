@@ -28,14 +28,18 @@ var _backup_svc: RefCounted
 @onready var status_label: Label = $VBoxContainer/Footer/StatusLabel
 
 func _ready() -> void:
-	theme = UIThemeScript.create_theme()
 	_profile_svc = ProfileServiceScript.new()
+	var prof = _profile_svc.load_profile()
+	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	_audio_controls = AudioControlsScript.new()
 	_backup_svc = BackupServiceScript.new()
 
 	_init_pickers()
 	load_current_profile()
 	apply_language()
+
+func apply_ui_style(style_id: String) -> void:
+	theme = UIThemeScript.create_theme(style_id)
 
 func apply_language() -> void:
 	var title_lbl = get_node_or_null("VBoxContainer/Header/Title")

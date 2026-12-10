@@ -19,6 +19,7 @@ const QRCodeScript = preload("res://core/network/qr_code.gd")
 const I18nServiceScript = preload("res://core/i18n/i18n_service.gd")
 const KeybindServiceScript = preload("res://core/input/keybind_service.gd")
 const ProfileServiceScript = preload("res://core/profile/profile_service.gd")
+const RulesBookDialogScript = preload("res://scenes/components/rules_book_dialog.gd")
 const CardMeshScene = preload("res://assets/3d/card_rounded.glb")
 
 const REACTION_WINDOW_SEC: float = 4.0
@@ -65,7 +66,11 @@ var active_bot_speed: String = "normal"
 var active_bot_difficulty: String = "normal"
 var active_location_id: String = "cozy_house"
 var active_jukebox_mode: String = "auto"
+var active_ui_style: String = "warm_slate"
 var colorblind_mode: bool = true
+var _rules_dialog: AcceptDialog = null
+var _flip_backs_dialog: AcceptDialog = null
+var _flip_backs_grid: GridContainer = null
 var pending_wild_card_id: String = ""
 var _local_human_ids: Array[String] = []
 var _last_revealed_human_id: String = ""
@@ -112,6 +117,7 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var color_dot: ColorRect = $HudLayer/TopLeftBar/StatusPill/StatusBox/ColorDot
 @onready var active_color_label: Label = $HudLayer/TopLeftBar/StatusPill/StatusBox/ActiveColorLabel
 @onready var penalty_label: Label = $HudLayer/TopLeftBar/StatusPill/StatusBox/PenaltyLabel
+@onready var rules_btn: Button = $HudLayer/TopRightControls/RulesBtn
 @onready var view_mode_quick_btn: Button = $HudLayer/TopRightControls/ViewModeQuickBtn
 @onready var quick_drawer: PanelContainer = $HudLayer/QuickSettingsDrawer
 @onready var view_mode_option: OptionButton = $HudLayer/QuickSettingsDrawer/DrawerBox/ViewModeRow/ViewModeOption
@@ -169,8 +175,18 @@ func _ready() -> void:
 	if prof is Dictionary:
 		active_location_id = str(prof.get("location_id", active_location_id))
 		active_jukebox_mode = str(prof.get("jukebox_mode", active_jukebox_mode))
+		active_ui_style = UIThemeScript.normalize_style_id(str(prof.get("ui_style", active_ui_style)))
 		if prof.get("keybinds", null) is Dictionary:
 			_keybind_svc.load_from_dict(prof["keybinds"])
+
+	theme = UIThemeScript.create_theme(active_ui_style)
+	_apply_hud_accent_styles()
+
+	_rules_dialog = RulesBookDialogScript.new()
+	add_child(_rules_dialog)
+	_init_flip_backs_dialog()
+	if rules_btn != null:
+		rules_btn.pressed.connect(open_active_game_rules)
 
 	sfx_player = SoundEffectsPlayerScript.new()
 	add_child(sfx_player)
@@ -192,6 +208,8 @@ func _set_rel_text(rel_path: String, key: String, params: Dictionary = {}) -> vo
 
 func apply_language() -> void:
 	_set_rel_text("HudLayer/TopLeftBar/BackButton", "hud.hub_btn")
+	if rules_btn != null:
+		rules_btn.text = I18nServiceScript.t("ui.rules.btn")
 	_set_rel_text("HudLayer/TopRightControls/SettingsToggleBtn", "hud.options_btn")
 	_set_rel_text("HudLayer/QuickSettingsDrawer/DrawerBox/DrawerTitle", "hud.drawer_title")
 	_set_rel_text("HudLayer/QuickSettingsDrawer/DrawerBox/ViewModeRow/Lbl", "settings.view_mode")
@@ -347,6 +365,10 @@ func configure_match(options: Dictionary = {}) -> void:
 	var speed_m = str(options.get("bot_speed", active_bot_speed))
 	active_location_id = str(options.get("location_id", active_location_id))
 	active_jukebox_mode = str(options.get("jukebox_mode", active_jukebox_mode))
+	if options.has("ui_style"):
+		active_ui_style = UIThemeScript.normalize_style_id(str(options.get("ui_style", active_ui_style)))
+		theme = UIThemeScript.create_theme(active_ui_style)
+		_apply_hud_accent_styles()
 	if _keybind_svc != null and options.has("keybinds") and options["keybinds"] is Dictionary:
 		_keybind_svc.load_from_dict(options["keybinds"])
 	active_bot_difficulty = str(options.get("bot_difficulty", active_bot_difficulty)).to_lower().strip_edges()
@@ -485,6 +507,8 @@ func configure_match(options: Dictionary = {}) -> void:
 	set_table_theme(theme_id)
 	set_quality_preset(quality)
 	set_view_mode(active_view_mode)
+	if rules_btn != null:
+		rules_btn.visible = not _get_active_rules_book().is_empty()
 	if sfx_player != null:
 		sfx_player.play_jukebox(active_jukebox_mode, active_location_id)
 	if cartridge != null and not cartridge.is_round_over():
@@ -771,7 +795,11 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 			child.queue_free()
 
 		var players_list = pub_state.get("players", [])
-		var max_fan_cards = 5 if total_players > 10 else 8
+		var max_fan_cards = 8
+		if is_flip:
+			max_fan_cards = 20 if total_players <= 4 else (12 if total_players <= 8 else 8)
+		else:
+			max_fan_cards = 5 if total_players > 10 else 8
 		var opp_scale = 1.45 if total_players > 10 else 1.85
 		for p in players_list:
 			var seat_idx = int(p.get("seat", 0))
@@ -787,24 +815,28 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				fan_holder.transform.basis = Basis.looking_at(dir_to_center.normalized(), Vector3.UP)
 			opponent_hands_3d_root.add_child(fan_holder)
 
+			var vis_backs: Array = p.get("visible_backs", []) if p.get("visible_backs") is Array else []
 			var opp_real_hand: Array = []
-			if is_flip and cartridge != null:
+			if is_flip and vis_backs.is_empty() and cartridge != null:
 				var p_obj = cartridge.get_player_by_seat(seat_idx)
 				var p_id = str(p_obj.get("player_id", ""))
 				opp_real_hand = cartridge.player_hands.get(p_id, [])
 
 			var c_count = clampi(int(p.get("card_count", 0)), 0, max_fan_cards)
-			var spacing = 0.036 if total_players > 10 else 0.048
+			var base_spacing = 0.036 if total_players > 10 else 0.048
+			var spacing = minf(base_spacing, 0.44 / float(maxi(1, c_count))) if c_count > 9 else base_spacing
 			for c_idx in range(c_count):
 				var card_3d = CardMeshScene.instantiate()
 				if card_3d != null:
 					var offset_norm = float(c_idx) - float(maxi(0, c_count - 1)) * 0.5
-					card_3d.position = Vector3(offset_norm * spacing, 0.055, abs(offset_norm) * 0.007)
-					card_3d.transform.basis = Basis(Vector3.RIGHT, deg_to_rad(64.0)) * Basis(Vector3.UP, deg_to_rad(-offset_norm * 4.5))
+					card_3d.position = Vector3(offset_norm * spacing, 0.055, abs(offset_norm) * 0.005)
+					card_3d.transform.basis = Basis(Vector3.RIGHT, deg_to_rad(64.0)) * Basis(Vector3.UP, deg_to_rad(-offset_norm * (2.6 if c_count > 10 else 4.5)))
 					card_3d.scale = Vector3.ONE * opp_scale
 					var opp_back: Dictionary = {}
 					if is_flip:
-						if c_idx < opp_real_hand.size() and opp_real_hand[c_idx] is Dictionary:
+						if c_idx < vis_backs.size() and vis_backs[c_idx] is Dictionary:
+							opp_back = vis_backs[c_idx]
+						elif c_idx < opp_real_hand.size() and opp_real_hand[c_idx] is Dictionary:
 							opp_back = UnoRulesScript.get_opposite_side_card(opp_real_hand[c_idx], cur_side)
 						else:
 							opp_back = { "color": "pink" if cur_side == "light" else "red", "value": "1" }
@@ -1357,12 +1389,13 @@ func _rebuild_25d_hand_fan(my_view: Dictionary) -> void:
 		return
 
 	var layer_w = hand_cards_layer.size.x if hand_cards_layer.size.x > 100.0 else 1100.0
-	var card_w = 104.0
-	var card_h = 148.0
-	var max_total_w = minf(layer_w - 220.0, 960.0)
-	var step_x = minf(74.0, max_total_w / float(maxi(1, count)))
+	var scale_f := clampf(1.0 - float(maxi(0, count - 12)) * 0.018, 0.70, 1.0)
+	var card_w = 104.0 * scale_f
+	var card_h = 148.0 * scale_f
+	var max_total_w = maxf(320.0, layer_w - 180.0)
+	var step_x = clampf(max_total_w / float(maxi(1, count)), 26.0, 74.0)
 	var total_span = float(count - 1) * step_x + card_w
-	var start_x = (layer_w - total_span) * 0.5
+	var start_x = maxf(16.0, (layer_w - total_span) * 0.5)
 
 	for idx in range(count):
 		var card = hand[idx]
@@ -1442,12 +1475,15 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 		var is_fin = bool(p.get("finished", false))
 		var is_skipped = (p_seat == _last_skipped_seat and _skip_banner_time_left > 0.0)
 		var badge = PanelContainer.new()
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vis_backs: Array = p.get("visible_backs", []) if p.get("visible_backs") is Array else []
+		var show_backs_btn := (_is_flip_enabled() and not vis_backs.is_empty() and not is_elim and not is_fin)
+		badge.mouse_filter = Control.MOUSE_FILTER_PASS if show_backs_btn else Control.MOUSE_FILTER_IGNORE
 		badge.add_theme_stylebox_override("panel", UIThemeScript.make_badge_style(Color(1.0, 0.35, 0.35, 0.85) if is_skipped else Color(0.32, 0.72, 1.0, 0.55), is_active))
 		if is_elim or is_fin:
 			badge.modulate = Color(0.58, 0.58, 0.62, 0.78)
 
 		var hbox = HBoxContainer.new()
+		hbox.mouse_filter = Control.MOUSE_FILTER_PASS if show_backs_btn else Control.MOUSE_FILTER_IGNORE
 		hbox.add_theme_constant_override("separation", 6)
 		var name_lbl = Label.new()
 		var p_name = str(p.get("name", "P%d" % p_seat))
@@ -1461,6 +1497,14 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 		count_lbl.add_theme_font_size_override("font_size", 12 if compact else 14)
 		count_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35) if is_skipped else (Color(1.0, 0.85, 0.35) if is_active else Color(0.75, 0.90, 1.0)))
 		hbox.add_child(count_lbl)
+
+		if show_backs_btn:
+			var backs_btn = Button.new()
+			backs_btn.text = I18nServiceScript.t("hud.flip_backs_btn", { "count": vis_backs.size() })
+			backs_btn.custom_minimum_size = Vector2(0, 24)
+			backs_btn.add_theme_font_size_override("font_size", 11)
+			backs_btn.pressed.connect(open_opponent_flip_backs.bind(p_seat))
+			hbox.add_child(backs_btn)
 
 		badge.add_child(hbox)
 		opponent_badges_root.add_child(badge)
@@ -1933,6 +1977,78 @@ func _on_back_button_pressed() -> void:
 	if sfx_player != null:
 		sfx_player.stop_ambient_lounge()
 	back_requested.emit()
+
+func _get_active_rules_book() -> Dictionary:
+	if cartridge != null and cartridge.has_method("get_rules_book"):
+		var rb = cartridge.get_rules_book()
+		if rb is Dictionary:
+			return rb
+	return {}
+
+func open_active_game_rules() -> bool:
+	var rb := _get_active_rules_book()
+	if rb.is_empty() or _rules_dialog == null:
+		return false
+	return _rules_dialog.open_for_rules(rb, I18nServiceScript.get_active_language(), active_ui_style)
+
+func _init_flip_backs_dialog() -> void:
+	_flip_backs_dialog = AcceptDialog.new()
+	_flip_backs_dialog.title = "Sichtbare Rückseiten"
+	_flip_backs_dialog.min_size = Vector2i(620, 420)
+	_flip_backs_dialog.theme = UIThemeScript.create_theme(active_ui_style)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580, 340)
+	_flip_backs_grid = GridContainer.new()
+	_flip_backs_grid.columns = 6
+	_flip_backs_grid.add_theme_constant_override("h_separation", 8)
+	_flip_backs_grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(_flip_backs_grid)
+	_flip_backs_dialog.add_child(scroll)
+	add_child(_flip_backs_dialog)
+
+func open_opponent_flip_backs(seat_idx: int) -> bool:
+	if cartridge == null or _flip_backs_dialog == null or _flip_backs_grid == null:
+		return false
+	var pub_state: Dictionary = cartridge.get_public_state()
+	var target_p: Dictionary = {}
+	for p in pub_state.get("players", []):
+		if p is Dictionary and int(p.get("seat", -1)) == seat_idx:
+			target_p = p
+			break
+	if target_p.is_empty():
+		return false
+	var backs: Array = target_p.get("visible_backs", []) if target_p.get("visible_backs") is Array else []
+	if backs.is_empty():
+		return false
+
+	_flip_backs_dialog.theme = UIThemeScript.create_theme(active_ui_style)
+	var opp_side := str(backs[0].get("side", "dark"))
+	var side_label := "Dunkel" if opp_side == "dark" else "Hell"
+	_flip_backs_dialog.title = I18nServiceScript.t("hud.flip_backs_title", {
+		"player": str(target_p.get("name", "Spieler %d" % seat_idx)),
+		"side": side_label
+	})
+
+	for ch in _flip_backs_grid.get_children():
+		_flip_backs_grid.remove_child(ch)
+		ch.queue_free()
+
+	for b in backs:
+		if not (b is Dictionary):
+			continue
+		var tex_rect := TextureRect.new()
+		tex_rect.custom_minimum_size = Vector2(84, 120)
+		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_rect.texture = CardTextureGenScript.get_card_front_texture(b, active_card_skin, colorblind_mode)
+		_flip_backs_grid.add_child(tex_rect)
+
+	if DisplayServer.get_name().to_lower().contains("headless"):
+		_flip_backs_dialog.visible = true
+	else:
+		_flip_backs_dialog.popup_centered()
+		_flip_backs_dialog.visible = true
+	return true
 
 func _on_settings_toggle_pressed() -> void:
 	if quick_drawer != null:

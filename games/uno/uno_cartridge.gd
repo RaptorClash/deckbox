@@ -60,6 +60,39 @@ func get_default_rules() -> Dictionary:
 		"custom_cards": []
 	}
 
+func get_rules_book() -> Dictionary:
+	return {
+		"game_id": "uno",
+		"title": "rules.uno.title",
+		"quickstart": [
+			{ "title": "rules.uno.qs1_title", "desc": "rules.uno.qs1_desc" },
+			{ "title": "rules.uno.qs2_title", "desc": "rules.uno.qs2_desc" },
+			{ "title": "rules.uno.qs3_title", "desc": "rules.uno.qs3_desc" },
+			{ "title": "rules.uno.qs4_title", "desc": "rules.uno.qs4_desc" }
+		],
+		"special_cards": [
+			{ "id": "p2", "badge": "+2", "color": "blue", "title": "rules.uno.card_p2_title", "desc": "rules.uno.card_p2_desc" },
+			{ "id": "skip", "badge": "🚫", "color": "red", "title": "rules.uno.card_skip_title", "desc": "rules.uno.card_skip_desc" },
+			{ "id": "rev", "badge": "⇄", "color": "green", "title": "rules.uno.card_rev_title", "desc": "rules.uno.card_rev_desc" },
+			{ "id": "wild", "badge": "✦", "color": "wild", "title": "rules.uno.card_wild_title", "desc": "rules.uno.card_wild_desc" },
+			{ "id": "p4", "badge": "+4", "color": "wild", "title": "rules.uno.card_p4_title", "desc": "rules.uno.card_p4_desc" },
+			{ "id": "mercy", "badge": "+10", "color": "red", "title": "rules.uno.card_mercy_title", "desc": "rules.uno.card_mercy_desc" },
+			{ "id": "discard_all", "badge": "ALL", "color": "yellow", "title": "rules.uno.card_all_title", "desc": "rules.uno.card_all_desc" },
+			{ "id": "flip", "badge": "🔄", "color": "dark", "title": "rules.uno.card_flip_title", "desc": "rules.uno.card_flip_desc" }
+		],
+		"modes": [
+			{ "title": "rules.uno.mode_mercy_title", "desc": "rules.uno.mode_mercy_desc" },
+			{ "title": "rules.uno.mode_flip_title", "desc": "rules.uno.mode_flip_desc" },
+			{ "title": "rules.uno.mode_custom_title", "desc": "rules.uno.mode_custom_desc" }
+		],
+		"house_rules": [
+			{ "title": "rules.uno.hr_stack_title", "desc": "rules.uno.hr_stack_desc" },
+			{ "title": "rules.uno.hr_jump_title", "desc": "rules.uno.hr_jump_desc" },
+			{ "title": "rules.uno.hr_70_title", "desc": "rules.uno.hr_70_desc" },
+			{ "title": "rules.uno.hr_challenge_title", "desc": "rules.uno.hr_challenge_desc" }
+		]
+	}
+
 func init_match(p_match_id: String, p_players: Array[Dictionary], p_rules: Dictionary = {}, p_seed: int = 0) -> void:
 	super.init_match(p_match_id, p_players, p_rules, p_seed)
 	house_rules = UnoHouseRulesScript.new(p_rules)

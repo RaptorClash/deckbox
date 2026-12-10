@@ -22,6 +22,7 @@ const CardTextureGenScript = preload("res://core/visuals/card_texture_generator.
 const UIThemeScript = preload("res://core/visuals/deckbox_ui_theme.gd")
 const SoundEffectsPlayerScript = preload("res://core/audio/sound_effects_player.gd")
 const KeybindServiceScript = preload("res://core/input/keybind_service.gd")
+const RulesBookDialogScript = preload("res://scenes/components/rules_book_dialog.gd")
 const UnoGameScene = preload("res://games/uno/ui/uno_game.tscn")
 const CardMeshScene = preload("res://assets/3d/card_rounded.glb")
 
@@ -61,6 +62,10 @@ var _lounge_orbit_angle: float = 0.0
 var _menu_sfx: Node = null
 var _keybind_svc: RefCounted = null
 var _awaiting_rebind_action: String = ""
+var active_ui_style: String = "warm_slate"
+var _rules_dialog: AcceptDialog = null
+var _wizard_mode: bool = true
+var _wizard_where: String = "local"
 
 @onready var hub_shell: VBoxContainer = $HubShell
 @onready var active_match_host: Control = $ActiveMatchHost
@@ -88,6 +93,7 @@ var _awaiting_rebind_action: String = ""
 @onready var games_grid: GridContainer = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid
 @onready var alle_ablegen_card: PanelContainer = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard
 @onready var select_uno_btn: Button = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox/SelectUnoBtn
+@onready var uno_rules_btn: Button = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox/ActionRow/UnoRulesBtn
 @onready var join_address_edit: LineEdit = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow/JoinAddressEdit
 @onready var lan_rooms_list: ItemList = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanRoomsList
 @onready var join_status_label: Label = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinStatusLabel
@@ -100,6 +106,15 @@ var _awaiting_rebind_action: String = ""
 
 # Step 2: Match Setup (Rules & Lobby ONLY)
 @onready var match_setup_view: VBoxContainer = $HubShell/ContentStack/PlayTab/MatchSetupView
+@onready var match_rules_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/MatchRulesBtn
+@onready var wizard_mode_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardModeRow/WizardModeBtn
+@onready var manual_mode_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardModeRow/ManualModeBtn
+@onready var wizard_box: VBoxContainer = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox
+@onready var where_local_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereLocalBtn
+@onready var where_lan_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereLanBtn
+@onready var where_online_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereOnlineBtn
+@onready var pro_help_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/ProHelpBtn
+@onready var pro_help_label: Label = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/ProHelpLabel
 @onready var mode_option: OptionButton = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModeOption
 @onready var player_count_spin: SpinBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow/PlayerCountSpin
 @onready var unlimited_lan_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow/UnlimitedLanCheck
@@ -134,6 +149,7 @@ var _awaiting_rebind_action: String = ""
 @onready var lobby_clients_list: VBoxContainer = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll/LobbyClientsList
 
 # Settings Tab (Visuals, 3D Table, Keybinds, TURN & Export/Import Left; 3D Live Preview Right)
+@onready var ui_style_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/UiStyleRow/UiStyleOption
 @onready var language_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LanguageRow/LanguageOption
 @onready var view_mode_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ViewModeRow/ViewModeOption
 @onready var skin_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SkinRow/SkinOption
@@ -169,7 +185,34 @@ var _tabs_map: Dictionary = {}
 var _tab_buttons_map: Dictionary = {}
 
 func _ready() -> void:
-	theme = UIThemeScript.create_theme()
+	_profile_svc = ProfileServiceScript.new()
+	var init_prof: Dictionary = _profile_svc.load_profile()
+	active_ui_style = UIThemeScript.normalize_style_id(str(init_prof.get("ui_style", "warm_slate")))
+	theme = UIThemeScript.create_theme(active_ui_style)
+
+	_rules_dialog = RulesBookDialogScript.new()
+	add_child(_rules_dialog)
+	if uno_rules_btn != null:
+		uno_rules_btn.pressed.connect(func(): open_game_rules("uno"))
+	if match_rules_btn != null:
+		match_rules_btn.pressed.connect(open_selected_game_rules)
+	if wizard_mode_btn != null:
+		wizard_mode_btn.pressed.connect(func(): _set_setup_wizard_mode(true))
+	if manual_mode_btn != null:
+		manual_mode_btn.pressed.connect(func(): _set_setup_wizard_mode(false))
+	if where_local_btn != null:
+		where_local_btn.pressed.connect(func(): _select_wizard_where("local"))
+	if where_lan_btn != null:
+		where_lan_btn.pressed.connect(func(): _select_wizard_where("lan"))
+	if where_online_btn != null:
+		where_online_btn.pressed.connect(func(): _select_wizard_where("online"))
+	if pro_help_btn != null:
+		pro_help_btn.pressed.connect(_on_toggle_pro_help_pressed)
+	var open_updater_btn = get_node_or_null("HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow/OpenUpdaterBtn")
+	if open_updater_btn != null:
+		open_updater_btn.pressed.connect(func(): select_tab("updater"))
+	if ui_style_option != null:
+		ui_style_option.item_selected.connect(_on_ui_style_selected)
 	if select_uno_btn != null:
 		select_uno_btn.add_theme_stylebox_override("normal", UIThemeScript.make_accent_button())
 		select_uno_btn.add_theme_stylebox_override("hover", UIThemeScript.make_accent_button(Color(1.0, 0.56, 0.20, 1.0), Color.WHITE))
@@ -190,7 +233,6 @@ func _ready() -> void:
 	if copy_join_url_btn != null:
 		copy_join_url_btn.disabled = true
 
-	_profile_svc = ProfileServiceScript.new()
 	_http_host = HttpHostScript.new()
 	_ws_host = WsHostScript.new()
 	_lan_discovery = LanDiscoveryScript.new()
@@ -241,6 +283,8 @@ func _ready() -> void:
 		games_grid.resized.connect(_update_games_grid_columns)
 		_update_games_grid_columns()
 	_wire_embedded_screens()
+	set_ui_style(active_ui_style, false)
+	_set_setup_wizard_mode(true)
 	_refresh_friends_ui()
 	_update_3d_preview()
 	_update_jukebox_music()
@@ -310,6 +354,8 @@ func select_game(game_id: String) -> bool:
 		game_selector_view.visible = false
 	if match_setup_view != null:
 		match_setup_view.visible = true
+	if match_rules_btn != null:
+		match_rules_btn.visible = not _get_rules_book_for_game(_selected_game_id).is_empty()
 	select_tab("play")
 	return true
 
@@ -320,7 +366,110 @@ func show_game_selector() -> void:
 	if match_setup_view != null:
 		match_setup_view.visible = false
 
+func _get_rules_book_for_game(game_id: String) -> Dictionary:
+	var gid := game_id.to_lower().strip_edges()
+	if gid.is_empty() or _registry == null:
+		return {}
+	var manifest: Dictionary = _registry.get_cartridge_manifest(gid)
+	if manifest.has("rules_book") and manifest["rules_book"] is Dictionary:
+		var m_rb: Dictionary = manifest["rules_book"]
+		if not m_rb.is_empty():
+			return m_rb
+	var inst = _registry.create_cartridge(gid)
+	if inst != null and inst.has_method("get_rules_book"):
+		var rb = inst.get_rules_book()
+		if rb is Dictionary:
+			return rb
+	return {}
+
+func open_game_rules(game_id: String) -> bool:
+	var rb := _get_rules_book_for_game(game_id)
+	if rb.is_empty() or _rules_dialog == null:
+		return false
+	return _rules_dialog.open_for_rules(rb, I18nServiceScript.get_active_language(), active_ui_style)
+
+func open_selected_game_rules() -> bool:
+	return open_game_rules(_selected_game_id)
+
+func _populate_ui_style_option() -> void:
+	if ui_style_option == null:
+		return
+	ui_style_option.clear()
+	var styles := [
+		["warm_slate", "ui.style.warm_slate"],
+		["daylight", "ui.style.daylight"],
+		["midnight", "ui.style.midnight"],
+		["emerald_felt", "ui.style.emerald_felt"]
+	]
+	for i in range(styles.size()):
+		ui_style_option.add_item(I18nServiceScript.t(styles[i][1]), i)
+		ui_style_option.set_item_metadata(i, styles[i][0])
+	_select_option_by_meta(ui_style_option, active_ui_style)
+
+func set_ui_style(style_id: String, persist: bool = false) -> String:
+	active_ui_style = UIThemeScript.normalize_style_id(style_id)
+	var new_theme := UIThemeScript.create_theme(active_ui_style)
+	theme = new_theme
+	var pal := UIThemeScript.get_palette(active_ui_style)
+	var scrim = get_node_or_null("BackdropScrim")
+	if scrim is ColorRect:
+		var bg_c: Color = pal["bg"]
+		scrim.color = Color(bg_c.r, bg_c.g, bg_c.b, 0.80)
+	for sub in [pack_editor_tab, profile_tab, stats_tab]:
+		if sub != null and sub.has_method("apply_ui_style"):
+			sub.apply_ui_style(active_ui_style)
+	if _rules_dialog != null:
+		_rules_dialog.theme = new_theme
+	_select_option_by_meta(ui_style_option, active_ui_style)
+	select_tab(_active_tab_id)
+	if persist and _profile_svc != null:
+		_profile_svc.update_profile({"ui_style": active_ui_style})
+	return active_ui_style
+
+func _on_ui_style_selected(index: int) -> void:
+	if ui_style_option == null or index < 0 or index >= ui_style_option.item_count:
+		return
+	var sid := str(ui_style_option.get_item_metadata(index))
+	if not sid.is_empty():
+		set_ui_style(sid, true)
+
+func _set_setup_wizard_mode(wizard_on: bool) -> void:
+	_wizard_mode = wizard_on
+	if wizard_box != null:
+		wizard_box.visible = wizard_on
+	if wizard_mode_btn != null:
+		wizard_mode_btn.disabled = wizard_on
+	if manual_mode_btn != null:
+		manual_mode_btn.disabled = not wizard_on
+
+func _select_wizard_where(where_id: String) -> void:
+	_wizard_where = where_id
+	if where_local_btn != null:
+		where_local_btn.disabled = (where_id == "local")
+	if where_lan_btn != null:
+		where_lan_btn.disabled = (where_id == "lan")
+	if where_online_btn != null:
+		where_online_btn.disabled = (where_id == "online")
+	if pro_help_btn != null:
+		pro_help_btn.visible = (where_id == "online" or where_id == "lan")
+	if pro_help_label != null and not pro_help_btn.visible:
+		pro_help_label.visible = false
+	if mode_option != null:
+		if where_id == "local":
+			_select_option_by_meta(mode_option, "solo")
+			_on_mode_option_selected(0)
+		else:
+			_select_option_by_meta(mode_option, "lan_host")
+			_on_mode_option_selected(2)
+
+func _on_toggle_pro_help_pressed() -> void:
+	if pro_help_label == null:
+		return
+	pro_help_label.text = I18nServiceScript.t("settings.turn_help")
+	pro_help_label.visible = not pro_help_label.visible
+
 func _init_play_options() -> void:
+	_populate_ui_style_option()
 	_populate_language_option()
 
 	if mode_option != null:
@@ -391,6 +540,8 @@ func _init_play_options() -> void:
 		host_role_option.select(0)
 
 	var prof = _profile_svc.load_profile()
+	active_ui_style = UIThemeScript.normalize_style_id(str(prof.get("ui_style", "warm_slate")))
+	_select_option_by_meta(ui_style_option, active_ui_style)
 	var active_lang = I18nServiceScript.ensure_initialized(str(prof.get("language", "")))
 	_select_option_by_meta(language_option, active_lang)
 	_select_option_by_meta(view_mode_option, str(prof.get("view_mode", "full_3d")))
@@ -467,13 +618,32 @@ func apply_language() -> void:
 	if packs_tab_btn != null:
 		packs_tab_btn.text = I18nServiceScript.t("nav.pack_editor")
 	if profile_tab_btn != null:
-		profile_tab_btn.text = I18nServiceScript.t("nav.profile")
+		profile_tab_btn.text = I18nServiceScript.t("nav.profile_stats")
 	if stats_tab_btn != null:
 		stats_tab_btn.text = I18nServiceScript.t("nav.stats")
 	if settings_tab_btn != null:
 		settings_tab_btn.text = I18nServiceScript.t("nav.settings")
 	if updater_tab_btn != null:
 		updater_tab_btn.text = I18nServiceScript.t("nav.updater")
+	if uno_rules_btn != null:
+		uno_rules_btn.text = I18nServiceScript.t("ui.rules.btn")
+	if match_rules_btn != null:
+		match_rules_btn.text = I18nServiceScript.t("ui.rules.btn")
+	if wizard_mode_btn != null:
+		wizard_mode_btn.text = I18nServiceScript.t("ui.setup.mode_wizard")
+	if manual_mode_btn != null:
+		manual_mode_btn.text = I18nServiceScript.t("ui.setup.mode_manual")
+	_set_rel_text("HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardTitle", "ui.setup.where_title")
+	if where_local_btn != null:
+		where_local_btn.text = I18nServiceScript.t("ui.setup.where_local")
+	if where_lan_btn != null:
+		where_lan_btn.text = I18nServiceScript.t("ui.setup.where_lan")
+	if where_online_btn != null:
+		where_online_btn.text = I18nServiceScript.t("ui.setup.where_online")
+	if pro_help_btn != null:
+		pro_help_btn.text = I18nServiceScript.t("ui.setup.pro_help_toggle")
+	_set_rel_text("HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/UiStyleRow/UiStyleLabel", "ui.settings.ui_style_label")
+	_populate_ui_style_option()
 
 	# Step 1: Game Selector Gallery
 	var gs = "HubShell/ContentStack/PlayTab/GameSelectorView/"
@@ -710,10 +880,17 @@ func _rebuild_dynamic_game_cards() -> void:
 			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vbox.add_child(desc_lbl)
 			var play_btn = Button.new()
-			play_btn.custom_minimum_size = Vector2(0, 44)
+			play_btn.custom_minimum_size = Vector2(0, 38)
 			play_btn.text = "▶ %s" % str(info.get("display_name", gid))
 			play_btn.pressed.connect(func(): select_game(gid))
 			vbox.add_child(play_btn)
+			var dyn_rules := _get_rules_book_for_game(gid)
+			if not dyn_rules.is_empty():
+				var rb_btn = Button.new()
+				rb_btn.custom_minimum_size = Vector2(0, 28)
+				rb_btn.text = I18nServiceScript.t("ui.rules.btn")
+				rb_btn.pressed.connect(func(): open_game_rules(gid))
+				vbox.add_child(rb_btn)
 			card_p.add_child(vbox)
 			games_grid.add_child(card_p)
 
@@ -868,6 +1045,7 @@ func _apply_turn_config_from_inputs() -> void:
 			stun_label.text = I18nServiceScript.t("lobby.stun_turn", {"turn": t_url})
 
 func save_settings() -> void:
+	var style_m = _get_selected_meta(ui_style_option, active_ui_style)
 	var lang_m = _get_selected_meta(language_option, I18nServiceScript.get_active_language())
 	var view_m = _get_selected_meta(view_mode_option, "full_3d")
 	var skin_m = _get_selected_meta(skin_option, "classic_arcade")
@@ -881,6 +1059,8 @@ func save_settings() -> void:
 	var t_user = turn_user_edit.text.strip_edges() if turn_user_edit != null else ""
 	var t_pass = turn_pass_edit.text if turn_pass_edit != null else ""
 
+	if style_m != active_ui_style:
+		set_ui_style(style_m, false)
 	if not lang_m.is_empty():
 		I18nServiceScript.set_language(lang_m)
 		apply_language()
@@ -891,6 +1071,7 @@ func save_settings() -> void:
 	var ok = false
 	if _profile_svc != null:
 		ok = _profile_svc.update_profile({
+			"ui_style": active_ui_style,
 			"language": lang_m,
 			"view_mode": view_m,
 			"card_skin": skin_m,
@@ -1057,6 +1238,8 @@ func import_settings_from_file(file_path: String) -> bool:
 	return true
 
 func _apply_profile_to_settings_ui(prof: Dictionary) -> void:
+	if prof.has("ui_style"):
+		set_ui_style(str(prof.get("ui_style", "warm_slate")), false)
 	var lang := str(prof.get("language", ""))
 	if not lang.is_empty():
 		I18nServiceScript.set_language(lang)
@@ -1203,8 +1386,23 @@ func _wire_embedded_screens() -> void:
 			profile_tab.back_requested.connect(func(): select_tab("play"))
 		if profile_tab.has_signal("profile_saved"):
 			profile_tab.profile_saved.connect(_on_profile_saved)
-	if stats_tab != null and stats_tab.has_signal("back_requested"):
-		stats_tab.back_requested.connect(func(): select_tab("play"))
+		var p_hdr = profile_tab.get_node_or_null("VBoxContainer/Header")
+		if p_hdr != null and p_hdr.get_node_or_null("GoStatsBtn") == null:
+			var go_stats = Button.new()
+			go_stats.name = "GoStatsBtn"
+			go_stats.text = I18nServiceScript.t("nav.stats")
+			go_stats.pressed.connect(func(): select_tab("stats"))
+			p_hdr.add_child(go_stats)
+	if stats_tab != null:
+		if stats_tab.has_signal("back_requested"):
+			stats_tab.back_requested.connect(func(): select_tab("play"))
+		var s_hdr = stats_tab.get_node_or_null("VBoxContainer/HeaderPanel/Header")
+		if s_hdr != null and s_hdr.get_node_or_null("GoProfileBtn") == null:
+			var go_prof = Button.new()
+			go_prof.name = "GoProfileBtn"
+			go_prof.text = I18nServiceScript.t("nav.profile")
+			go_prof.pressed.connect(func(): select_tab("profile"))
+			s_hdr.add_child(go_prof)
 	if pack_editor_tab != null and pack_editor_tab.has_signal("design_saved"):
 		pack_editor_tab.design_saved.connect(func(skin_id: String):
 			_populate_skin_option()
@@ -1232,11 +1430,18 @@ func select_tab(tab_id: String) -> bool:
 		if node != null:
 			node.visible = (node == _tabs_map[key])
 
+	var pal := UIThemeScript.get_palette(active_ui_style)
+	var highlight_key: String = str(key)
+	if key == "stats":
+		highlight_key = "profile"
+	elif key == "updater":
+		highlight_key = "settings"
+
 	for k in _tab_buttons_map.keys():
 		var btn: Button = _tab_buttons_map[k]
 		if btn != null:
-			if k == key:
-				btn.add_theme_stylebox_override("normal", UIThemeScript.make_pill_button(Color(0.16, 0.26, 0.44, 0.96), UIThemeScript.COL_BORDER_GOLD, 12, 16, 9))
+			if k == highlight_key:
+				btn.add_theme_stylebox_override("normal", UIThemeScript.make_pill_button(pal["surface_2"], pal["accent"], 12, 16, 9))
 			else:
 				btn.remove_theme_stylebox_override("normal")
 
@@ -1695,6 +1900,7 @@ func _gather_match_options() -> Dictionary:
 		"bot_difficulty": diff_m,
 		"players_roster": roster,
 		"view_mode": view_m,
+		"ui_style": active_ui_style,
 		"card_skin": skin_m,
 		"theme": theme_m,
 		"location_id": loc_m,
@@ -1788,7 +1994,7 @@ func _refresh_friends_ui() -> void:
 	var payload_str = _friends_svc.generate_qr_payload()
 
 	if my_uuid_label != null:
-		my_uuid_label.text = "Deine UUID: %s (%s)" % [str(identity.get("uuid", "")), str(identity.get("display_name", "Player"))]
+		my_uuid_label.text = "Dein Freundes-Code: %s (%s)" % [str(identity.get("uuid", "")), str(identity.get("display_name", "Player"))]
 	if my_friend_payload_edit != null:
 		my_friend_payload_edit.text = payload_str
 	if my_friend_qr_rect != null:
@@ -1805,7 +2011,7 @@ func _refresh_friends_ui() -> void:
 		else:
 			for f in list:
 				var lbl = Label.new()
-				lbl.text = "%s — UUID: %s" % [str(f.get("display_name", "Friend")), str(f.get("uuid", "")).substr(0, 8)]
+				lbl.text = "%s — Code: %s" % [str(f.get("display_name", "Friend")), str(f.get("uuid", "")).substr(0, 8)]
 				friends_list_box.add_child(lbl)
 
 func _on_add_friend_pressed() -> void:

@@ -7,6 +7,7 @@ import { StateStore } from './state_store.js';
 import { CardRenderer } from './card_renderer.js';
 import { ActionDispatcher } from './action_dispatcher.js';
 import { RoleController } from './role_controller.js';
+import { renderRulesBookContent, renderFlipBacksGrid, sortHandPlayableFirst } from './ui_helpers.js';
 
 class WebSocketTransport {
   constructor(url, onMessage, onOpen, onClose) {
@@ -109,6 +110,145 @@ window.addEventListener('DOMContentLoaded', async () => {
   let actionDispatcher = null;
   let roleController = null;
   let chosenWildCardId = null;
+  let sortPlayableFirst = false;
+
+  const COLOR_LABELS_DE = {
+    red: { label: 'Rot', sym: '▲' },
+    blue: { label: 'Blau', sym: '◆' },
+    green: { label: 'Grün', sym: '●' },
+    yellow: { label: 'Gelb', sym: '★' },
+    pink: { label: 'Pink', sym: '▲' },
+    teal: { label: 'Türkis', sym: '◆' },
+    purple: { label: 'Lila', sym: '●' },
+    orange: { label: 'Orange', sym: '★' },
+    wild: { label: 'Wunsch', sym: '✱' }
+  };
+
+  function openDialog(modal) {
+    if (!modal) return;
+    if (typeof modal.showModal === 'function') modal.showModal();
+    else modal.style.display = 'block';
+  }
+
+  function closeDialog(modal) {
+    if (!modal) return;
+    if (typeof modal.close === 'function') modal.close();
+    else modal.style.display = 'none';
+  }
+
+  function syncWildColorPicker(activeSide) {
+    const grid = document.querySelector('#color-picker-modal .color-grid');
+    if (!grid) return;
+    const colors = activeSide === 'dark'
+      ? ['pink', 'teal', 'purple', 'orange']
+      : ['red', 'blue', 'green', 'yellow'];
+    grid.replaceChildren();
+    for (const c of colors) {
+      const info = COLOR_LABELS_DE[c] || { label: c, sym: '●' };
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn-color-pick color-pick--${c}`;
+      btn.setAttribute('data-color', c);
+      btn.setAttribute('aria-label', info.label);
+      btn.textContent = `${info.sym} ${info.label}`;
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderOpponentsStrip(state) {
+    const strip = document.getElementById('opponents-strip');
+    if (!strip) return;
+    const players = Array.isArray(state.players) ? state.players : [];
+    if (players.length === 0) {
+      strip.replaceChildren();
+      strip.classList.add('opponents-strip--empty');
+      return;
+    }
+
+    strip.classList.remove('opponents-strip--empty');
+    strip.replaceChildren();
+
+    for (const p of players) {
+      const chip = document.createElement('div');
+      chip.className = 'opponent-chip';
+      if (p.seat === state.turnSeat) chip.classList.add('opponent-chip--active');
+      if (state.mySeat !== null && p.seat === state.mySeat) chip.classList.add('opponent-chip--self');
+
+      const topRow = document.createElement('div');
+      topRow.className = 'opponent-chip__top';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'opponent-chip__name';
+      nameEl.textContent = p.seat === state.mySeat ? `${p.name} (Du)` : (p.name || `Platz ${p.seat}`);
+      topRow.appendChild(nameEl);
+
+      const badges = document.createElement('div');
+      badges.className = 'opponent-chip__badges';
+
+      if (p.calledUno || p.cardCount === 1) {
+        const unoBadge = document.createElement('span');
+        unoBadge.className = 'opponent-chip__uno';
+        unoBadge.textContent = 'LETZTE!';
+        badges.appendChild(unoBadge);
+      }
+
+      const countBadge = document.createElement('span');
+      countBadge.className = 'opponent-chip__count';
+      countBadge.textContent = `${p.cardCount ?? 0} K.`;
+      badges.appendChild(countBadge);
+
+      topRow.appendChild(badges);
+      chip.appendChild(topRow);
+
+      // Flip! visible opposite-side backs for opponents
+      const backs = Array.isArray(p.visibleBacks) ? p.visibleBacks : [];
+      if (backs.length > 0 && p.seat !== state.mySeat) {
+        const backsRow = document.createElement('div');
+        backsRow.className = 'opponent-chip__backs';
+        const previewCount = Math.min(backs.length, 6);
+        for (let i = 0; i < previewCount; i++) {
+          backsRow.appendChild(cardRenderer.renderMiniBack(backs[i]));
+        }
+
+        const inspectBtn = document.createElement('button');
+        inspectBtn.type = 'button';
+        inspectBtn.className = 'opponent-chip__inspect-btn';
+        inspectBtn.textContent = backs.length > previewCount ? `👁 Alle (${backs.length})` : `👁 (${backs.length})`;
+        inspectBtn.addEventListener('click', () => {
+          const titleEl = document.getElementById('flip-backs-title');
+          const gridEl = document.getElementById('flip-backs-grid');
+          const flipModal = document.getElementById('flip-backs-modal');
+          if (titleEl) titleEl.textContent = `Flip! Rückseiten — ${p.name}`;
+          renderFlipBacksGrid(gridEl, backs, cardRenderer);
+          openDialog(flipModal);
+        });
+        backsRow.appendChild(inspectBtn);
+        chip.appendChild(backsRow);
+      }
+
+      strip.appendChild(chip);
+    }
+  }
+
+  function renderMyHand(state) {
+    const handContainer = document.getElementById('hand-container');
+    if (!handContainer || roleController.getRole() !== 'player') return;
+    const cardsToRender = sortPlayableFirst
+      ? sortHandPlayableFirst(state.myHand, (c) => Boolean(c && c.playable))
+      : state.myHand;
+
+    cardRenderer.renderHand(cardsToRender, handContainer, {
+      onClick: (card) => {
+        if (card.color === 'wild') {
+          chosenWildCardId = card.id;
+          syncWildColorPicker(state.activeSide);
+          openDialog(document.getElementById('color-picker-modal'));
+        } else {
+          actionDispatcher.dispatchPlayCard(card.id);
+        }
+      }
+    });
+  }
   const clientSenderId = sessionStorage.getItem('deckbox_sender_id') || ('web_' + Math.floor(Math.random() * 900000 + 100000));
   sessionStorage.setItem('deckbox_sender_id', clientSenderId);
   let joinSeq = 1;
@@ -211,17 +351,47 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // Subscribe state store updates to UI elements
   stateStore.subscribe((state) => {
-    // 1. Turn Banner
+    // 0. Header Rulebook button (only visible when active game provides rules_book)
+    const btnRules = document.getElementById('btn-rules');
+    if (btnRules) {
+      const hasRules = Boolean(state.rulesBook && typeof state.rulesBook === 'object' && Object.keys(state.rulesBook).length > 0);
+      btnRules.classList.toggle('btn-header-icon--hidden', !hasRules);
+    }
+
+    // 0b. Always-visible Opponents Strip & Flip! Backs
+    renderOpponentsStrip(state);
+
+    // 1. Turn Banner & Meta Pills
     const turnBannerEl = document.getElementById('turn-banner');
     if (turnBannerEl) {
       if (state.status === 'waiting') {
-        turnBannerEl.textContent = 'Waiting for players...';
+        turnBannerEl.textContent = 'Warte auf Spieler...';
       } else if (state.isMyTurn) {
-        turnBannerEl.textContent = '★ It is YOUR turn! ★';
+        turnBannerEl.textContent = '★ Du bist am Zug! ★';
       } else if (state.activePlayer) {
         turnBannerEl.textContent = `${state.activePlayer.name} ist am Zug`;
       } else {
         turnBannerEl.textContent = 'DeckBox — Alle Ablegen!';
+      }
+    }
+
+    const activeColorEl = document.getElementById('active-color-pill');
+    if (activeColorEl) {
+      const effectiveColor = (state.activeColor || state.topDiscard?.color || '').toLowerCase();
+      const info = COLOR_LABELS_DE[effectiveColor];
+      const sideBadge = state.activeSide === 'dark' ? '🌙 Dark' : '☀️ Light';
+      activeColorEl.textContent = info ? `${sideBadge} · ${info.sym} ${info.label}` : sideBadge;
+    }
+
+    const penaltyBannerEl = document.getElementById('penalty-banner');
+    if (penaltyBannerEl) {
+      const draws = Number(state.pendingPenaltyDraws || 0);
+      if (draws > 0) {
+        penaltyBannerEl.textContent = `⚠️ Zieh-Strafe aktiv: +${draws} Karten`;
+        penaltyBannerEl.classList.remove('penalty-banner--hidden');
+      } else {
+        penaltyBannerEl.textContent = '';
+        penaltyBannerEl.classList.add('penalty-banner--hidden');
       }
     }
 
@@ -248,26 +418,37 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     // 5. Player Hand
-    const handContainer = document.getElementById('hand-container');
-    if (handContainer && roleController.getRole() === 'player') {
-      cardRenderer.renderHand(state.myHand, handContainer, {
-        onClick: (card) => {
-          if (card.color === 'wild') {
-            chosenWildCardId = card.id;
-            const modal = document.getElementById('color-picker-modal');
-            if (modal) {
-              if (typeof modal.showModal === 'function') modal.showModal();
-              else modal.style.display = 'block';
-            }
-          } else {
-            actionDispatcher.dispatchPlayCard(card.id);
-          }
-        }
-      });
-    }
+    renderMyHand(state);
   });
 
   // Wire buttons
+  const btnSortPlayable = document.getElementById('btn-sort-playable');
+  if (btnSortPlayable) {
+    btnSortPlayable.addEventListener('click', () => {
+      sortPlayableFirst = !sortPlayableFirst;
+      btnSortPlayable.classList.toggle('btn--sort-active', sortPlayableFirst);
+      renderMyHand(stateStore.getState());
+    });
+  }
+
+  const btnRules = document.getElementById('btn-rules');
+  if (btnRules) {
+    btnRules.addEventListener('click', () => {
+      const bodyEl = document.getElementById('rules-modal-body');
+      const ok = renderRulesBookContent(bodyEl, stateStore.getState().rulesBook);
+      if (ok) openDialog(document.getElementById('rules-modal'));
+    });
+  }
+
+  const btnCloseRules = document.getElementById('btn-close-rules');
+  if (btnCloseRules) {
+    btnCloseRules.addEventListener('click', () => closeDialog(document.getElementById('rules-modal')));
+  }
+
+  const btnCloseFlipBacks = document.getElementById('btn-close-flip-backs');
+  if (btnCloseFlipBacks) {
+    btnCloseFlipBacks.addEventListener('click', () => closeDialog(document.getElementById('flip-backs-modal')));
+  }
   const btnDraw = document.getElementById('btn-draw');
   if (btnDraw) {
     btnDraw.addEventListener('click', () => {
@@ -291,22 +472,22 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  // Wild Color Picker Modal buttons
-  const colorButtons = document.querySelectorAll('.btn-color-pick');
-  colorButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
+  // Wild Color Picker Modal buttons (delegated so dynamic Light/Dark colors work cleanly)
+  const colorPickerGrid = document.querySelector('#color-picker-modal .color-grid');
+  if (colorPickerGrid) {
+    colorPickerGrid.addEventListener('click', (e) => {
+      const btn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('.btn-color-pick')
+        : null;
+      if (!btn) return;
       const color = btn.getAttribute('data-color');
-      const modal = document.getElementById('color-picker-modal');
-      if (modal) {
-        if (typeof modal.close === 'function') modal.close();
-        else modal.style.display = 'none';
-      }
+      closeDialog(document.getElementById('color-picker-modal'));
       if (chosenWildCardId && color) {
         actionDispatcher.dispatchPlayCard(chosenWildCardId, color);
         chosenWildCardId = null;
       }
     });
-  });
+  }
 
   // Join Modal (if no room PIN was specified)
   const joinModal = document.getElementById('join-modal');

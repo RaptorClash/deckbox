@@ -43,6 +43,9 @@ func get_max_players() -> int:
 func get_default_rules() -> Dictionary:
 	return {}
 
+func get_rules_book() -> Dictionary:
+	return {}
+
 # --- Lifecycle ---
 
 func init_match(p_match_id: String, p_players: Array[Dictionary], p_rules: Dictionary = {}, p_seed: int = 0) -> void:

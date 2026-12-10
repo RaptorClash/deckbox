@@ -1,0 +1,3688 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="warm-slate" data-card-skin="classic_arcade" data-colorblind="false">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeckBox — UI/UX Redesign &amp; 3D-Konzept Mockup</title>
+<style>
+  /* =========================================================================
+     DECKBOX DESIGN TOKENS & 4 PERSISTENT THEMES
+     ========================================================================= */
+  :root {
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+    --radius-pill: 999px;
+    --trans-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    --trans-med: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  }
+
+  /* Theme 1: DeckBox Warm Slate (Default) */
+  [data-theme="warm-slate"] {
+    --bg-app: #12141a;
+    --bg-gradient: radial-gradient(circle at 18% 12%, #1f2430 0%, #12141a 58%, #0c0e12 100%);
+    --bg-sidebar: #171a22;
+    --bg-surface: #1d212b;
+    --bg-surface-2: #252a37;
+    --bg-surface-hover: #2d3343;
+    --bg-modal: #1a1e28;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(236, 185, 86, 0.42);
+    --text-primary: #f4f1ea;
+    --text-secondary: #b5b0a6;
+    --text-muted: #7f7b73;
+    --accent: #e5a93c;
+    --accent-soft: rgba(229, 169, 60, 0.16);
+    --accent-ink: #17140d;
+    --accent-2: #58b4d1;
+    --accent-2-soft: rgba(88, 180, 209, 0.16);
+    --good: #49be86;
+    --good-soft: rgba(73, 190, 134, 0.16);
+    --warn: #e88d4f;
+    --danger: #e45c5c;
+    --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.36);
+    --shadow-float: 0 22px 54px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Theme 2: DeckBox Daylight */
+  [data-theme="daylight"] {
+    --bg-app: #f4efe6;
+    --bg-gradient: radial-gradient(circle at 18% 12%, #fffcf7 0%, #f4efe6 60%, #e9e1d4 100%);
+    --bg-sidebar: #ebe4d8;
+    --bg-surface: #ffffff;
+    --bg-surface-2: #f6f1e9;
+    --bg-surface-hover: #efe8dc;
+    --bg-modal: #fffdf9;
+    --border-subtle: rgba(42, 36, 28, 0.10);
+    --border-strong: rgba(196, 102, 53, 0.48);
+    --text-primary: #24211c;
+    --text-secondary: #5a5349;
+    --text-muted: #8a8175;
+    --accent: #c96632;
+    --accent-soft: rgba(201, 102, 50, 0.12);
+    --accent-ink: #ffffff;
+    --accent-2: #227b68;
+    --accent-2-soft: rgba(34, 123, 104, 0.12);
+    --good: #218c5d;
+    --good-soft: rgba(33, 140, 93, 0.13);
+    --warn: #c77624;
+    --danger: #c74242;
+    --shadow-card: 0 10px 26px rgba(45, 36, 24, 0.08);
+    --shadow-float: 0 22px 48px rgba(45, 36, 24, 0.16);
+  }
+
+  /* Theme 3: DeckBox Midnight */
+  [data-theme="midnight"] {
+    --bg-app: #080d1a;
+    --bg-gradient: radial-gradient(circle at 22% 10%, #111d38 0%, #080d1a 56%, #050811 100%);
+    --bg-sidebar: #0c1324;
+    --bg-surface: #111b31;
+    --bg-surface-2: #172442;
+    --bg-surface-hover: #1e2f54;
+    --bg-modal: #0f182c;
+    --border-subtle: rgba(135, 195, 255, 0.12);
+    --border-strong: rgba(91, 192, 248, 0.50);
+    --text-primary: #eef5ff;
+    --text-secondary: #a2b8db;
+    --text-muted: #6c84ab;
+    --accent: #5bc0f8;
+    --accent-soft: rgba(91, 192, 248, 0.16);
+    --accent-ink: #061224;
+    --accent-2: #f4b942;
+    --accent-2-soft: rgba(244, 185, 66, 0.16);
+    --good: #3fd498;
+    --good-soft: rgba(63, 212, 152, 0.15);
+    --warn: #f4a442;
+    --danger: #ff6b7a;
+    --shadow-card: 0 14px 36px rgba(2, 6, 18, 0.55);
+    --shadow-float: 0 24px 60px rgba(0, 0, 0, 0.72);
+  }
+
+  /* Theme 4: DeckBox Emerald Felt */
+  [data-theme="emerald-felt"] {
+    --bg-app: #0d1d17;
+    --bg-gradient: radial-gradient(circle at 25% 15%, #163328 0%, #0d1d17 62%, #08130f 100%);
+    --bg-sidebar: #10241c;
+    --bg-surface: #152e24;
+    --bg-surface-2: #1c3d30;
+    --bg-surface-hover: #244b3c;
+    --bg-modal: #132920;
+    --border-subtle: rgba(242, 228, 198, 0.10);
+    --border-strong: rgba(224, 184, 92, 0.48);
+    --text-primary: #f6f1e4;
+    --text-secondary: #b7cbbd;
+    --text-muted: #7f9a88;
+    --accent: #e0b85c;
+    --accent-soft: rgba(224, 184, 92, 0.17);
+    --accent-ink: #17140a;
+    --accent-2: #74d4a8;
+    --accent-2-soft: rgba(116, 212, 168, 0.15);
+    --good: #5ed49a;
+    --good-soft: rgba(94, 212, 154, 0.16);
+    --warn: #e89f4c;
+    --danger: #e46666;
+    --shadow-card: 0 12px 34px rgba(4, 12, 8, 0.45);
+    --shadow-float: 0 24px 54px rgba(0, 0, 0, 0.65);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-gradient);
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color var(--trans-med), color var(--trans-med);
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  /* =========================================================================
+     LAYOUT SHELL
+     ========================================================================= */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 248px 1fr;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px 10px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 18px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all var(--trans-fast);
+    text-align: left;
+  }
+
+  .nav-btn:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
+
+  .nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .nav-icon {
+    width: 22px;
+    text-align: center;
+    font-size: 16px;
+  }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 2px 6px;
+  }
+
+  .preview-pill-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--accent-soft), var(--accent-2-soft));
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    transition: transform var(--trans-fast), box-shadow var(--trans-fast);
+  }
+
+  .preview-pill-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .theme-mini-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 12px;
+  }
+
+  .theme-mini-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .theme-swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .swatch-btn {
+    height: 30px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    transition: transform var(--trans-fast), border-color var(--trans-fast);
+    position: relative;
+  }
+
+  .swatch-btn:hover {
+    transform: scale(1.06);
+  }
+
+  .swatch-btn.active {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .swatch-warm { background: linear-gradient(135deg, #1d212b 55%, #e5a93c 55%); }
+  .swatch-day { background: linear-gradient(135deg, #f4efe6 55%, #c96632 55%); }
+  .swatch-mid { background: linear-gradient(135deg, #111b31 55%, #5bc0f8 55%); }
+  .swatch-felt { background: linear-gradient(135deg, #152e24 55%, #e0b85c 55%); }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .avatar-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================================
+     MAIN AREA & TOP BAR
+     ========================================================================= */
+  .main-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(0, 0, 0, 0.04);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .topbar-title-wrap h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .topbar-title-wrap p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .content {
+    padding: 26px 28px 40px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .view {
+    display: none;
+    animation: fadeSlide 200ms ease-out;
+  }
+
+  .view.active {
+    display: block;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =========================================================================
+     COMMON COMPONENTS: CARDS, BUTTONS, BADGES, FORMS
+     ========================================================================= */
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-soft {
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 16px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 700;
+    transition: all var(--trans-fast);
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .btn-ghost:hover {
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .btn-sm {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .badge-ready {
+    background: var(--good-soft);
+    color: var(--good);
+  }
+
+  .badge-preview {
+    background: var(--accent-2-soft);
+    color: var(--accent-2);
+  }
+
+  .badge-accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .input, .select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-size: 13px;
+    outline: none;
+    transition: border-color var(--trans-fast);
+  }
+
+  .input:focus, .select:focus {
+    border-color: var(--accent);
+  }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+  .flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .muted { color: var(--text-secondary); font-size: 13px; }
+  .tiny { color: var(--text-muted); font-size: 12px; }
+
+  /* =========================================================================
+     HUB / SPIELEN VIEW
+     ========================================================================= */
+  .hub-hero {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 24px;
+  }
+
+  .featured-game {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+      radial-gradient(circle at 90% 18%, var(--accent-soft), transparent 48%),
+      var(--bg-surface);
+    border: 1px solid var(--border-strong);
+  }
+
+  .featured-visual-row {
+    display: grid;
+    grid-template-columns: 1fr 190px;
+    gap: 18px;
+    align-items: center;
+    margin: 14px 0 18px;
+  }
+
+  .mini-card-fan {
+    position: relative;
+    height: 132px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .play-card {
+    width: 78px;
+    height: 112px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.88);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.36);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7px 8px;
+    font-weight: 900;
+    color: #fff;
+    user-select: none;
+    position: relative;
+    transition: transform var(--trans-fast), box-shadow var(--trans-fast), filter var(--trans-fast), opacity var(--trans-fast);
+  }
+
+  .play-card .c-corner { font-size: 13px; line-height: 1; }
+  .play-card .c-center {
+    font-size: 26px;
+    text-align: center;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  .play-card .c-bot { font-size: 13px; text-align: right; line-height: 1; }
+
+  .c-red { background: linear-gradient(145deg, #eb5252, #b92424); }
+  .c-blue { background: linear-gradient(145deg, #3c8df0, #1c57b5); }
+  .c-green { background: linear-gradient(145deg, #3bbd76, #1d7d47); }
+  .c-yellow { background: linear-gradient(145deg, #f2be35, #c78b12); color: #1f1705; }
+  .c-wild { background: linear-gradient(145deg, #272b38, #11131a); border-color: #f3c65f; }
+  .c-dark { background: linear-gradient(145deg, #2b1840, #150b21); border-color: #c77dff; }
+
+  /* Flip! Dark-Side Colors (matching card_texture_generator.gd) */
+  .c-pink { background: linear-gradient(145deg, #4b1534, #200916); border-color: #ff4fa8; color: #ff8cc7; }
+  .c-teal { background: linear-gradient(145deg, #0d3e42, #071e21); border-color: #21e6dd; color: #7ff7f1; }
+  .c-purple { background: linear-gradient(145deg, #331454, #170829); border-color: #b56bff; color: #d8b2ff; }
+  .c-orange { background: linear-gradient(145deg, #4d240b, #220e04); border-color: #ff8c2e; color: #ffba7a; }
+
+  /* Minimal Dark Card Skin (polished obsidian body + glowing colored border) */
+  [data-card-skin="minimal_dark"] .play-card.c-red { background: linear-gradient(145deg, #1b151a, #0e0c11); border-color: #ff4757; color: #ff6b78; }
+  [data-card-skin="minimal_dark"] .play-card.c-blue { background: linear-gradient(145deg, #121a28, #0b0f18); border-color: #3694ff; color: #74b8ff; }
+  [data-card-skin="minimal_dark"] .play-card.c-green { background: linear-gradient(145deg, #112119, #0a120e); border-color: #2ed573; color: #70e89e; }
+  [data-card-skin="minimal_dark"] .play-card.c-yellow { background: linear-gradient(145deg, #221d11, #120f09); border-color: #ffb914; color: #ffd466; }
+  [data-card-skin="minimal_dark"] .play-card.c-wild { background: linear-gradient(145deg, #1e1629, #0d0a12); border-color: #c77dff; color: #e2b8ff; }
+  [data-card-skin="minimal_dark"] .play-card.c-pink { background: linear-gradient(145deg, #1d0c18, #0c060b); border-color: #ff4fa8; color: #ff7cc0; }
+  [data-card-skin="minimal_dark"] .play-card.c-teal { background: linear-gradient(145deg, #0a1f22, #050e10); border-color: #21e6dd; color: #6ef4ed; }
+  [data-card-skin="minimal_dark"] .play-card.c-purple { background: linear-gradient(145deg, #190d29, #090510); border-color: #b56bff; color: #d1a3ff; }
+  [data-card-skin="minimal_dark"] .play-card.c-orange { background: linear-gradient(145deg, #211208, #0f0803); border-color: #ff8c2e; color: #ffaa61; }
+
+  /* Colorblind Symbols (▲ ◆ ● ★) */
+  .cb-sym {
+    display: none;
+    font-size: 11px;
+    margin-left: 3px;
+    opacity: 0.92;
+  }
+  [data-colorblind="true"] .cb-sym {
+    display: inline;
+  }
+
+  .mini-card-fan .play-card {
+    position: absolute;
+    width: 68px;
+    height: 98px;
+  }
+  .mini-card-fan .play-card:nth-child(1) { transform: translateX(-34px) rotate(-14deg); }
+  .mini-card-fan .play-card:nth-child(2) { transform: translateY(-6px) rotate(-2deg); z-index: 2; }
+  .mini-card-fan .play-card:nth-child(3) { transform: translateX(34px) rotate(13deg); }
+
+  .feature-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .chip {
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+  }
+
+  .quick-connect-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .step-mini-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step-mini-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .upcoming-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  /* =========================================================================
+     MATCH SETUP VIEW (GUIDED WIZARD + MANUAL)
+     ========================================================================= */
+  .mode-switch-bar {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    gap: 4px;
+  }
+
+  .seg-btn {
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    transition: all var(--trans-fast);
+  }
+
+  .seg-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .wizard-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+
+  .wizard-card {
+    text-align: left;
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-2);
+    border: 2px solid var(--border-subtle);
+    transition: all var(--trans-fast);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wizard-card:hover {
+    background: var(--bg-surface-hover);
+    transform: translateY(-2px);
+  }
+
+  .wizard-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .wizard-card-icon {
+    font-size: 26px;
+  }
+
+  .wizard-card-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .wizard-detail-box {
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    margin-top: 10px;
+  }
+
+  .qr-box {
+    width: 112px;
+    height: 112px;
+    border-radius: 12px;
+    background: #ffffff;
+    padding: 8px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+
+  .accordion {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    overflow: hidden;
+    margin-top: 14px;
+  }
+
+  .accordion-trigger {
+    width: 100%;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    background: var(--bg-surface-2);
+  }
+
+  .accordion-body {
+    display: none;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .accordion.open .accordion-body {
+    display: block;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-2);
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+    transition: border-color var(--trans-fast);
+  }
+
+  .toggle-row:hover {
+    border-color: var(--border-strong);
+  }
+
+  .switch-pill {
+    width: 42px;
+    height: 24px;
+    border-radius: 99px;
+    background: rgba(128, 128, 128, 0.35);
+    position: relative;
+    transition: background var(--trans-fast);
+    flex-shrink: 0;
+  }
+
+  .switch-pill::after {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    transition: transform var(--trans-fast);
+  }
+
+  .toggle-row input {
+    display: none;
+  }
+
+  .toggle-row input:checked + .switch-pill {
+    background: var(--accent);
+  }
+
+  .toggle-row input:checked + .switch-pill::after {
+    transform: translateX(18px);
+  }
+
+  /* =========================================================================
+     KARTEN-STUDIO VIEW
+     ========================================================================= */
+  .studio-stage {
+    min-height: 290px;
+    border-radius: var(--radius-lg);
+    background: radial-gradient(circle at center, var(--bg-surface-2), var(--bg-app));
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    perspective: 900px;
+  }
+
+  .studio-card-3d {
+    width: 164px;
+    height: 238px;
+    border-radius: 18px;
+    border: 4px solid rgba(255, 255, 255, 0.92);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fff;
+    font-weight: 900;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.45);
+    transform: rotateY(-12deg) rotateX(6deg);
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease;
+    user-select: none;
+  }
+
+  .studio-card-3d:hover {
+    transform: rotateY(0deg) rotateX(0deg) scale(1.04);
+  }
+
+  .studio-card-3d.flipped {
+    transform: rotateY(180deg);
+  }
+
+  /* =========================================================================
+     SETTINGS SUBTABS
+     ========================================================================= */
+  .subtabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .subtab-btn {
+    padding: 9px 15px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    transition: all var(--trans-fast);
+  }
+
+  .subtab-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--border-strong);
+    color: var(--accent);
+  }
+
+  .subpanel { display: none; }
+  .subpanel.active { display: block; }
+
+  .theme-option-card {
+    text-align: left;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--border-subtle);
+    background: var(--bg-surface-2);
+    transition: all var(--trans-fast);
+  }
+
+  .theme-option-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .keybind-btn {
+    min-width: 110px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* =========================================================================
+     IN-GAME 3D TABLE & HUD CONCEPT + WEB-LITE PREVIEW
+     ========================================================================= */
+  .ingame-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .table-stage {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-height: 610px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-float);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    transition: background 320ms ease;
+    --felt-a: #1a5433;
+    --felt-b: #0e321e;
+    --rim-col: #5c3720;
+    --room-bg: radial-gradient(circle at 50% 35%, #2b2119 0%, #14100d 72%);
+    background: var(--room-bg);
+  }
+
+  .table-stage[data-loc="cozy_house"] {
+    --felt-a: #1d5937;
+    --felt-b: #103520;
+    --rim-col: #623b21;
+    --room-bg: radial-gradient(circle at 50% 35%, #34261b 0%, #16100c 74%);
+  }
+  .table-stage[data-loc="forest_glade"] {
+    --felt-a: #1f5436;
+    --felt-b: #113120;
+    --rim-col: #47301c;
+    --room-bg: radial-gradient(circle at 50% 25%, #173428 0%, #091512 75%);
+  }
+  .table-stage[data-loc="neon_club"] {
+    --felt-a: #14274a;
+    --felt-b: #0b162b;
+    --rim-col: #252c44;
+    --room-bg: radial-gradient(circle at 50% 30%, #241748 0%, #080716 74%);
+  }
+  .table-stage[data-loc="bowling_alley"] {
+    --felt-a: #194d66;
+    --felt-b: #0e2e40;
+    --rim-col: #82562d;
+    --room-bg: radial-gradient(circle at 50% 30%, #24213e 0%, #0d0c19 75%);
+  }
+  .table-stage[data-loc="rustic_pub"] {
+    --felt-a: #592420;
+    --felt-b: #331311;
+    --rim-col: #4a2815;
+    --room-bg: radial-gradient(circle at 50% 35%, #382014 0%, #140b07 74%);
+  }
+
+  .hud-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 4;
+    flex-wrap: wrap;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(12, 15, 22, 0.76);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f6f4ef;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .opponents-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    z-index: 3;
+    margin-top: 6px;
+  }
+
+  .seat-badge {
+    padding: 9px 13px;
+    border-radius: 14px;
+    background: rgba(12, 15, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f4f2ec;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    min-width: 170px;
+    transition: all var(--trans-fast);
+  }
+
+  .seat-badge.turn {
+    border-color: #f4c652;
+    box-shadow: 0 0 22px rgba(244, 198, 82, 0.35);
+  }
+
+  .seat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .opp-fan {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 28px;
+  }
+
+  .opp-mini-back {
+    width: 20px;
+    height: 28px;
+    border-radius: 4px;
+    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    display: grid;
+    place-items: center;
+    font-size: 9px;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(145deg, #242a3a, #111520);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  }
+
+  .opp-mini-back.c-yellow { color: #1c1606; }
+
+  .opp-fan-note {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.65);
+    margin-left: 6px;
+  }
+
+  .penalty-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, #e53935, #ff7043);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    border: 2px solid #ffe082;
+    box-shadow: 0 6px 20px rgba(229, 57, 53, 0.55);
+    animation: pulseWarn 1.1s ease-in-out infinite;
+  }
+
+  .penalty-pill.show {
+    display: inline-flex;
+  }
+
+  @keyframes pulseWarn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* Pass & Play Privacy Curtain Overlay */
+  .curtain-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: rgba(10, 13, 22, 0.96);
+    backdrop-filter: blur(14px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px;
+    color: #f4f2ec;
+    gap: 12px;
+  }
+
+  .curtain-overlay.open {
+    display: flex;
+    animation: fadeSlide 180ms ease-out;
+  }
+
+  /* Overhauled Web-Lite Mobile & Smart-TV Companion */
+  .mobile-frame-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 0 12px;
+  }
+
+  .mobile-frame-wrap.active {
+    display: flex;
+  }
+
+  .weblite-shell {
+    width: min(410px, 100%);
+    border-radius: 30px;
+    padding: 12px;
+    background: #0e121c;
+    border: 3px solid rgba(255, 255, 255, 0.16);
+    box-shadow: var(--shadow-float);
+    color: #f5f2eb;
+    transition: width 240ms ease, border-radius 240ms ease;
+  }
+
+  .weblite-shell.mode-table {
+    width: min(760px, 100%);
+    border-radius: 22px;
+  }
+
+  .weblite-screen {
+    border-radius: 22px;
+    background: radial-gradient(circle at 50% 25%, #1d273b 0%, #0f1420 75%);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 590px;
+  }
+
+  .wl-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  .wl-opponents {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .wl-opp-card {
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.10);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .wl-opp-card.turn {
+    border-color: #f4c652;
+    background: rgba(244, 198, 82, 0.14);
+    box-shadow: 0 0 14px rgba(244, 198, 82, 0.25);
+  }
+
+  .wl-arena {
+    border-radius: 18px;
+    background: radial-gradient(ellipse at center, #1b5234 0%, #0f301e 85%);
+    border: 4px solid #59361f;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.45);
+  }
+
+  .wl-arena-piles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+  }
+
+  .wl-hand-tray {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 14px 4px 6px;
+  }
+
+  .wl-hand-tray .play-card {
+    width: 68px;
+    height: 98px;
+    flex-shrink: 0;
+  }
+
+  .wl-emote-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  .wl-emote-btn {
+    flex: 1;
+    padding: 7px 0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 17px;
+    transition: transform var(--trans-fast), background var(--trans-fast);
+  }
+
+  .wl-emote-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: translateY(-2px);
+  }
+
+  .wl-role-only-table,
+  .wl-role-only-spectator {
+    display: none;
+  }
+
+  .weblite-shell.mode-table .wl-role-only-player,
+  .weblite-shell.mode-spectator .wl-role-only-player {
+    display: none !important;
+  }
+
+  .weblite-shell.mode-table .wl-role-only-table {
+    display: block;
+  }
+
+  .weblite-shell.mode-spectator .wl-role-only-spectator {
+    display: block;
+  }
+
+  .table-felt-arena {
+    position: relative;
+    margin: 10px auto;
+    width: min(760px, 95%);
+    height: 245px;
+    display: grid;
+    place-items: center;
+    perspective: 820px;
+  }
+
+  .table-felt-surface {
+    width: 100%;
+    height: 100%;
+    border-radius: 140px;
+    background: radial-gradient(ellipse at 50% 42%, var(--felt-a), var(--felt-b));
+    border: 12px solid var(--rim-col);
+    box-shadow:
+      inset 0 0 42px rgba(0, 0, 0, 0.45),
+      0 24px 50px rgba(0, 0, 0, 0.62);
+    transform: rotateX(26deg);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 44px;
+    position: relative;
+  }
+
+  .table-stage.view-25d .table-felt-surface {
+    transform: rotateX(8deg);
+    border-radius: 42px;
+  }
+
+  .direction-ring {
+    position: absolute;
+    width: 240px;
+    height: 140px;
+    border-radius: 999px;
+    border: 2px dashed rgba(255, 255, 255, 0.24);
+    pointer-events: none;
+    animation: slowSpin 18s linear infinite;
+  }
+
+  @keyframes slowSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .pile-slot {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+  }
+
+  .pile-back {
+    width: 82px;
+    height: 118px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #1f2432, #0d1018);
+    border: 3px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5), -3px 3px 0 #151924, -6px 6px 0 #0d1018;
+    display: grid;
+    place-items: center;
+    color: #f4c652;
+    font-weight: 900;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform var(--trans-fast);
+  }
+
+  .pile-back:hover {
+    transform: translateY(-4px);
+  }
+
+  .pile-caption {
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+
+  .player-hand-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 4;
+  }
+
+  .hand-fan {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 14px 4px;
+  }
+
+  .hand-card {
+    cursor: pointer;
+  }
+
+  .hand-card.playable {
+    transform: translateY(-10px);
+    box-shadow: 0 14px 26px rgba(0, 0, 0, 0.5), 0 0 0 2px #f4c652;
+  }
+
+  .hand-card.playable:hover {
+    transform: translateY(-18px) scale(1.06);
+  }
+
+  .hand-card.dimmed {
+    opacity: 0.56;
+    filter: saturate(0.65);
+    cursor: not-allowed;
+  }
+
+  .hud-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Reaction floating banner inside table */
+  .reaction-banner {
+    position: absolute;
+    top: 72px;
+    right: 20px;
+    z-index: 6;
+    background: rgba(18, 22, 34, 0.94);
+    border: 2px solid #f4c652;
+    border-radius: 16px;
+    padding: 12px 16px;
+    color: #fff;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    display: none;
+    max-width: 280px;
+  }
+
+  .reaction-banner.show {
+    display: block;
+    animation: fadeSlide 180ms ease-out;
+  }
+
+  /* Web-Lite Mobile Companion Frame */
+  .mobile-frame-wrap {
+    display: none;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .mobile-frame-wrap.active {
+    display: flex;
+  }
+
+  .phone-shell {
+    width: 360px;
+    border-radius: 34px;
+    padding: 14px;
+    background: #141720;
+    border: 3px solid rgba(255, 255, 255, 0.16);
+    box-shadow: var(--shadow-float);
+    color: #f5f2eb;
+  }
+
+  .phone-screen {
+    border-radius: 24px;
+    background: linear-gradient(180deg, #1b2232 0%, #101520 100%);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 560px;
+  }
+
+  /* =========================================================================
+     MODALS (JOIN, MOD LOADER, RULEBOOK, COLOR WHEEL)
+     ========================================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.72);
+    backdrop-filter: blur(6px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-dialog {
+    width: min(860px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--bg-modal);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-float);
+    animation: fadeSlide 180ms ease-out;
+  }
+
+  .modal-sm {
+    width: min(540px, 100%);
+  }
+
+  .rule-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .rule-card-btn {
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--bg-surface-2);
+    border: 2px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: all var(--trans-fast);
+  }
+
+  .rule-card-btn:hover, .rule-card-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+  }
+
+  .rule-mini-card {
+    width: 48px;
+    height: 68px;
+    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #fff;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 90;
+    background: var(--bg-modal);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+  }
+
+  .toast.show {
+    display: block;
+    animation: fadeSlide 180ms ease-out;
+  }
+
+  .color-wheel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 110px);
+    gap: 12px;
+    justify-content: center;
+    margin: 18px 0 6px;
+  }
+
+  .wheel-slice {
+    height: 82px;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    transition: transform var(--trans-fast);
+  }
+
+  .wheel-slice:hover {
+    transform: scale(1.05);
+  }
+
+  /* =========================================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================================= */
+  @media (max-width: 980px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+    }
+    .sidebar {
+      height: auto;
+      position: static;
+      border-right: none;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .hub-hero, .grid-2, .grid-3, .grid-4, .wizard-choice-grid, .rule-cards-grid {
+      grid-template-columns: 1fr;
+    }
+    .featured-visual-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- =======================================================================
+       LEFT NAVIGATION (5 CLEAN ITEMS + IN-GAME PREVIEW PILL + THEME SWITCHER)
+       ======================================================================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">DB</div>
+      <div>
+        <div class="brand-title">DeckBox</div>
+        <div class="brand-sub">Redesign Mockup v0.2</div>
+      </div>
+    </div>
+
+    <nav class="nav-list" aria-label="Hauptnavigation">
+      <button class="nav-btn active" data-view="play">
+        <span class="nav-icon">🎮</span><span>Spielen</span>
+      </button>
+      <button class="nav-btn" data-view="studio">
+        <span class="nav-icon">🎨</span><span>Karten-Studio</span>
+      </button>
+      <button class="nav-btn" data-view="friends">
+        <span class="nav-icon">👥</span><span>Freunde</span>
+      </button>
+      <button class="nav-btn" data-view="profile">
+        <span class="nav-icon">📊</span><span>Profil &amp; Statistik</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <span class="nav-icon">⚙</span><span>Einstellungen</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-divider"></div>
+
+    <button class="preview-pill-btn" data-view="ingame" id="btnNavIngame">
+      <span>🎴 In-Game Vorschau</span>
+      <span class="tiny">3D / Handy</span>
+    </button>
+
+    <div class="sidebar-footer">
+      <div class="theme-mini-box">
+        <div class="theme-mini-label">
+          <span>UI-Stil</span>
+          <span id="sidebarThemeName">Warm Slate</span>
+        </div>
+        <div class="theme-swatches">
+          <button class="swatch-btn swatch-warm active" data-theme-pick="warm-slate" title="DeckBox Warm Slate"></button>
+          <button class="swatch-btn swatch-day" data-theme-pick="daylight" title="DeckBox Daylight"></button>
+          <button class="swatch-btn swatch-mid" data-theme-pick="midnight" title="DeckBox Midnight"></button>
+          <button class="swatch-btn swatch-felt" data-theme-pick="emerald-felt" title="DeckBox Emerald Felt"></button>
+        </div>
+      </div>
+
+      <div class="user-chip">
+        <div class="avatar-badge" id="sidebarAvatar">🦊</div>
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:700;" id="sidebarPlayerName">Marvin</div>
+          <div class="tiny">24 Siege • Bereit</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =======================================================================
+       MAIN WORKSPACE
+       ======================================================================= -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-title-wrap">
+        <h1 id="topbarTitle">Spielen</h1>
+        <p id="topbarSub">Wähle ein Spiel für deine Runde oder tritt einem laufenden Tisch bei.</p>
+      </div>
+      <div class="topbar-actions" id="topbarActions">
+        <button class="btn btn-secondary" id="btnOpenJoinModal">🌐 Spiel beitreten</button>
+        <button class="btn btn-ghost" id="btnOpenModModal">📦 Externes Modul</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ===================================================================
+           VIEW 1: SPIELEN (GAME HUB)
+           =================================================================== -->
+      <section class="view active" id="view-play">
+        <div class="hub-hero">
+          <div class="card featured-game">
+            <div>
+              <div class="flex-between">
+                <span class="badge badge-ready">● Spielbereit • 2–32+ Spieler</span>
+                <span class="tiny">Cartridge v1.0</span>
+              </div>
+              <div class="featured-visual-row">
+                <div>
+                  <h2 style="font-size:26px;font-weight:900;letter-spacing:-0.02em;margin-bottom:6px;">Alle Ablegen!</h2>
+                  <p class="muted">
+                    Der schnelle Ablege-Klassiker für Sofa, WLAN &amp; Internet. Kombiniere klassische Regeln mit Gnadenlos, doppelseitigem Flip! oder eigenen Karten.
+                  </p>
+                  <div class="feature-chips">
+                    <span class="chip">🔥 Gnadenlos</span>
+                    <span class="chip">🔄 Flip! Hell/Dunkel</span>
+                    <span class="chip">🃏 Eigene Karten</span>
+                    <span class="chip">📱 Handy ohne App</span>
+                  </div>
+                </div>
+                <div class="mini-card-fan" aria-hidden="true">
+                  <div class="play-card c-blue"><span class="c-corner">7</span><span class="c-center">7</span><span class="c-bot">7</span></div>
+                  <div class="play-card c-wild"><span class="c-corner">+4</span><span class="c-center">✦</span><span class="c-bot">+4</span></div>
+                  <div class="play-card c-red"><span class="c-corner">⇄</span><span class="c-center">⇄</span><span class="c-bot">⇄</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex-between" style="padding-top:8px;border-top:1px solid var(--border-subtle);">
+              <button class="btn btn-primary" id="btnGoMatchSetup">▶ Match einrichten</button>
+              <button class="btn btn-secondary" data-open-rules="alle-ablegen">? Spielregeln</button>
+            </div>
+          </div>
+
+          <div class="card quick-connect-panel">
+            <div>
+              <span class="badge badge-accent">So funktioniert Mitspielen</span>
+              <h3 style="font-size:17px;font-weight:800;margin:10px 0 12px;">In 3 Schritten am Tisch</h3>
+              <div class="step-mini-list">
+                <div class="step-mini-item">
+                  <span class="step-num">1</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">An einem Gerät</div>
+                    <div class="tiny">Sofort starten gegen KI-Bots oder im Pass-&amp;-Play-Modus.</div>
+                  </div>
+                </div>
+                <div class="step-mini-item">
+                  <span class="step-num">2</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">Im selben WLAN per QR</div>
+                    <div class="tiny">Freunde scannen deinen QR-Code und spielen im Handy-Browser mit.</div>
+                  </div>
+                </div>
+                <div class="step-mini-item">
+                  <span class="step-num">3</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:700;">Über das Internet</div>
+                    <div class="tiny">Direktverbindung per Raum-Code oder Freundesliste — kein Serverkonto nötig.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-secondary" id="btnQuickJoin2">🌐 Laufendem Spiel beitreten</button>
+          </div>
+        </div>
+
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;color:var(--text-secondary);">Weitere Module in der Sammlung</h3>
+        <div class="grid-2">
+          <div class="card upcoming-card">
+            <div>
+              <div class="flex-between" style="margin-bottom:8px;">
+                <span class="badge badge-preview">◌ Vorschau • 3–6 Spieler</span>
+                <span class="tiny">Modul-Slot aktiv</span>
+              </div>
+              <h3 style="font-size:19px;font-weight:800;margin-bottom:6px;">🧙 Zauber-Stiche</h3>
+              <p class="muted">Taktisches Stichspiel, bei dem du vor jeder Runde exakt ansagst, wie viele Stiche du gewinnst.</p>
+            </div>
+            <div class="flex-between">
+              <button class="btn btn-secondary btn-sm" data-open-rules="zauber-stiche">? Regel-Vorschau</button>
+              <span class="tiny">In Vorbereitung</span>
+            </div>
+          </div>
+
+          <div class="card upcoming-card">
+            <div>
+              <div class="flex-between" style="margin-bottom:8px;">
+                <span class="badge badge-preview">◌ Vorschau • 4 Spieler</span>
+                <span class="tiny">Modul-Slot aktiv</span>
+              </div>
+              <h3 style="font-size:19px;font-weight:800;margin-bottom:6px;">👑 Doppelkopf</h3>
+              <p class="muted">Klassisches deutsches Team-Stichspiel mit Re/Kontra, Hochzeiten, Soli und Sonderpunkten.</p>
+            </div>
+            <div class="flex-between">
+              <button class="btn btn-secondary btn-sm" data-open-rules="doppelkopf">? Regel-Vorschau</button>
+              <span class="tiny">In Vorbereitung</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 2: MATCH-SETUP (ASSISTENT + MANUELLE AUSWAHL)
+           =================================================================== -->
+      <section class="view" id="view-setup">
+        <div class="flex-between" style="margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="btnBackToHub">← Zurück zu Spiele</button>
+            <h2 style="font-size:20px;font-weight:900;">Alle Ablegen! — Match einrichten</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="mode-switch-bar">
+              <button class="seg-btn active" data-setup-mode="wizard">🧭 Assistent („Wo sind alle?“)</button>
+              <button class="seg-btn" data-setup-mode="manual">🎛 Manuelle Auswahl</button>
+            </div>
+            <button class="btn btn-secondary btn-sm" data-open-rules="alle-ablegen">? Regeln</button>
+          </div>
+        </div>
+
+        <!-- GUIDED WIZARD PANEL -->
+        <div class="card" id="setupWizardPanel" style="margin-bottom:18px;">
+          <div class="flex-between">
+            <div>
+              <h3 style="font-size:16px;font-weight:800;">Wo sind deine Mitspieler?</h3>
+              <p class="muted">Wähle einfach die Situation — DeckBox stellt alles Passende automatisch ein.</p>
+            </div>
+            <span class="badge badge-accent" id="wizardActiveBadge">An diesem Gerät</span>
+          </div>
+
+          <div class="wizard-choice-grid">
+            <button class="wizard-card active" data-where="local">
+              <div class="wizard-card-icon">🛋</div>
+              <div class="wizard-card-title">An diesem Gerät</div>
+              <div class="muted">Alleine gegen KI-Bots oder gemeinsam auf einem Bildschirm (Pass &amp; Play).</div>
+            </button>
+            <button class="wizard-card" data-where="lan">
+              <div class="wizard-card-icon">📶</div>
+              <div class="wizard-card-title">Im selben WLAN</div>
+              <div class="muted">Freunde scannen den QR-Code und spielen direkt im Handy-Browser mit.</div>
+            </button>
+            <button class="wizard-card" data-where="online">
+              <div class="wizard-card-icon">🌍</div>
+              <div class="wizard-card-title">Über das Internet</div>
+              <div class="muted">Direktverbindung per Raum-Code oder Freundesliste — ohne Account.</div>
+            </button>
+          </div>
+
+          <!-- DETAIL: LOCAL -->
+          <div class="wizard-detail-box" id="whereDetail-local">
+            <div class="grid-3">
+              <div>
+                <label class="field-label">Menschliche Spieler vor Ort</label>
+                <select class="select" id="setupHumans">
+                  <option value="1" selected>1 Spieler (Solo vs. KI)</option>
+                  <option value="2">2 Spieler (Pass &amp; Play)</option>
+                  <option value="3">3 Spieler (Pass &amp; Play)</option>
+                  <option value="4">4 Spieler (Pass &amp; Play)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Zusätzliche KI-Bots</label>
+                <select class="select" id="setupBots">
+                  <option value="0">Keine Bots</option>
+                  <option value="2">2 KI-Bots</option>
+                  <option value="3" selected>3 KI-Bots</option>
+                  <option value="5">5 KI-Bots</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">KI-Schwierigkeit</label>
+                <select class="select">
+                  <option>Einfach (Entspannt)</option>
+                  <option selected>Normal (Ausgeglichen)</option>
+                  <option>Schwer (Taktisch)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- DETAIL: LAN -->
+          <div class="wizard-detail-box" id="whereDetail-lan" style="display:none;">
+            <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
+              <div class="qr-box" aria-label="Beispiel QR Code">
+                <svg viewBox="0 0 100 100" width="96" height="96">
+                  <rect width="100" height="100" fill="#fff"/>
+                  <rect x="6" y="6" width="26" height="26" fill="#111"/><rect x="11" y="11" width="16" height="16" fill="#fff"/><rect x="15" y="15" width="8" height="8" fill="#111"/>
+                  <rect x="68" y="6" width="26" height="26" fill="#111"/><rect x="73" y="11" width="16" height="16" fill="#fff"/><rect x="77" y="15" width="8" height="8" fill="#111"/>
+                  <rect x="6" y="68" width="26" height="26" fill="#111"/><rect x="11" y="73" width="16" height="16" fill="#fff"/><rect x="15" y="77" width="8" height="8" fill="#111"/>
+                  <rect x="40" y="10" width="6" height="6" fill="#111"/><rect x="52" y="14" width="8" height="8" fill="#111"/><rect x="40" y="28" width="14" height="6" fill="#111"/>
+                  <rect x="10" y="42" width="10" height="8" fill="#111"/><rect x="28" y="44" width="12" height="12" fill="#111"/><rect x="46" y="42" width="8" height="14" fill="#111"/>
+                  <rect x="62" y="40" width="10" height="10" fill="#111"/><rect x="78" y="42" width="14" height="8" fill="#111"/><rect x="44" y="64" width="12" height="10" fill="#111"/>
+                  <rect x="64" y="62" width="10" height="12" fill="#111"/><rect x="80" y="66" width="12" height="22" fill="#111"/><rect x="42" y="82" width="24" height="8" fill="#111"/>
+                </svg>
+              </div>
+              <div style="flex:1;min-width:240px;">
+                <div class="badge badge-ready" style="margin-bottom:8px;">● WLAN-Tisch bereit • Raum-PIN 4829</div>
+                <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Kurz-Link für Handy &amp; Smart-TV: <code style="color:var(--accent);">http://192.168.178.25:8080</code></div>
+                <p class="muted" style="margin-bottom:10px;">
+                  <strong>1.</strong> Host starten → <strong>2.</strong> QR-Code am Handy scannen → <strong>3.</strong> Sofort im Browser mitspielen (kein App-Download nötig).
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="btnCopyLanLink">📋 Link kopieren</button>
+                  <select class="select" style="width:auto;">
+                    <option>Ich spiele am PC mit</option>
+                    <option>Dieser PC ist nur der Spieltisch (Smart-TV)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);" class="flex-between">
+              <span class="tiny">Verbundene Geräte: <strong>Lena (Handy • Mitspieler)</strong>, <strong>Wohnzimmer-TV (Tisch-Anzeige)</strong></span>
+              <span class="tiny">Unbegrenzte Plätze möglich</span>
+            </div>
+          </div>
+
+          <!-- DETAIL: ONLINE P2P -->
+          <div class="wizard-detail-box" id="whereDetail-online" style="display:none;">
+            <div class="grid-2" style="align-items:center;">
+              <div>
+                <h4 style="font-size:15px;font-weight:800;margin-bottom:6px;">Direktverbindung über das Internet</h4>
+                <p class="muted" style="margin-bottom:10px;">
+                  Eure Geräte verbinden sich direkt und verschlüsselt miteinander — ohne zentralen Konto-Zwang. Teile einfach deinen Raum-Code oder lade Freunde aus deiner Freundesliste ein.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="btnCreateRoomCode">🔑 Raum-Code erzeugen (DECK-749)</button>
+                  <button class="btn btn-secondary btn-sm" data-view-jump="friends">👥 Freunde einladen</button>
+                </div>
+              </div>
+              <div class="card-soft">
+                <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Verbindungsstatus</div>
+                <div class="tiny" style="color:var(--good);margin-bottom:6px;">● Automatische Direktverbindung aktiv</div>
+                <div class="tiny">Funktioniert bei den meisten Heim-Routern automatisch. Falls ein Freund durch ein strenges Firmennetz oder Mobilfunk blockiert wird, findest du unten die einfache Lösung.</div>
+              </div>
+            </div>
+
+            <div class="accordion" id="p2pHelpAccordion">
+              <button class="accordion-trigger" type="button" data-acc-toggle="p2pHelpAccordion">
+                <span>🛠 Verbindungsprobleme? / Für Profis (einfach erklärt)</span>
+                <span>▾</span>
+              </button>
+              <div class="accordion-body">
+                <p style="margin-bottom:8px;"><strong>1. Im selben WLAN lädt der Link nicht?</strong> Meist blockiert die Windows-Firewall oder ein aktives VPN auf dem PC die lokale Adresse. VPN kurz pausieren löst das sofort.</p>
+                <p style="margin-bottom:8px;"><strong>2. Online-Verbindung zwischen zwei Netzen bricht ab?</strong> Manche Mobilfunk- oder Uninetze erlauben keine direkte Verbindung zwischen zwei Spielern (genannt „Strict NAT“).</p>
+                <p style="margin-bottom:8px;"><strong>3. Kostenlose Brücken-Server (TURN) ohne eigenen Server:</strong></p>
+                <ul style="padding-left:18px;margin-bottom:8px;">
+                  <li><strong>Cloudflare Calls TURN:</strong> Im kostenlosen Free-Tier (1 TB/Monat gratis, ideal für private Spielrunden).</li>
+                  <li><strong>Metered.ca OpenRelay:</strong> Kostenloser Free-Tier mit sofortigen Zugangsdaten im Dashboard.</li>
+                </ul>
+                <p><strong>So richtest du es in 3 Schritten ein:</strong> (1) Kostenlosen Account anlegen → (2) TURN-Adresse, Benutzername &amp; Passwort kopieren → (3) Unter <em>⚙ Einstellungen → Netzwerk &amp; Updates</em> eintragen &amp; speichern.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MANUAL MODE QUICK BAR (HIDDEN IN WIZARD MODE) -->
+        <div class="card" id="setupManualPanel" style="display:none;margin-bottom:18px;">
+          <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;">Manuelle Modus- &amp; Netzwerkwahl</h3>
+          <div class="grid-3">
+            <div>
+              <label class="field-label">Verbindungsart</label>
+              <select class="select">
+                <option>Solo vs. KI-Bots</option>
+                <option>Pass &amp; Play (Ein Gerät)</option>
+                <option>WLAN / QR Multiplayer Host</option>
+                <option>Internet Direktverbindung (P2P)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Plätze / Spieleranzahl</label>
+              <select class="select">
+                <option>4 Plätze</option>
+                <option>6 Plätze</option>
+                <option>8 Plätze</option>
+                <option>Unbegrenzt (LAN)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Tisch-Atmosphäre</label>
+              <select class="select">
+                <option>🏠 Gemütliches Haus</option>
+                <option>🌲 Waldlichtung</option>
+                <option>🪩 Neon-Club</option>
+                <option>🎳 Bowlingbahn</option>
+                <option>🍺 Urige Kneipe</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODI & HAUSREGELN -->
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;">Spielmodi (Kombinierbar)</h3>
+            <p class="muted" style="margin-bottom:12px;">Schalte beliebige Erweiterungen dazu.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🔥 Gnadenlos</div>
+                  <div class="tiny">Brutale +6 / +10 Karten, „Alle ablegen“ &amp; KO-Limit bei zu vielen Handkarten.</div>
+                </div>
+                <input type="checkbox" checked />
+                <span class="switch-pill"></span>
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🔄 Flip! (Hell &amp; Dunkel)</div>
+                  <div class="tiny">Karten haben zwei Seiten — eine Flip-Karte dreht alle Hände &amp; den Stapel um.</div>
+                </div>
+                <input type="checkbox" />
+                <span class="switch-pill"></span>
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🃏 Eigene Editor-Karten</div>
+                  <div class="tiny">Mischt deine selbst gestalteten Karten aus dem Karten-Studio ins Deck.</div>
+                </div>
+                <input type="checkbox" />
+                <span class="switch-pill"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;">Hausregeln</h3>
+            <p class="muted" style="margin-bottom:12px;">Passe das Tempo und die Strenge an eure Runde an.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">+2 &amp; +4 Stapeln</div>
+                  <div class="tiny">Ziehkarten mit gleicher oder stärkerer Karte weiterreichen.</div>
+                </div>
+                <input type="checkbox" checked />
+                <span class="switch-pill"></span>
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">⚡ Zwischenwerfen (Jump-In)</div>
+                  <div class="tiny">Identische Karte (Farbe + Wert) sofort ausspielen, auch wenn du nicht dran bist.</div>
+                </div>
+                <input type="checkbox" checked />
+                <span class="switch-pill"></span>
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">7-Tausch &amp; 0-Rotation</div>
+                  <div class="tiny">Bei 7 Hand mit Wunschspieler tauschen; bei 0 rotieren alle Hände weiter.</div>
+                </div>
+                <input type="checkbox" />
+                <span class="switch-pill"></span>
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🏁 Bis zum Ende spielen</div>
+                  <div class="tiny">Runde läuft weiter bis alle Plätze (1., 2., 3. …) feststehen.</div>
+                </div>
+                <input type="checkbox" checked />
+                <span class="switch-pill"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-between" style="margin-top:18px;">
+          <span class="muted">Alles bereit — du kannst jederzeit auch während der Partie Regeln nachschlagen.</span>
+          <button class="btn btn-primary" id="btnLaunchMatch">▶ Alle Ablegen! starten (Vorschau öffnen)</button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 3: KARTEN-STUDIO
+           =================================================================== -->
+      <section class="view" id="view-studio">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:4px;">Eigene Karte entwerfen</h2>
+            <p class="muted" style="margin-bottom:16px;">Links konfigurieren, rechts sofort als 3D-Karte prüfen.</p>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <label class="field-label">Kartenname</label>
+                <input class="input" id="studioCardName" value="Chaos-Tausch" maxlength="18" />
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label class="field-label">Farbe</label>
+                  <select class="select" id="studioCardColor">
+                    <option value="c-red">Rot</option>
+                    <option value="c-blue">Blau</option>
+                    <option value="c-green">Grün</option>
+                    <option value="c-yellow">Gelb</option>
+                    <option value="c-wild" selected>Joker / Wild</option>
+                    <option value="c-dark">Flip-Dunkel (Obsidian)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Effekt-Baustein</label>
+                  <select class="select" id="studioCardEffect">
+                    <option value="⇄">Handtausch</option>
+                    <option value="+6">+6 Ziehen</option>
+                    <option value="🚫">Alle Aussetzen</option>
+                    <option value="🔄">Flip! Umdrehen</option>
+                    <option value="★">Wunschkarte</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Eck-Symbol / Wert</label>
+                <input class="input" id="studioCardBadge" value="✦" maxlength="4" />
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:6px;">
+                <button class="btn btn-primary" id="btnSaveStudioCard">💾 Zum Paket hinzufügen</button>
+                <button class="btn btn-secondary" id="btnFlipStudioCard">🔄 Karte umdrehen</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:12px;">
+              <h3 style="font-size:16px;font-weight:800;">Live 3D-Karten-Vorschau</h3>
+              <span class="badge badge-accent" id="studioSideLabel">Vorderseite (Hell)</span>
+            </div>
+            <div class="studio-stage">
+              <div class="studio-card-3d c-wild" id="studioCardPreview">
+                <div style="font-size:20px;" id="studioPreviewTop">✦</div>
+                <div style="text-align:center;">
+                  <div style="font-size:48px;line-height:1;" id="studioPreviewSym">⇄</div>
+                  <div style="font-size:13px;margin-top:8px;opacity:0.9;" id="studioPreviewTitle">Chaos-Tausch</div>
+                </div>
+                <div style="font-size:20px;text-align:right;" id="studioPreviewBot">✦</div>
+              </div>
+              <span class="tiny">Maus darüber bewegen für 3D-Neigung</span>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div class="field-label">Gespeicherte Karten im Paket „Freitagsrunde“</div>
+              <div class="feature-chips" id="studioSavedList">
+                <span class="chip">✦ Chaos-Tausch</span>
+                <span class="chip">+6 Turbo-Bombe</span>
+                <span class="chip">🚫 Doppel-Stopp</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 4: FREUNDE (ALLTAGSSPRACHE OHNE KRYPTO-JARGON)
+           =================================================================== -->
+      <section class="view" id="view-friends">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <h2 style="font-size:18px;font-weight:800;margin-bottom:4px;">Dein Freundes-Code</h2>
+            <p class="muted" style="margin-bottom:14px;">Teile diesen Code oder QR-Code, damit Freunde dich mit einem Klick einladen können — ganz ohne Account oder Cloud-Zwang.</p>
+
+            <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;" class="card-soft">
+              <div class="qr-box">
+                <svg viewBox="0 0 100 100" width="96" height="96">
+                  <rect width="100" height="100" fill="#fff"/>
+                  <rect x="8" y="8" width="24" height="24" fill="#111"/><rect x="13" y="13" width="14" height="14" fill="#fff"/><rect x="17" y="17" width="6" height="6" fill="#111"/>
+                  <rect x="68" y="8" width="24" height="24" fill="#111"/><rect x="73" y="13" width="14" height="14" fill="#fff"/><rect x="77" y="17" width="6" height="6" fill="#111"/>
+                  <rect x="8" y="68" width="24" height="24" fill="#111"/><rect x="13" y="73" width="14" height="14" fill="#fff"/><rect x="17" y="77" width="6" height="6" fill="#111"/>
+                  <rect x="42" y="12" width="14" height="10" fill="#111"/><rect x="38" y="34" width="22" height="16" fill="#111"/>
+                  <rect x="12" y="42" width="18" height="12" fill="#111"/><rect x="68" y="42" width="20" height="14" fill="#111"/>
+                  <rect x="44" y="66" width="14" height="22" fill="#111"/><rect x="68" y="68" width="20" height="20" fill="#111"/>
+                </svg>
+              </div>
+              <div style="flex:1;min-width:200px;">
+                <div class="tiny">Dein persönlicher Einladungs-Code</div>
+                <div style="font-family:var(--font-mono);font-size:17px;font-weight:800;margin:4px 0 10px;color:var(--accent);">DBX-MARVIN-8421</div>
+                <button class="btn btn-primary btn-sm" id="btnCopyFriendCode">📋 Code kopieren</button>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <label class="field-label">Freund hinzufügen</label>
+              <div style="display:flex;gap:8px;">
+                <input class="input" id="friendAddInput" placeholder="Freundes-Code einfügen (z. B. DBX-LENA-3310)" />
+                <button class="btn btn-secondary" id="btnAddFriend">Hinzufügen</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:12px;">
+              <h3 style="font-size:18px;font-weight:800;">Freundesliste</h3>
+              <span class="badge badge-ready">2 Online</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;" id="friendsListContainer">
+              <div class="card-soft flex-between">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">🦊 Lena <span class="tiny" style="color:var(--good);">● Online</span></div>
+                  <div class="tiny">Zuletzt zusammen gespielt: Vor 2 Tagen</div>
+                </div>
+                <button class="btn btn-primary btn-sm" data-invite="Lena">Einladen</button>
+              </div>
+              <div class="card-soft flex-between">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">🦉 Jonas <span class="tiny" style="color:var(--good);">● Online</span></div>
+                  <div class="tiny">Zuletzt zusammen gespielt: Letzte Woche</div>
+                </div>
+                <button class="btn btn-primary btn-sm" data-invite="Jonas">Einladen</button>
+              </div>
+              <div class="card-soft flex-between">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">🐼 Mia <span class="tiny">○ Offline</span></div>
+                  <div class="tiny">Zuletzt zusammen gespielt: Vor 3 Wochen</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-invite="Mia">Anstupsen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 5: PROFIL & STATISTIK
+           =================================================================== -->
+      <section class="view" id="view-profile">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="flex-between">
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+              <div class="avatar-badge" style="width:56px;height:56px;font-size:28px;" id="profileAvatarPreview">🦊</div>
+              <div>
+                <h2 style="font-size:20px;font-weight:900;">Spieler-Profil &amp; Sicherung</h2>
+                <p class="muted">Lokal gespeichert — inkl. Backup-Export für Gerätewechsel.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" id="btnBackupExport">💾 Backup speichern</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:16px;">
+            <div>
+              <label class="field-label">Anzeigename</label>
+              <input class="input" id="profileNameInput" value="Marvin" />
+            </div>
+            <div>
+              <label class="field-label">Avatar-Symbol</label>
+              <select class="select" id="profileAvatarSelect">
+                <option value="🦊" selected>🦊 Fuchs</option>
+                <option value="🦉">🦉 Eule</option>
+                <option value="🐼">🐼 Panda</option>
+                <option value="🐉">🐉 Drache</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:end;">
+              <button class="btn btn-primary" id="btnSaveProfile">Profil übernehmen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:18px;">
+          <div class="card"><div class="tiny">Matches gesamt</div><div style="font-size:26px;font-weight:900;">42</div></div>
+          <div class="card"><div class="tiny">Siege</div><div style="font-size:26px;font-weight:900;color:var(--good);">24</div></div>
+          <div class="card"><div class="tiny">Siegrate</div><div style="font-size:26px;font-weight:900;color:var(--accent);">57%</div></div>
+          <div class="card"><div class="tiny">Beste Serie</div><div style="font-size:26px;font-weight:900;">6 Siege</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+            <svg width="128" height="128" viewBox="0 0 120 120" aria-label="Siegesbilanz">
+              <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(128,128,128,0.22)" stroke-width="16"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="var(--good)" stroke-width="16" stroke-dasharray="157 276" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <text x="60" y="64" text-anchor="middle" fill="currentColor" font-size="18" font-weight="800">57%</text>
+            </svg>
+            <div>
+              <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;">Siegesbilanz</h3>
+              <p class="muted">24 Siege • 18 Niederlagen in 14,5 Stunden Spielzeit.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:10px;">⚔ Direkte Duelle</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="card-soft flex-between"><span>Lena</span><span class="badge badge-ready">9 : 6 Siege</span></div>
+              <div class="card-soft flex-between"><span>Jonas</span><span class="badge badge-accent">7 : 7 Ausgeglichen</span></div>
+              <div class="card-soft flex-between"><span>KI-Bot (Schwer)</span><span class="badge badge-preview">8 : 5 Siege</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 6: EINSTELLUNGEN (4 KLARE UNTERTABS)
+           =================================================================== -->
+      <section class="view" id="view-settings">
+        <div class="subtabs">
+          <button class="subtab-btn active" data-subtab="design">🎨 Design &amp; 3D-Tisch</button>
+          <button class="subtab-btn" data-subtab="audio">🎵 Audio &amp; Jukebox</button>
+          <button class="subtab-btn" data-subtab="controls">⌨ Steuerung</button>
+          <button class="subtab-btn" data-subtab="network">🌐 Netzwerk &amp; Updates</button>
+        </div>
+
+        <!-- SUBTAB 1: DESIGN & 3D -->
+        <div class="subpanel active" id="subtab-design">
+          <div class="card" style="margin-bottom:18px;">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;">UI-Stil auswählen (wird automatisch gespeichert)</h3>
+            <p class="muted" style="margin-bottom:14px;">Wechselt das komplette Farb- und Kontrastkonzept der App sofort live.</p>
+            <div class="grid-4">
+              <button class="theme-option-card active" data-theme-pick="warm-slate">
+                <div style="font-weight:800;margin-bottom:4px;">Warm Slate</div>
+                <div class="tiny">Ruhiges Schiefer &amp; warmes Gold (Standard)</div>
+              </button>
+              <button class="theme-option-card" data-theme-pick="daylight">
+                <div style="font-weight:800;margin-bottom:4px;">Daylight</div>
+                <div class="tiny">Helles Elfenbein für Tageslicht &amp; Familie</div>
+              </button>
+              <button class="theme-option-card" data-theme-pick="midnight">
+                <div style="font-weight:800;margin-bottom:4px;">Midnight</div>
+                <div class="tiny">Tiefes Nachtblau &amp; klarer TV-Kontrast</div>
+              </button>
+              <button class="theme-option-card" data-theme-pick="emerald-felt">
+                <div style="font-weight:800;margin-bottom:4px;">Emerald Felt</div>
+                <div class="tiny">Klassisches Spieltisch-Smaragd &amp; Messing</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:12px;">3D-Tisch, Sprache &amp; Barrierefreiheit</h3>
+            <div class="grid-2">
+              <div>
+                <label class="field-label">Karten-Design (Polierte Skins)</label>
+                <select class="select" id="settingsCardSkinSelect">
+                  <option value="classic_arcade" selected>Classic Arcade (Poliert — kräftige Farben)</option>
+                  <option value="minimal_dark">Minimal Dark (Poliert — edles Obsidian &amp; Neon)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Standard-Umgebung (3D-Ort)</label>
+                <select class="select" id="settingsLocSelect">
+                  <option value="cozy_house">🏠 Gemütliches Haus (Wohnzimmer)</option>
+                  <option value="forest_glade">🌲 Waldlichtung (Lagerfeuer)</option>
+                  <option value="neon_club">🪩 Neon-Club &amp; Lounge</option>
+                  <option value="bowling_alley">🎳 Retro-Bowlingbahn</option>
+                  <option value="rustic_pub">🍺 Urige Kneipe</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Standard-Ansicht</label>
+                <select class="select" id="settingsViewSelect">
+                  <option value="3d">3D-Tisch (Perspektive &amp; Tiefe)</option>
+                  <option value="25d">2.5D-Übersicht (Größere Karten, ideal für kleinere Screens)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Sprache / Language (13 Sprachen)</label>
+                <select class="select">
+                  <option selected>Deutsch</option>
+                  <option>English</option>
+                  <option>Español</option>
+                  <option>Français</option>
+                  <option>日本語 / 한국어 / 中文 …</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:end;">
+                <label class="toggle-row" style="width:100%;">
+                  <span>Farbenblind-Symbole auf Karten aktivieren</span>
+                  <input type="checkbox" id="toggleColorblind" />
+                  <span class="switch-pill"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 2: AUDIO -->
+        <div class="subpanel" id="subtab-audio">
+          <div class="card">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:12px;">Audio &amp; Jukebox</h3>
+            <div class="grid-2">
+              <div>
+                <label class="field-label">Jukebox-Modus</label>
+                <select class="select">
+                  <option selected>🔄 Automatisch passend zum 3D-Ort</option>
+                  <option>🔀 Shuffle (Alle Tracks)</option>
+                  <option>🔇 Musik Aus</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Soundeffekte &amp; Karten-Geräusche</label>
+                <select class="select">
+                  <option selected>Aktiv (Normal)</option>
+                  <option>Dezent (Leiser)</option>
+                  <option>Stumm</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 3: CONTROLS -->
+        <div class="subpanel" id="subtab-controls">
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:12px;">
+              <div>
+                <h3 style="font-size:16px;font-weight:800;">Tastaturkürzel</h3>
+                <p class="muted">Klicke auf eine Taste, um die Belegung zu ändern.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btnResetKeybinds">↺ Standard</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;" id="keybindList">
+              <div class="card-soft flex-between"><span>Karte links / rechts wählen</span><button class="keybind-btn" data-keybind>← / →</button></div>
+              <div class="card-soft flex-between"><span>Ausgewählte Karte ausspielen</span><button class="keybind-btn" data-keybind>Leertaste</button></div>
+              <div class="card-soft flex-between"><span>Karte vom Stapel ziehen</span><button class="keybind-btn" data-keybind>D</button></div>
+              <div class="card-soft flex-between"><span>LETZTE! rufen</span><button class="keybind-btn" data-keybind>U</button></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 4: NETWORK & UPDATES -->
+        <div class="subpanel" id="subtab-network">
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Netzwerk &amp; P2P einfach erklärt</h3>
+              <p class="muted" style="margin-bottom:12px;">
+                Im WLAN brauchst du nichts einzustellen. Für Internet-Partien versucht DeckBox automatisch eine direkte Verbindung zwischen euren Geräten.
+              </p>
+
+              <div class="accordion" id="settingsProAccordion">
+                <button class="accordion-trigger" type="button" data-acc-toggle="settingsProAccordion">
+                  <span>🔧 Für Profis / Verbindungsprobleme (Optionaler Brücken-Server)</span>
+                  <span>▾</span>
+                </button>
+                <div class="accordion-body">
+                  <p class="tiny" style="margin-bottom:8px;">
+                    Nur nötig, wenn ein Mitspieler in einem strengen Firmen-, Uni- oder Mobilfunknetz sitzt (Strict NAT). Du brauchst dafür <strong>keinen eigenen Server</strong>:
+                  </p>
+                  <ul class="tiny" style="padding-left:16px;margin-bottom:10px;">
+                    <li><strong>Cloudflare Calls TURN:</strong> Kostenloser Free-Tier (1 TB Traffic/Monat gratis).</li>
+                    <li><strong>Metered.ca OpenRelay:</strong> Kostenloser Free-Tier mit fertiger <code>turn:...</code>-Adresse + Zugangsdaten.</li>
+                  </ul>
+                  <p class="tiny" style="margin-bottom:10px;">
+                    <strong>Einrichtung:</strong> Kostenlos anmelden → TURN-URL, Benutzername &amp; Passwort kopieren → unten einfügen:
+                  </p>
+                  <div style="display:flex;flex-direction:column;gap:8px;">
+                    <input class="input" placeholder="Server-Adresse (z. B. turn:openrelay.metered.ca:80)" />
+                    <input class="input" placeholder="Benutzername (optional)" />
+                    <input class="input" type="password" placeholder="Passwort / Token" />
+                    <button class="btn btn-primary btn-sm" id="btnSaveNet">Netzwerk speichern</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="font-size:16px;font-weight:800;margin-bottom:6px;">Updates &amp; Einstellungen-Backup</h3>
+              <p class="muted" style="margin-bottom:12px;">Aktuelle Version: <strong>v0.2.0-preview</strong> • Automatischer Versionsschutz für Online-Spiele aktiv.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="btnCheckUpdates">⬇ Nach Updates suchen</button>
+                <button class="btn btn-ghost btn-sm" id="btnExportSettings">📤 Einstellungen exportieren</button>
+                <button class="btn btn-ghost btn-sm" id="btnImportSettings">📥 Importieren</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 7: IN-GAME 3D TABLE & HUD + WEB-LITE HANDY VORSCHAU
+           =================================================================== -->
+      <section class="view" id="view-ingame">
+        <div class="ingame-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-accent">Live-Vorschau</span>
+            <select class="select" id="ingameLocSelect" style="width:auto;">
+              <option value="cozy_house">🏠 Gemütliches Haus</option>
+              <option value="forest_glade">🌲 Waldlichtung</option>
+              <option value="neon_club">🪩 Neon-Club</option>
+              <option value="bowling_alley">🎳 Bowlingbahn</option>
+              <option value="rustic_pub">🍺 Urige Kneipe</option>
+            </select>
+            <select class="select" id="ingameSkinSelect" style="width:auto;">
+              <option value="classic_arcade">Skin: Classic Arcade</option>
+              <option value="minimal_dark">Skin: Minimal Dark</option>
+            </select>
+            <div class="mode-switch-bar">
+              <button class="seg-btn active" data-table-perspective="3d">3D-Tisch</button>
+              <button class="seg-btn" data-table-perspective="25d">2.5D-Übersicht</button>
+            </div>
+            <div class="mode-switch-bar">
+              <button class="seg-btn active" data-flip-mode="classic">Klassisch</button>
+              <button class="seg-btn" data-flip-mode="light">☀ Flip Hell</button>
+              <button class="seg-btn" data-flip-mode="dark">🌑 Flip Dunkel</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="mode-switch-bar">
+              <button class="seg-btn active" data-device-mode="desktop">🖥 Desktop / TV</button>
+              <button class="seg-btn" data-device-mode="mobile">📱 Web-Lite</button>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btnToggleColorblindQuick">▲ Farbenblind</button>
+            <button class="btn btn-ghost btn-sm" id="btnTogglePenaltyPreview">🔥 +4 Strafe</button>
+            <button class="btn btn-ghost btn-sm" id="btnToggleReactionPreview">⚡ Anfechten</button>
+            <button class="btn btn-ghost btn-sm" id="btnOpenCurtainPreview">🙈 Vorhang</button>
+            <button class="btn btn-ghost btn-sm" id="btnOpenPodiumPreview">🏆 Podium</button>
+          </div>
+        </div>
+
+        <!-- DESKTOP / TV 3D TABLE -->
+        <div class="table-stage" id="tableStage" data-loc="cozy_house">
+          <div class="hud-top-bar">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button class="hud-pill" id="btnHudBackHub">← Hub</button>
+              <div class="hud-pill" id="hudTurnPill">Am Zug: <strong style="color:#f4c652;">Marvin (Du)</strong> • ↻ Im Uhrzeigersinn</div>
+              <div class="penalty-pill" id="desktopPenaltyPill">🔥 +4 STRAFE STAPELT!</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="hud-pill" data-open-rules="alle-ablegen">? Regeln</button>
+              <button class="hud-pill" id="btnHudOptions">⚙ Tisch</button>
+            </div>
+          </div>
+
+          <div class="reaction-banner" id="reactionBanner">
+            <div style="font-size:12px;font-weight:800;color:#f4c652;margin-bottom:4px;">⚡ SCHNELLE REAKTION (4s)</div>
+            <div style="font-size:13px;margin-bottom:10px;">Lena hat eine <strong>+4 Farbwahl</strong> gespielt. Glaubst du, sie hatte noch die passende Farbe?</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm" id="btnAcceptChallenge">⚖ +4 Anfechten</button>
+              <button class="btn btn-ghost btn-sm" id="btnDismissReaction">Ignorieren</button>
+            </div>
+          </div>
+
+          <!-- Pass & Play Curtain Overlay -->
+          <div class="curtain-overlay" id="passPlayCurtain">
+            <div style="font-size:44px;">🙈</div>
+            <h2 style="font-size:24px;font-weight:900;">Gerät an Lena weitergeben</h2>
+            <p style="color:#b8c0d4;max-width:420px;font-size:14px;">Andere Spieler bitte kurz wegschauen — deine geheimen Handkarten werden erst nach dem Antippen aufgedeckt.</p>
+            <button class="btn btn-primary" id="btnRevealCurtain">👁 Meine Karten aufdecken</button>
+          </div>
+
+          <div class="opponents-row" id="desktopOpponentsRow"></div>
+
+          <div class="table-felt-arena">
+            <div class="table-felt-surface">
+              <div class="direction-ring"></div>
+              <div class="pile-slot">
+                <div class="pile-back" id="drawPileBtn">DECK</div>
+                <div class="pile-caption">Ziehen (48)</div>
+              </div>
+              <div class="pile-slot">
+                <div class="play-card c-blue" id="discardTopCard" style="width:86px;height:122px;margin:0 auto;">
+                  <span class="c-corner">5<span class="cb-sym">◆</span></span>
+                  <span class="c-center">5</span>
+                  <span class="c-bot">5<span class="cb-sym">◆</span></span>
+                </div>
+                <div class="pile-caption" id="discardCaption">Ablage: Blau 5</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-hand-area">
+            <div class="hand-fan" id="desktopHandFan"></div>
+
+            <div class="hud-actions-bar">
+              <button class="hud-pill" id="btnCallLast">📣 LETZTE!</button>
+              <button class="hud-pill" id="btnSortHand">🔤 Sortieren</button>
+              <button class="hud-pill" id="btnKnock">👊 Klopfen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OVERHAULED WEB-LITE (HANDY / SMART-TV TISCH / ZUSCHAUER) -->
+        <div class="mobile-frame-wrap" id="mobilePreviewWrap">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <span class="tiny">Web-Lite Rolle testen:</span>
+            <div class="mode-switch-bar">
+              <button class="seg-btn active" data-wl-role="player">🎮 Mitspieler (Handy)</button>
+              <button class="seg-btn" data-wl-role="table">📺 Smart-TV Tisch</button>
+              <button class="seg-btn" data-wl-role="spectator">👀 Zuschauer</button>
+            </div>
+          </div>
+
+          <div class="weblite-shell" id="webliteShell">
+            <div class="weblite-screen">
+              <!-- Header -->
+              <div class="wl-header">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong style="font-size:15px;">DeckBox</strong>
+                  <span class="badge badge-ready" style="font-size:10px;padding:3px 7px;">● Verbunden</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="tiny" style="background:rgba(255,255,255,0.08);padding:4px 8px;border-radius:8px;">PIN: <strong>4829</strong></span>
+                  <button class="btn btn-ghost btn-sm" style="padding:4px 9px;color:#fff;border-color:rgba(255,255,255,0.2);" data-open-rules="alle-ablegen">? Regeln</button>
+                </div>
+              </div>
+
+              <!-- Opponents Strip (Visible across ALL roles + Flip! backs) -->
+              <div class="wl-opponents" id="wlOpponentsGrid"></div>
+
+              <!-- Center Mini Table Arena -->
+              <div class="wl-arena">
+                <div style="display:flex;align-items:center;justify-content:space-between;width:100%;font-size:12px;">
+                  <span id="wlTurnBanner">Am Zug: <strong style="color:#f4c652;">Marvin (Du)</strong></span>
+                  <span id="wlDirBadge">↻ Uhrzeigersinn</span>
+                </div>
+
+                <div class="penalty-pill" id="wlPenaltyPill">🔥 +4 STRAFE!</div>
+
+                <div class="wl-arena-piles">
+                  <div style="text-align:center;">
+                    <div class="pile-back" id="wlDrawPile" style="width:66px;height:94px;font-size:13px;">DECK</div>
+                    <div class="pile-caption">Stapel (48)</div>
+                  </div>
+                  <div style="text-align:center;">
+                    <div class="play-card c-blue" id="wlDiscardCard" style="width:72px;height:102px;">
+                      <span class="c-corner">5<span class="cb-sym">◆</span></span>
+                      <span class="c-center">5</span>
+                      <span class="c-bot">5<span class="cb-sym">◆</span></span>
+                    </div>
+                    <div class="pile-caption" id="wlDiscardCaption">Blau 5</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smart-TV Table View Extra Panel -->
+              <div class="wl-role-only-table card-soft" style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12);text-align:center;">
+                <div style="font-size:13px;font-weight:800;color:#f4c652;">📺 Geteilter Smart-TV Spieltisch</div>
+                <div class="tiny" style="color:rgba(255,255,255,0.75);margin-top:4px;">Private Handkarten sind hier ausgeblendet — Mitspieler spielen über ihr Handy mit.</div>
+              </div>
+
+              <!-- Spectator Extra Panel -->
+              <div class="wl-role-only-spectator card-soft" style="background:rgba(91,192,248,0.12);border-color:rgba(91,192,248,0.35);text-align:center;">
+                <div style="font-size:13px;font-weight:800;color:#7ecfff;">👀 Zuschauer-Modus (Nur Ansicht)</div>
+                <div class="tiny" style="color:rgba(255,255,255,0.75);margin-top:4px;">Du verfolgst die Runde live und kannst mit Emotes anfeuern.</div>
+              </div>
+
+              <!-- Player Role: Hand + Actions -->
+              <div class="wl-role-only-player">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="tiny" style="color:rgba(255,255,255,0.78);" id="wlHandStatus">Deine Hand (6 Karten) • Tippen zum Ausspielen</span>
+                </div>
+                <div class="wl-hand-tray" id="wlHandTray"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:8px;margin-top:6px;">
+                  <button class="btn btn-secondary btn-sm" id="mobileDrawBtn">Ziehen</button>
+                  <button class="btn btn-primary btn-sm" id="mobileLastBtn">📣 LETZTE!</button>
+                  <button class="btn btn-ghost btn-sm" id="mobileSortBtn" style="color:#fff;border-color:rgba(255,255,255,0.2);">🔤 Sort</button>
+                </div>
+              </div>
+
+              <!-- Emote Bar (All Roles) -->
+              <div class="wl-emote-bar">
+                <button class="wl-emote-btn" data-emote="👋 Winken">👋</button>
+                <button class="wl-emote-btn" data-emote="🤔 Nachdenklich">🤔</button>
+                <button class="wl-emote-btn" data-emote="🔥 Stark!">🔥</button>
+                <button class="wl-emote-btn" data-emote="🏆 GG!">🏆</button>
+                <button class="wl-emote-btn" data-emote="😭 Oh nein!">😭</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: SPIEL BEITRETEN
+     ========================================================================= -->
+<div class="modal-backdrop" id="modalJoin">
+  <div class="modal-dialog modal-sm">
+    <div class="flex-between" style="margin-bottom:14px;">
+      <h2 style="font-size:19px;font-weight:900;">🌐 Spiel beitreten</h2>
+      <button class="btn btn-ghost btn-sm" data-close-modal="modalJoin">✕</button>
+    </div>
+    <p class="muted" style="margin-bottom:14px;">Wähle einen gefundenen Tisch im WLAN oder gib eine Adresse / Raum-Code ein.</p>
+
+    <div class="card-soft" style="margin-bottom:14px;">
+      <div class="tiny" style="margin-bottom:8px;">Im WLAN gefunden:</div>
+      <div class="flex-between">
+        <div>
+          <div style="font-size:14px;font-weight:700;">Alle Ablegen! — Marvin-PC</div>
+          <div class="tiny">192.168.178.25:8080 • 3/8 Spieler</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnJoinFoundRoom">Beitreten</button>
+      </div>
+    </div>
+
+    <label class="field-label">Host-IP, Kurz-URL oder Raum-Code</label>
+    <div style="display:flex;gap:8px;">
+      <input class="input" id="joinIpInput" placeholder="z. B. 192.168.178.25 oder DECK-749" />
+      <button class="btn btn-secondary" id="btnJoinManual">Verbinden</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: EXTERNES SPIELMODUL (.pck / .zip)
+     ========================================================================= -->
+<div class="modal-backdrop" id="modalMod">
+  <div class="modal-dialog modal-sm">
+    <div class="flex-between" style="margin-bottom:14px;">
+      <h2 style="font-size:19px;font-weight:900;">📦 Externes Spielmodul laden</h2>
+      <button class="btn btn-ghost btn-sm" data-close-modal="modalMod">✕</button>
+    </div>
+    <p class="muted" style="margin-bottom:14px;">
+      Lade zusätzliche Kartenspiele als <code>.pck</code>- oder <code>.zip</code>-Datei. Mitspieler im WLAN brauchen das Modul am Handy nicht extra zu installieren.
+    </p>
+    <label class="field-label">Pfad zur Modul-Datei</label>
+    <div style="display:flex;gap:8px;">
+      <input class="input" placeholder="C:\Spiele\wizard_pack.pck" />
+      <button class="btn btn-primary" id="btnLoadModConfirm">Laden</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: MODULARES REGELBUCH (CARTRIDGE-SYSTEM)
+     ========================================================================= -->
+<div class="modal-backdrop" id="modalRules">
+  <div class="modal-dialog">
+    <div class="flex-between" style="margin-bottom:14px;">
+      <div>
+        <span class="badge badge-accent">Modulares Regelbuch</span>
+        <h2 style="font-size:21px;font-weight:900;margin-top:4px;" id="rulesModalTitle">Alle Ablegen! — Spielregeln</h2>
+      </div>
+      <button class="btn btn-ghost btn-sm" data-close-modal="modalRules">✕ Schließen</button>
+    </div>
+
+    <!-- Cartridge Switcher -->
+    <div class="subtabs" id="rulesCartridgeTabs">
+      <button class="subtab-btn active" data-rule-game="alle-ablegen">🃏 Alle Ablegen!</button>
+      <button class="subtab-btn" data-rule-game="zauber-stiche">🧙 Zauber-Stiche (Vorschau)</button>
+      <button class="subtab-btn" data-rule-game="doppelkopf">👑 Doppelkopf (Vorschau)</button>
+    </div>
+
+    <!-- GAME 1: ALLE ABLEGEN -->
+    <div id="rulesContent-alle-ablegen">
+      <div class="subtabs" id="unoRuleSubtabs">
+        <button class="subtab-btn active" data-uno-tab="quickstart">⚡ Schnellstart (30 Sek.)</button>
+        <button class="subtab-btn" data-uno-tab="cards">🃏 Interaktive Karten</button>
+        <button class="subtab-btn" data-uno-tab="modes">🔥 Modi (Gnadenlos / Flip!)</button>
+        <button class="subtab-btn" data-uno-tab="houserules">⚙ Haus- &amp; Spezialregeln</button>
+      </div>
+
+      <div class="uno-rule-panel" id="unoPanel-quickstart">
+        <div class="grid-2">
+          <div class="card-soft"><strong>1. Ziel des Spiels</strong><p class="muted" style="margin-top:4px;">Lege als Erste(r) alle deine Handkarten auf den Ablagestapel ab.</p></div>
+          <div class="card-soft"><strong>2. Passende Karte legen</strong><p class="muted" style="margin-top:4px;">Die Karte muss entweder dieselbe <strong>Farbe</strong> oder dasselbe <strong>Symbol / Zahl</strong> wie die oberste Karte haben (oder ein Joker sein).</p></div>
+          <div class="card-soft"><strong>3. Nichts passt? Ziehen!</strong><p class="muted" style="margin-top:4px;">Ziehe 1 Karte vom Stapel. Passt sie direkt, kannst du sie sofort ausspielen.</p></div>
+          <div class="card-soft"><strong>4. „LETZTE!“ rufen</strong><p class="muted" style="margin-top:4px;">Wenn du deine vorletzte Karte spielst, drücke rechtzeitig <strong>LETZTE!</strong> — sonst können dich andere mit Strafkarten erwischen!</p></div>
+        </div>
+      </div>
+
+      <div class="uno-rule-panel" id="unoPanel-cards" style="display:none;">
+        <p class="muted">Klicke auf eine Sonderkarte, um ihre genaue Wirkung zu sehen:</p>
+        <div class="rule-cards-grid" id="interactiveRuleCards">
+          <button class="rule-card-btn active" data-rcard="p2">
+            <div class="rule-mini-card c-blue">+2</div>
+            <span class="tiny">+2 Ziehen</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="skip">
+            <div class="rule-mini-card c-red">🚫</div>
+            <span class="tiny">Aussetzen</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="rev">
+            <div class="rule-mini-card c-green">⇄</div>
+            <span class="tiny">Richtungswechsel</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="wild">
+            <div class="rule-mini-card c-wild">✦</div>
+            <span class="tiny">Farbwahl</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="p4">
+            <div class="rule-mini-card c-wild">+4</div>
+            <span class="tiny">+4 Farbwahl</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="mercy">
+            <div class="rule-mini-card c-red">+10</div>
+            <span class="tiny">Gnadenlos +6/+10</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="discardall">
+            <div class="rule-mini-card c-yellow" style="color:#1b1506;">ALL</div>
+            <span class="tiny">Alle ablegen</span>
+          </button>
+          <button class="rule-card-btn" data-rcard="flip">
+            <div class="rule-mini-card c-dark">🔄</div>
+            <span class="tiny">Flip!</span>
+          </button>
+        </div>
+        <div class="card-soft" id="ruleCardDetailBox">
+          <h4 style="font-size:15px;font-weight:800;margin-bottom:4px;" id="ruleCardDetailTitle">+2 Ziehen</h4>
+          <p class="muted" id="ruleCardDetailDesc">Der nächste Spieler muss 2 Karten ziehen und setzt diese Runde aus. Wenn „+2 Stapeln“ aktiv ist, kann er eine eigene +2 darauflegen und die Strafe weitergeben.</p>
+        </div>
+      </div>
+
+      <div class="uno-rule-panel" id="unoPanel-modes" style="display:none;">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card-soft"><strong>🔥 Gnadenlos-Modus</strong><p class="muted" style="margin-top:4px;">Enthält extreme Strafkarten (+6, +10), „Alle Karten einer Farbe ablegen“ und ein KO-Limit: Wer zu viele Handkarten ansammelt, scheidet sofort aus.</p></div>
+          <div class="card-soft"><strong>🔄 Flip! (Hell &amp; Dunkel)</strong><p class="muted" style="margin-top:4px;">Jede Karte hat eine helle Vorderseite und eine dunkle Obsidian-Rückseite mit härteren Effekten (+5, Alle überspringen). Eine Flip-Karte dreht das gesamte Spiel um.</p></div>
+          <div class="card-soft"><strong>🃏 Eigene Editor-Karten</strong><p class="muted" style="margin-top:4px;">Bringt deine eigenen Karten aus dem Karten-Studio direkt in die Partie.</p></div>
+        </div>
+      </div>
+
+      <div class="uno-rule-panel" id="unoPanel-houserules" style="display:none;">
+        <div class="grid-2">
+          <div class="card-soft"><strong>+2 / +4 Stapeln</strong><p class="tiny" style="margin-top:4px;">Ziehkarten aufaddieren und an den nächsten Spieler weiterleiten.</p></div>
+          <div class="card-soft"><strong>Zwischenwerfen (Jump-In)</strong><p class="tiny" style="margin-top:4px;">Exakt gleiche Karte (Farbe + Zahl/Symbol) sofort einwerfen.</p></div>
+          <div class="card-soft"><strong>7-Tausch &amp; 0-Rotation</strong><p class="tiny" style="margin-top:4px;">Bei 7 mit Wunschspieler tauschen; bei 0 wandert jede Hand eins weiter.</p></div>
+          <div class="card-soft"><strong>⚖ +4 Anfechten</strong><p class="tiny" style="margin-top:4px;">Verdacht auf Bluff? Anfechten! Hatte der Spieler die Farbe noch, zieht er selbst; sonst ziehst du extra.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME 2: ZAUBER-STICHE PREVIEW -->
+    <div id="rulesContent-zauber-stiche" style="display:none;">
+      <div class="card-soft">
+        <span class="badge badge-preview" style="margin-bottom:8px;">Cartridge-Regel-Vorschau</span>
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">🧙 Zauber-Stiche — Grundprinzip</h3>
+        <p class="muted">
+          Jede Runde wächst die Kartenzahl pro Spieler um 1. Bevor die erste Karte liegt, sagt jeder geheim oder reihum an, wie viele Stiche er genau gewinnen wird. Triffst du exakt, gibt es Bonuspunkte — jeder Stich zu viel oder zu wenig kostet Punkte.
+        </p>
+      </div>
+    </div>
+
+    <!-- GAME 3: DOPPELKOPF PREVIEW -->
+    <div id="rulesContent-doppelkopf" style="display:none;">
+      <div class="card-soft">
+        <span class="badge badge-preview" style="margin-bottom:8px;">Cartridge-Regel-Vorschau</span>
+        <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">👑 Doppelkopf — Grundprinzip</h3>
+        <p class="muted">
+          Vier Spieler bilden geheim zwei Teams (Re mit den Kreuz-Damen vs. Kontra). Ziel ist es, gemeinsam über 120 Augen zu stechen. Durch Ansagen wie „Re“ oder „Kontra“ sowie Soli lassen sich die Punkte vervielfachen.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: FARBWAHL-RAD
+     ========================================================================= -->
+<div class="modal-backdrop" id="modalColorWheel">
+  <div class="modal-dialog modal-sm" style="text-align:center;">
+    <h3 style="font-size:18px;font-weight:800;">Wunschfarbe wählen</h3>
+    <p class="muted">Welche Farbe soll als Nächstes gespielt werden?</p>
+    <div class="color-wheel-grid" id="colorWheelGrid"></div>
+    <button class="btn btn-ghost btn-sm" data-close-modal="modalColorWheel" style="margin-top:10px;">Abbrechen</button>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL: RUNDENENDE / PODIUM
+     ========================================================================= -->
+<div class="modal-backdrop" id="modalPodium">
+  <div class="modal-dialog modal-sm">
+    <div class="flex-between" style="margin-bottom:12px;">
+      <span class="badge badge-ready">Runde beendet</span>
+      <button class="btn btn-ghost btn-sm" data-close-modal="modalPodium">✕</button>
+    </div>
+    <h2 style="font-size:22px;font-weight:900;margin-bottom:4px;">🏆 Marvin gewinnt die Runde!</h2>
+    <p class="muted" style="margin-bottom:14px;">+140 Punkte gesammelt • Modus: Bis zum Ende spielen</p>
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
+      <div class="card-soft flex-between" style="border-color:var(--border-strong);">
+        <strong>🥇 1. Platz — 🦊 Marvin (Du)</strong>
+        <span class="badge badge-ready">0 Karten • +140 Pkt</span>
+      </div>
+      <div class="card-soft flex-between">
+        <span>🥈 2. Platz — 🐼 Mia</span>
+        <span class="badge badge-accent">2 Karten</span>
+      </div>
+      <div class="card-soft flex-between">
+        <span>🥉 3. Platz — 🦊 Lena</span>
+        <span class="badge badge-preview">4 Karten</span>
+      </div>
+      <div class="card-soft flex-between">
+        <span>4. Platz — 🤖 Bot-Timo</span>
+        <span class="tiny">7 Karten</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost" id="btnPodiumHub">Zurück zum Hub</button>
+      <button class="btn btn-primary" id="btnPodiumAgain">🔄 Nochmal spielen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const THEME_LABELS = {
+    "warm-slate": "Warm Slate",
+    "daylight": "Daylight",
+    "midnight": "Midnight",
+    "emerald-felt": "Emerald Felt"
+  };
+
+  const VIEW_META = {
+    play: {
+      title: "Spielen",
+      sub: "Wähle ein Spiel für deine Runde oder tritt einem laufenden Tisch bei.",
+      showHubActions: true
+    },
+    setup: {
+      title: "Match einrichten",
+      sub: "Mitspieler wählen — per Assistent oder manuell.",
+      showHubActions: false
+    },
+    studio: {
+      title: "Karten-Studio",
+      sub: "Eigene Sonderkarten gestalten und direkt in 3D prüfen.",
+      showHubActions: false
+    },
+    friends: {
+      title: "Freunde",
+      sub: "Dezentral per Freundes-Code & QR einladen — kein Konto nötig.",
+      showHubActions: false
+    },
+    profile: {
+      title: "Profil & Statistik",
+      sub: "Spieler-Identität, Backup und deine Match-Bilanz.",
+      showHubActions: false
+    },
+    settings: {
+      title: "Einstellungen",
+      sub: "Design-Stile, 3D-Tisch, Jukebox, Steuerung & Netzwerk.",
+      showHubActions: false
+    },
+    ingame: {
+      title: "In-Game 3D & Web-Lite Vorschau",
+      sub: "Teste Locations, 3D vs. 2.5D und die Handy-Ansicht live.",
+      showHubActions: false
+    }
+  };
+
+  const RULE_CARDS_INFO = {
+    p2: {
+      title: "+2 Ziehen",
+      desc: "Der nächste Spieler muss 2 Karten ziehen und setzt diese Runde aus. Wenn „+2 Stapeln“ aktiv ist, kann er eine eigene +2 darauflegen und die Strafe weitergeben."
+    },
+    skip: {
+      title: "🚫 Aussetzen",
+      desc: "Der nächste Spieler in Spielrichtung wird übersprungen. Im Gnadenlos-/Flip-Dunkel-Modus kann sogar „Alle aussetzen“ vorkommen."
+    },
+    rev: {
+      title: "⇄ Richtungswechsel",
+      desc: "Dreht die Spielrichtung um (Uhrzeigersinn ↔ Gegenuhrzeigersinn). Bei nur 2 Spielern wirkt diese Karte wie Aussetzen."
+    },
+    wild: {
+      title: "✦ Farbwahl (Joker)",
+      desc: "Darf auf jede Karte gelegt werden. Du bestimmst direkt die nächste Wunschfarbe über das Farbrad."
+    },
+    p4: {
+      title: "+4 Farbwahl",
+      desc: "Du wählst eine neue Farbe und der nächste Spieler zieht 4 Karten. Achtung: Wenn du noch die aktuelle Farbe auf der Hand hattest, kann dein Gegner dich anfechten!"
+    },
+    mercy: {
+      title: "🔥 Gnadenlos +6 / +10",
+      desc: "Nur im Gnadenlos-Modus: Extrem hohe Strafkarten. Wer insgesamt 25+ Handkarten erreicht, scheidet per KO-Limit aus."
+    },
+    discardall: {
+      title: "ALL — Alle einer Farbe ablegen",
+      desc: "Lege sofort alle deine Handkarten dieser Farbe auf einen Schlag auf den Ablagestapel ab."
+    },
+    flip: {
+      title: "🔄 Flip! (Hell ↔ Dunkel)",
+      desc: "Dreht den Ablagestapel, den Nachziehstapel und alle Handkarten aller Spieler auf die dunkle (oder zurück auf die helle) Seite."
+    }
+  };
+
+  function showToast(msg) {
+    const el = document.getElementById("toastBox");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  /* -----------------------------------------------------------------------
+     1. PERSISTENT THEME SWITCHING
+     ----------------------------------------------------------------------- */
+  function applyTheme(themeId, announce) {
+    const valid = THEME_LABELS[themeId] ? themeId : "warm-slate";
+    document.documentElement.setAttribute("data-theme", valid);
+    try {
+      localStorage.setItem("deckbox_mockup_theme", valid);
+    } catch (_) {}
+
+    document.getElementById("sidebarThemeName").textContent = THEME_LABELS[valid];
+    document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-theme-pick") === valid);
+    });
+    if (announce) {
+      showToast("UI-Stil gespeichert: DeckBox " + THEME_LABELS[valid]);
+    }
+  }
+
+  let savedTheme = "warm-slate";
+  try {
+    savedTheme = localStorage.getItem("deckbox_mockup_theme") || "warm-slate";
+  } catch (_) {}
+  applyTheme(savedTheme, false);
+
+  document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-pick"), true));
+  });
+
+  /* -----------------------------------------------------------------------
+     2. VIEW NAVIGATION
+     ----------------------------------------------------------------------- */
+  function navigateTo(viewId) {
+    document.querySelectorAll(".view").forEach((v) => {
+      v.classList.toggle("active", v.id === "view-" + viewId);
+    });
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-view") === viewId);
+    });
+    const meta = VIEW_META[viewId] || VIEW_META.play;
+    document.getElementById("topbarTitle").textContent = meta.title;
+    document.getElementById("topbarSub").textContent = meta.sub;
+    document.getElementById("topbarActions").style.display = meta.showHubActions ? "flex" : "none";
+  }
+
+  document.querySelectorAll("[data-view]").forEach((btn) => {
+    btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-view")));
+  });
+  document.querySelectorAll("[data-view-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-view-jump")));
+  });
+
+  document.getElementById("btnGoMatchSetup").addEventListener("click", () => navigateTo("setup"));
+  document.getElementById("btnBackToHub").addEventListener("click", () => navigateTo("play"));
+  document.getElementById("btnLaunchMatch").addEventListener("click", () => {
+    navigateTo("ingame");
+    showToast("Partie gestartet — 3D-Tisch Vorschau geöffnet.");
+  });
+  document.getElementById("btnHudBackHub").addEventListener("click", () => navigateTo("play"));
+
+  /* -----------------------------------------------------------------------
+     3. MODALS (JOIN, MOD LOADER, RULEBOOK, COLOR WHEEL)
+     ----------------------------------------------------------------------- */
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add("open");
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("open");
+  }
+
+  document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+    btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+  });
+  document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) bd.classList.remove("open");
+    });
+  });
+
+  document.getElementById("btnOpenJoinModal").addEventListener("click", () => openModal("modalJoin"));
+  document.getElementById("btnQuickJoin2").addEventListener("click", () => openModal("modalJoin"));
+  document.getElementById("btnOpenModModal").addEventListener("click", () => openModal("modalMod"));
+
+  document.getElementById("btnJoinFoundRoom").addEventListener("click", () => {
+    closeModal("modalJoin");
+    navigateTo("ingame");
+    showToast("Verbunden mit Marvin-PC (WLAN-Tisch)!");
+  });
+  document.getElementById("btnJoinManual").addEventListener("click", () => {
+    const val = document.getElementById("joinIpInput").value.trim() || "192.168.178.25";
+    closeModal("modalJoin");
+    navigateTo("ingame");
+    showToast("Verbindung zu " + val + " hergestellt.");
+  });
+  document.getElementById("btnLoadModConfirm").addEventListener("click", () => {
+    closeModal("modalMod");
+    showToast("Modul in Sammlung registriert (Demo).");
+  });
+
+  /* -----------------------------------------------------------------------
+     4. MATCH SETUP: WIZARD VS MANUAL + "WO SIND ALLE?" + ACCORDIONS
+     ----------------------------------------------------------------------- */
+  document.querySelectorAll("[data-setup-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const m = btn.getAttribute("data-setup-mode");
+      document.querySelectorAll("[data-setup-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+      document.getElementById("setupWizardPanel").style.display = m === "wizard" ? "block" : "none";
+      document.getElementById("setupManualPanel").style.display = m === "manual" ? "block" : "none";
+    });
+  });
+
+  const WHERE_LABELS = {
+    local: "An diesem Gerät",
+    lan: "Im selben WLAN",
+    online: "Über das Internet"
+  };
+
+  document.querySelectorAll("[data-where]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const w = card.getAttribute("data-where");
+      document.querySelectorAll("[data-where]").forEach((c) => c.classList.toggle("active", c === card));
+      ["local", "lan", "online"].forEach((key) => {
+        document.getElementById("whereDetail-" + key).style.display = key === w ? "block" : "none";
+      });
+      document.getElementById("wizardActiveBadge").textContent = WHERE_LABELS[w];
+    });
+  });
+
+  document.querySelectorAll("[data-acc-toggle]").forEach((trig) => {
+    trig.addEventListener("click", () => {
+      const target = document.getElementById(trig.getAttribute("data-acc-toggle"));
+      if (target) target.classList.toggle("open");
+    });
+  });
+
+  document.getElementById("btnCopyLanLink").addEventListener("click", () => {
+    showToast("Kurz-Link kopiert: http://192.168.178.25:8080");
+  });
+  document.getElementById("btnCreateRoomCode").addEventListener("click", () => {
+    showToast("Raum-Code DECK-749 in Zwischenablage kopiert!");
+  });
+
+  /* -----------------------------------------------------------------------
+     5. RULEBOOK MODAL (CARTRIDGES + INTERACTIVE CARDS)
+     ----------------------------------------------------------------------- */
+  function switchRuleCartridge(gameId) {
+    const titles = {
+      "alle-ablegen": "Alle Ablegen! — Spielregeln",
+      "zauber-stiche": "Zauber-Stiche — Regel-Vorschau",
+      "doppelkopf": "Doppelkopf — Regel-Vorschau"
+    };
+    document.getElementById("rulesModalTitle").textContent = titles[gameId] || titles["alle-ablegen"];
+    document.querySelectorAll("[data-rule-game]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-rule-game") === gameId);
+    });
+    ["alle-ablegen", "zauber-stiche", "doppelkopf"].forEach((g) => {
+      document.getElementById("rulesContent-" + g).style.display = g === gameId ? "block" : "none";
+    });
+  }
+
+  document.querySelectorAll("[data-open-rules]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchRuleCartridge(btn.getAttribute("data-open-rules"));
+      openModal("modalRules");
+    });
+  });
+  document.querySelectorAll("[data-rule-game]").forEach((btn) => {
+    btn.addEventListener("click", () => switchRuleCartridge(btn.getAttribute("data-rule-game")));
+  });
+
+  document.querySelectorAll("[data-uno-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-uno-tab");
+      document.querySelectorAll("[data-uno-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+      ["quickstart", "cards", "modes", "houserules"].forEach((k) => {
+        document.getElementById("unoPanel-" + k).style.display = k === tab ? "block" : "none";
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-rcard]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-rcard");
+      document.querySelectorAll("[data-rcard]").forEach((b) => b.classList.toggle("active", b === btn));
+      const info = RULE_CARDS_INFO[id];
+      if (info) {
+        document.getElementById("ruleCardDetailTitle").textContent = info.title;
+        document.getElementById("ruleCardDetailDesc").textContent = info.desc;
+      }
+    });
+  });
+
+  /* -----------------------------------------------------------------------
+     6. KARTEN-STUDIO LIVE PREVIEW
+     ----------------------------------------------------------------------- */
+  const studioPreview = document.getElementById("studioCardPreview");
+  const studioColorClasses = ["c-red", "c-blue", "c-green", "c-yellow", "c-wild", "c-dark"];
+  let studioFlipped = false;
+
+  function updateStudioCard() {
+    const name = document.getElementById("studioCardName").value.trim() || "Unbenannt";
+    const col = document.getElementById("studioCardColor").value;
+    const eff = document.getElementById("studioCardEffect").value;
+    const badge = document.getElementById("studioCardBadge").value.trim() || "✦";
+
+    studioColorClasses.forEach((c) => studioPreview.classList.remove(c));
+    studioPreview.classList.add(col);
+    studioPreview.style.color = col === "c-yellow" ? "#1f1705" : "#ffffff";
+
+    document.getElementById("studioPreviewTitle").textContent = name;
+    document.getElementById("studioPreviewSym").textContent = eff;
+    document.getElementById("studioPreviewTop").textContent = badge;
+    document.getElementById("studioPreviewBot").textContent = badge;
+  }
+
+  ["studioCardName", "studioCardColor", "studioCardEffect", "studioCardBadge"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", updateStudioCard);
+    document.getElementById(id).addEventListener("change", updateStudioCard);
+  });
+
+  document.getElementById("btnFlipStudioCard").addEventListener("click", () => {
+    studioFlipped = !studioFlipped;
+    studioPreview.classList.toggle("flipped", studioFlipped);
+    document.getElementById("studioSideLabel").textContent = studioFlipped ? "Rückseite (Dunkel)" : "Vorderseite (Hell)";
+  });
+
+  document.getElementById("btnSaveStudioCard").addEventListener("click", () => {
+    const name = document.getElementById("studioCardName").value.trim() || "Karte";
+    const badge = document.getElementById("studioCardBadge").value.trim() || "✦";
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = badge + " " + name;
+    document.getElementById("studioSavedList").appendChild(chip);
+    showToast("Karte „" + name + "“ zum Paket hinzugefügt.");
+  });
+
+  /* -----------------------------------------------------------------------
+     7. FRIENDS & PROFILE
+     ----------------------------------------------------------------------- */
+  document.getElementById("btnCopyFriendCode").addEventListener("click", () => {
+    showToast("Freundes-Code DBX-MARVIN-8421 kopiert!");
+  });
+  document.getElementById("btnAddFriend").addEventListener("click", () => {
+    const inp = document.getElementById("friendAddInput");
+    const code = inp.value.trim();
+    if (!code) {
+      showToast("Bitte zuerst einen Freundes-Code eingeben.");
+      return;
+    }
+    const row = document.createElement("div");
+    row.className = "card-soft flex-between";
+    row.innerHTML = '<div><div style="font-size:14px;font-weight:700;">🎲 ' + code.replace(/[<>&"]/g, "") + ' <span class="tiny" style="color:var(--good);">● Neu hinzugefügt</span></div><div class="tiny">Direkt einladbar</div></div><button class="btn btn-primary btn-sm">Einladen</button>';
+    document.getElementById("friendsListContainer").prepend(row);
+    inp.value = "";
+    showToast("Freund hinzugefügt!");
+  });
+  document.querySelectorAll("[data-invite]").forEach((btn) => {
+    btn.addEventListener("click", () => showToast("Einladung an " + btn.getAttribute("data-invite") + " gesendet!"));
+  });
+
+  document.getElementById("btnSaveProfile").addEventListener("click", () => {
+    const name = document.getElementById("profileNameInput").value.trim() || "Spieler";
+    const av = document.getElementById("profileAvatarSelect").value;
+    document.getElementById("sidebarPlayerName").textContent = name;
+    document.getElementById("sidebarAvatar").textContent = av;
+    document.getElementById("profileAvatarPreview").textContent = av;
+    showToast("Profil gespeichert!");
+  });
+  document.getElementById("btnBackupExport").addEventListener("click", () => showToast("Lokales Profil-Backup exportiert."));
+
+  /* -----------------------------------------------------------------------
+     8. SETTINGS SUBTABS & INTERACTIVE CONTROLS
+     ----------------------------------------------------------------------- */
+  document.querySelectorAll("[data-subtab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-subtab");
+      document.querySelectorAll("[data-subtab]").forEach((b) => b.classList.toggle("active", b === btn));
+      ["design", "audio", "controls", "network"].forEach((k) => {
+        document.getElementById("subtab-" + k).classList.toggle("active", k === target);
+      });
+    });
+  });
+
+  document.getElementById("settingsLocSelect").addEventListener("change", (e) => {
+    document.getElementById("tableStage").setAttribute("data-loc", e.target.value);
+    document.getElementById("ingameLocSelect").value = e.target.value;
+    showToast("3D-Tisch-Umgebung aktualisiert.");
+  });
+
+  document.getElementById("settingsViewSelect").addEventListener("change", (e) => {
+    const is25d = e.target.value === "25d";
+    document.getElementById("tableStage").classList.toggle("view-25d", is25d);
+    document.querySelectorAll("[data-table-perspective]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-table-perspective") === e.target.value);
+    });
+  });
+
+  document.getElementById("settingsCardSkinSelect").addEventListener("change", (e) => {
+    applyCardSkin(e.target.value, true);
+  });
+
+  document.getElementById("toggleColorblind").addEventListener("change", (e) => {
+    applyColorblind(e.target.checked, true);
+  });
+
+  document.querySelectorAll("[data-keybind]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prev = btn.textContent;
+      btn.textContent = "Taste drücken…";
+      setTimeout(() => {
+        btn.textContent = prev;
+        showToast("Tastaturkürzel bleibt „" + prev + "“ (Mockup).");
+      }, 900);
+    });
+  });
+  document.getElementById("btnResetKeybinds").addEventListener("click", () => showToast("Standard-Tasten wiederhergestellt."));
+  document.getElementById("btnSaveNet").addEventListener("click", () => showToast("Netzwerk-Einstellungen gespeichert."));
+  document.getElementById("btnCheckUpdates").addEventListener("click", () => showToast("DeckBox ist auf dem neuesten Stand."));
+  document.getElementById("btnExportSettings").addEventListener("click", () => showToast("Alle Einstellungen exportiert (inkl. UI-Stil)."));
+  document.getElementById("btnImportSettings").addEventListener("click", () => showToast("Einstellungen erfolgreich importiert."));
+
+  /* -----------------------------------------------------------------------
+     9. IN-GAME 3D TABLE, SKINS, FLIP! OPPONENT BACKS & WEB-LITE
+     ----------------------------------------------------------------------- */
+  const tableStage = document.getElementById("tableStage");
+  const mobileWrap = document.getElementById("mobilePreviewWrap");
+  const webliteShell = document.getElementById("webliteShell");
+
+  let flipMode = "classic"; // "classic" | "light" | "dark"
+  let activeSkin = "classic_arcade";
+  let colorblindOn = false;
+  let penaltyOn = false;
+
+  const CB_MAP = {
+    "c-red": "▲",
+    "c-blue": "◆",
+    "c-green": "●",
+    "c-yellow": "★",
+    "c-pink": "▲",
+    "c-teal": "◆",
+    "c-purple": "●",
+    "c-orange": "★",
+    "c-wild": "✦"
+  };
+
+  const OPPONENTS = [
+    {
+      name: "Lena",
+      avatar: "🦊",
+      cards: 4,
+      isTurn: false,
+      last: false,
+      lightBacks: [{ c: "c-red", v: "3" }, { c: "c-blue", v: "+2" }, { c: "c-green", v: "9" }, { c: "c-yellow", v: "⇄" }],
+      darkBacks: [{ c: "c-pink", v: "+5" }, { c: "c-teal", v: "7" }, { c: "c-purple", v: "🔄" }, { c: "c-orange", v: "🚫" }]
+    },
+    {
+      name: "Bot-Timo",
+      avatar: "🤖",
+      cards: 7,
+      isTurn: true,
+      last: false,
+      lightBacks: [{ c: "c-blue", v: "4" }, { c: "c-yellow", v: "1" }, { c: "c-red", v: "🚫" }, { c: "c-green", v: "6" }],
+      darkBacks: [{ c: "c-teal", v: "2" }, { c: "c-purple", v: "+5" }, { c: "c-pink", v: "9" }, { c: "c-orange", v: "⇄" }]
+    },
+    {
+      name: "Mia",
+      avatar: "🐼",
+      cards: 1,
+      isTurn: false,
+      last: true,
+      lightBacks: [{ c: "c-green", v: "8" }],
+      darkBacks: [{ c: "c-purple", v: "🔄" }]
+    }
+  ];
+
+  const HANDS = {
+    light: [
+      { cls: "c-blue", val: "9", label: "Blau 9", playable: true },
+      { cls: "c-red", val: "5", label: "Rot 5", playable: true },
+      { cls: "c-blue", val: "+2", label: "Blau +2", playable: true },
+      { cls: "c-wild", val: "✦", label: "Farbwahl", playable: true, wild: true },
+      { cls: "c-green", val: "2", label: "Grün 2", playable: false },
+      { cls: "c-yellow", val: "🚫", label: "Gelb Aussetzen", playable: false }
+    ],
+    dark: [
+      { cls: "c-teal", val: "7", label: "Türkis 7", playable: true },
+      { cls: "c-pink", val: "+5", label: "Pink +5", playable: true },
+      { cls: "c-wild", val: "✦", label: "Farbwahl (Dunkel)", playable: true, wild: true },
+      { cls: "c-purple", val: "🔄", label: "Lila Flip!", playable: true },
+      { cls: "c-orange", val: "🚫", label: "Orange Alle Stopp", playable: false }
+    ]
+  };
+
+  function applyCardSkin(skinId, announce) {
+    activeSkin = skinId === "minimal_dark" ? "minimal_dark" : "classic_arcade";
+    document.documentElement.setAttribute("data-card-skin", activeSkin);
+    document.getElementById("settingsCardSkinSelect").value = activeSkin;
+    document.getElementById("ingameSkinSelect").value = activeSkin;
+    if (announce) {
+      showToast("Karten-Design: " + (activeSkin === "minimal_dark" ? "Minimal Dark" : "Classic Arcade"));
+    }
+  }
+
+  function applyColorblind(enabled, announce) {
+    colorblindOn = !!enabled;
+    document.documentElement.setAttribute("data-colorblind", colorblindOn ? "true" : "false");
+    document.getElementById("toggleColorblind").checked = colorblindOn;
+    document.getElementById("btnToggleColorblindQuick").classList.toggle("btn-primary", colorblindOn);
+    document.getElementById("btnToggleColorblindQuick").classList.toggle("btn-ghost", !colorblindOn);
+    renderColorWheel();
+    if (announce) {
+      showToast(colorblindOn ? "Farbenblind-Symbole (▲ ◆ ● ★) aktiv." : "Farbenblind-Symbole deaktiviert.");
+    }
+  }
+
+  function buildOpponentFanHTML(opp, compact) {
+    const showLight = flipMode === "dark";
+    const showDark = flipMode === "light";
+    const list = showDark ? opp.darkBacks : (showLight ? opp.lightBacks : null);
+    let cardsHtml = "";
+    if (!list) {
+      const count = Math.min(4, opp.cards);
+      for (let i = 0; i < count; i++) {
+        cardsHtml += '<span class="opp-mini-back">DB</span>';
+      }
+      if (!compact) cardsHtml += '<span class="opp-fan-note">Verdeckt</span>';
+    } else {
+      list.slice(0, 4).forEach((b) => {
+        cardsHtml += '<span class="opp-mini-back ' + b.c + '">' + b.v + '</span>';
+      });
+      if (!compact) {
+        cardsHtml += '<span class="opp-fan-note">' + (showDark ? 'Sichtbare Rückseiten (Dunkel)' : 'Sichtbare Rückseiten (Hell)') + '</span>';
+      }
+    }
+    return cardsHtml;
+  }
+
+  function renderOpponents() {
+    const desk = document.getElementById("desktopOpponentsRow");
+    const wl = document.getElementById("wlOpponentsGrid");
+
+    desk.innerHTML = OPPONENTS.map((o) => {
+      const badgeCls = o.last ? "badge-ready" : (o.isTurn ? "badge-accent" : "badge-preview");
+      const statusTxt = o.last ? (o.cards + " Karte • LETZTE!") : (o.cards + " Karten");
+      return (
+        '<div class="seat-badge' + (o.isTurn ? ' turn' : '') + '">' +
+          '<div class="seat-top"><span>' + o.avatar + ' <strong>' + o.name + '</strong>' + (o.isTurn ? ' ⏳' : '') + '</span>' +
+          '<span class="badge ' + badgeCls + '">' + statusTxt + '</span></div>' +
+          '<div class="opp-fan">' + buildOpponentFanHTML(o, false) + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    wl.innerHTML = OPPONENTS.map((o) => {
+      return (
+        '<div class="wl-opp-card' + (o.isTurn ? ' turn' : '') + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
+            '<strong>' + o.avatar + ' ' + o.name + '</strong>' +
+            '<span style="color:' + (o.last ? '#5ed49a' : '#f4c652') + ';font-weight:800;">' + (o.last ? 'LETZTE!' : o.cards + ' K.') + '</span>' +
+          '</div>' +
+          '<div class="opp-fan">' + buildOpponentFanHTML(o, true) + '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function buildCardMarkup(c) {
+    const sym = CB_MAP[c.cls] || "";
+    const darkStyle = c.cls === "c-yellow" ? ' style="color:#1f1705;"' : "";
+    return (
+      '<div class="play-card ' + c.cls + ' hand-card ' + (c.playable ? 'playable' : 'dimmed') + '"' + darkStyle +
+      ' data-card-label="' + c.label + '" data-card-class="' + c.cls + '" data-card-val="' + c.val + '"' +
+      (c.wild ? ' data-wild="true"' : '') + '>' +
+        '<span class="c-corner">' + c.val + '<span class="cb-sym">' + sym + '</span></span>' +
+        '<span class="c-center">' + c.val + '</span>' +
+        '<span class="c-bot">' + c.val + '<span class="cb-sym">' + sym + '</span></span>' +
+      '</div>'
+    );
+  }
+
+  function bindHandCards() {
+    document.querySelectorAll(".hand-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        if (card.classList.contains("dimmed")) {
+          showToast("Diese Karte passt aktuell nicht auf " + document.getElementById("discardCaption").textContent.replace("Ablage: ", "") + ".");
+          return;
+        }
+        if (card.getAttribute("data-wild") === "true") {
+          openModal("modalColorWheel");
+          return;
+        }
+        const cls = card.getAttribute("data-card-class");
+        const val = card.getAttribute("data-card-val");
+        const lbl = card.getAttribute("data-card-label");
+        setDiscardCard(cls, val, lbl);
+        showToast("Ausgespielt: " + lbl);
+      });
+    });
+  }
+
+  function renderHands() {
+    const set = flipMode === "dark" ? HANDS.dark : HANDS.light;
+    const html = set.map(buildCardMarkup).join("");
+    document.getElementById("desktopHandFan").innerHTML = html;
+    document.getElementById("wlHandTray").innerHTML = html;
+    document.getElementById("wlHandStatus").textContent = "Deine Hand (" + set.length + " Karten) • Tippen zum Ausspielen";
+    bindHandCards();
+  }
+
+  function renderColorWheel() {
+    const colors = flipMode === "dark"
+      ? [
+          { cls: "c-pink", name: "Pink" },
+          { cls: "c-teal", name: "Türkis" },
+          { cls: "c-purple", name: "Lila" },
+          { cls: "c-orange", name: "Orange" }
+        ]
+      : [
+          { cls: "c-red", name: "Rot" },
+          { cls: "c-blue", name: "Blau" },
+          { cls: "c-green", name: "Grün" },
+          { cls: "c-yellow", name: "Gelb", darkText: true }
+        ];
+    const grid = document.getElementById("colorWheelGrid");
+    grid.innerHTML = colors.map((col) => {
+      const sym = colorblindOn ? (" " + (CB_MAP[col.cls] || "")) : "";
+      const st = col.darkText ? ' style="color:#1c1606;"' : "";
+      return '<button class="wheel-slice ' + col.cls + '"' + st + ' data-pick-color="' + col.cls + '" data-pick-name="' + col.name + '">' + col.name + sym + '</button>';
+    }).join("");
+
+    grid.querySelectorAll("[data-pick-color]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cls = btn.getAttribute("data-pick-color");
+        const name = btn.getAttribute("data-pick-name");
+        setDiscardCard(cls, "✦", name + " (Farbwahl)");
+        closeModal("modalColorWheel");
+        showToast("Wunschfarbe gewählt: " + name);
+      });
+    });
+  }
+
+  const allCardColorClasses = ["c-red", "c-blue", "c-green", "c-yellow", "c-wild", "c-pink", "c-teal", "c-purple", "c-orange"];
+
+  function updateSingleDiscardEl(el, cls, val) {
+    allCardColorClasses.forEach((c) => el.classList.remove(c));
+    el.classList.add(cls);
+    el.style.color = cls === "c-yellow" ? "#1f1705" : "";
+    const sym = CB_MAP[cls] || "";
+    el.querySelector(".c-corner").innerHTML = val + '<span class="cb-sym">' + sym + '</span>';
+    el.querySelector(".c-center").textContent = val;
+    el.querySelector(".c-bot").innerHTML = val + '<span class="cb-sym">' + sym + '</span>';
+  }
+
+  function setDiscardCard(cls, val, label) {
+    updateSingleDiscardEl(document.getElementById("discardTopCard"), cls, val);
+    updateSingleDiscardEl(document.getElementById("wlDiscardCard"), cls, val);
+    document.getElementById("discardCaption").textContent = "Ablage: " + label;
+    document.getElementById("wlDiscardCaption").textContent = label;
+  }
+
+  function setFlipMode(mode) {
+    flipMode = mode;
+    document.querySelectorAll("[data-flip-mode]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-flip-mode") === mode);
+    });
+    if (mode === "dark") {
+      setDiscardCard("c-teal", "7", "Türkis 7 (🌑 Dunkel)");
+      showToast("Flip! Dunkle Seite aktiv — Gegner-Rückseiten (Hell) sichtbar!");
+    } else if (mode === "light") {
+      setDiscardCard("c-blue", "5", "Blau 5 (☀ Hell)");
+      showToast("Flip! Helle Seite aktiv — Gegner-Rückseiten (Dunkel) sichtbar!");
+    } else {
+      setDiscardCard("c-blue", "5", "Blau 5");
+      showToast("Klassischer Modus (Rückseiten verdeckt).");
+    }
+    renderOpponents();
+    renderHands();
+    renderColorWheel();
+  }
+
+  document.getElementById("ingameLocSelect").addEventListener("change", (e) => {
+    tableStage.setAttribute("data-loc", e.target.value);
+    document.getElementById("settingsLocSelect").value = e.target.value;
+  });
+
+  document.getElementById("ingameSkinSelect").addEventListener("change", (e) => {
+    applyCardSkin(e.target.value, true);
+  });
+
+  document.querySelectorAll("[data-table-perspective]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.getAttribute("data-table-perspective");
+      document.querySelectorAll("[data-table-perspective]").forEach((b) => b.classList.toggle("active", b === btn));
+      tableStage.classList.toggle("view-25d", p === "25d");
+    });
+  });
+
+  document.querySelectorAll("[data-flip-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setFlipMode(btn.getAttribute("data-flip-mode")));
+  });
+
+  document.querySelectorAll("[data-device-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const d = btn.getAttribute("data-device-mode");
+      document.querySelectorAll("[data-device-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+      if (d === "mobile") {
+        tableStage.style.display = "none";
+        mobileWrap.classList.add("active");
+      } else {
+        tableStage.style.display = "flex";
+        mobileWrap.classList.remove("active");
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-wl-role]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const role = btn.getAttribute("data-wl-role");
+      document.querySelectorAll("[data-wl-role]").forEach((b) => b.classList.toggle("active", b === btn));
+      webliteShell.classList.remove("mode-table", "mode-spectator");
+      if (role === "table") webliteShell.classList.add("mode-table");
+      if (role === "spectator") webliteShell.classList.add("mode-spectator");
+    });
+  });
+
+  document.querySelectorAll("[data-emote]").forEach((btn) => {
+    btn.addEventListener("click", () => showToast("Emote gesendet: " + btn.getAttribute("data-emote")));
+  });
+
+  document.getElementById("btnToggleColorblindQuick").addEventListener("click", () => {
+    applyColorblind(!colorblindOn, true);
+  });
+
+  document.getElementById("btnTogglePenaltyPreview").addEventListener("click", () => {
+    penaltyOn = !penaltyOn;
+    document.getElementById("desktopPenaltyPill").classList.toggle("show", penaltyOn);
+    document.getElementById("wlPenaltyPill").classList.toggle("show", penaltyOn);
+    document.getElementById("btnTogglePenaltyPreview").classList.toggle("btn-primary", penaltyOn);
+    document.getElementById("btnTogglePenaltyPreview").classList.toggle("btn-ghost", !penaltyOn);
+  });
+
+  document.getElementById("btnOpenCurtainPreview").addEventListener("click", () => {
+    document.getElementById("passPlayCurtain").classList.add("open");
+  });
+  document.getElementById("btnRevealCurtain").addEventListener("click", () => {
+    document.getElementById("passPlayCurtain").classList.remove("open");
+    showToast("Handkarten von Lena aufgedeckt.");
+  });
+
+  document.getElementById("btnOpenPodiumPreview").addEventListener("click", () => openModal("modalPodium"));
+  document.getElementById("btnPodiumHub").addEventListener("click", () => {
+    closeModal("modalPodium");
+    navigateTo("play");
+  });
+  document.getElementById("btnPodiumAgain").addEventListener("click", () => {
+    closeModal("modalPodium");
+    showToast("Neue Runde gestartet!");
+  });
+
+  document.getElementById("drawPileBtn").addEventListener("click", () => showToast("1 Karte vom Stapel gezogen."));
+  document.getElementById("wlDrawPile").addEventListener("click", () => showToast("Handy: 1 Karte vom Stapel gezogen."));
+  document.getElementById("btnCallLast").addEventListener("click", () => showToast("📣 LETZTE! gerufen!"));
+  document.getElementById("btnSortHand").addEventListener("click", () => showToast("Handkarten nach Farbe & Wert sortiert."));
+  document.getElementById("btnKnock").addEventListener("click", () => showToast("👊 Auf den Tisch geklopft!"));
+  document.getElementById("btnHudOptions").addEventListener("click", () => navigateTo("settings"));
+  document.getElementById("mobileDrawBtn").addEventListener("click", () => showToast("Handy: 1 Karte gezogen."));
+  document.getElementById("mobileLastBtn").addEventListener("click", () => showToast("Handy: 📣 LETZTE! gerufen!"));
+  document.getElementById("mobileSortBtn").addEventListener("click", () => showToast("Handy: Handkarten sortiert."));
+
+  const reactionBanner = document.getElementById("reactionBanner");
+  document.getElementById("btnToggleReactionPreview").addEventListener("click", () => {
+    reactionBanner.classList.toggle("show");
+  });
+  document.getElementById("btnAcceptChallenge").addEventListener("click", () => {
+    reactionBanner.classList.remove("show");
+    showToast("✅ Bluff enttarnt! Lena zieht +4 Karten.");
+  });
+  document.getElementById("btnDismissReaction").addEventListener("click", () => {
+    reactionBanner.classList.remove("show");
+  });
+
+  // Initial render
+  renderOpponents();
+  renderHands();
+  renderColorWheel();
+})();
+</script>
+</body>
+</html>
