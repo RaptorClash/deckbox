@@ -3,6 +3,28 @@
 class_name AntiLeakFilter
 extends RefCounted
 
+const TablePlacementPolicyScript = preload("res://core/visuals/table_placement_policy.gd")
+
+static func _sanitize_public_card(raw_card: Variant) -> Dictionary:
+	if not (raw_card is Dictionary) or raw_card.is_empty():
+		return {}
+	var card: Dictionary = raw_card
+	var out: Dictionary = {
+		"color": str(card.get("color", "")),
+		"value": str(card.get("value", ""))
+	}
+	if card.has("name"):
+		out["name"] = str(card["name"])
+	if card.has("action"):
+		out["action"] = card["action"]
+	if card.has("chosen_color"):
+		out["chosen_color"] = card["chosen_color"]
+	if card.has("placement") and card["placement"] is Dictionary:
+		var clean_pl := TablePlacementPolicyScript.sanitize_placement(card["placement"])
+		if not clean_pl.is_empty():
+			out["placement"] = clean_pl
+	return out
+
 ## Projects the public table state for shared displays / spectators / broadcasts.
 ## Guarantees ZERO leaks of hidden draw pile ordering, upcoming cards, or player hands.
 static func filter_public_state(game: Object) -> Dictionary:
@@ -35,16 +57,24 @@ static func filter_public_state(game: Object) -> Dictionary:
 	elif "discard_pile" in game and game.discard_pile is Array and game.discard_pile.size() > 0:
 		raw_top = game.discard_pile.back()
 
-	var sanitized_top = {}
-	if raw_top is Dictionary and not raw_top.is_empty():
-		sanitized_top["color"] = str(raw_top.get("color", ""))
-		sanitized_top["value"] = str(raw_top.get("value", ""))
-		if raw_top.has("name"):
-			sanitized_top["name"] = str(raw_top["name"])
-		if raw_top.has("action"):
-			sanitized_top["action"] = raw_top["action"]
-		if raw_top.has("chosen_color"):
-			sanitized_top["chosen_color"] = raw_top["chosen_color"]
+	var sanitized_top := _sanitize_public_card(raw_top)
+
+	var recent_discards: Array[Dictionary] = []
+	if "discard_pile" in game and game.discard_pile is Array:
+		var pile_arr: Array = game.discard_pile
+		var start_idx := maxi(0, pile_arr.size() - 5)
+		for idx in range(start_idx, pile_arr.size()):
+			var sc := _sanitize_public_card(pile_arr[idx])
+			if not sc.is_empty():
+				recent_discards.append(sc)
+	elif not sanitized_top.is_empty():
+		recent_discards.append(sanitized_top.duplicate(true))
+
+	var table_layout_mode := "pile_scatter"
+	if game.has_method("get_table_placement_config"):
+		var cfg = game.get_table_placement_config()
+		if cfg is Dictionary:
+			table_layout_mode = str(cfg.get("mode", "pile_scatter"))
 
 	var is_flip_mode := false
 	if "rules_config" in game and game.rules_config is Dictionary:
@@ -105,6 +135,8 @@ static func filter_public_state(game: Object) -> Dictionary:
 		"status": status,
 		"draw_pile_count": int(draw_count),
 		"top_discard": sanitized_top,
+		"recent_discards": recent_discards,
+		"table_layout_mode": table_layout_mode,
 		"turn_seat": int(turn_seat),
 		"current_turn_seat": int(turn_seat),
 		"direction": int(direction),

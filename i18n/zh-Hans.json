@@ -67,7 +67,7 @@
   "lobby.copied_fmt": "✅ 已复制：{url}",
   "lobby.table_url_empty": "智能电视桌面网址：----",
   "lobby.table_url_fmt": "智能电视桌面网址：{url}",
-  "lobby.stun_default": "在线 P2P：STUN 已激活 ({stun}) • 可在 ⚙ 设置 配置 TURN",
+  "lobby.stun_default": "在线：自动直接连接已启用 • 桥接服务器在⚙ 设置中可选",
   "lobby.stun_turn": "在线 P2P：STUN + TURN 已激活 ({turn})",
   "settings.visual_title": "🎨 语言、显示与 3D 牌桌",
   "settings.language_label": "语言（内置 13 种）：",

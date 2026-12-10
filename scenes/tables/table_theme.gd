@@ -30,8 +30,15 @@ var _view_mode: String = "full_3d"
 var _is_table_role: bool = false
 
 func _ready() -> void:
+	_hide_baked_center_rings()
 	apply_quality_preset("high")
 	configure_for_player_count(_total_players, _view_mode, _is_table_role)
+
+func _hide_baked_center_rings() -> void:
+	for ring_name in ["ArcadeCenterZone", "CozyCenterRing", "CleanCenterRing"]:
+		var node := find_child(ring_name, true, false)
+		if node is Node3D:
+			node.visible = false
 
 func apply_quality_preset(preset: String) -> void:
 	var p = preset.to_lower()

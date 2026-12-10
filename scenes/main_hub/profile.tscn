@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://bhubprofile001"]
+[gd_scene load_steps=3 format=3 uid="uid://bhubprofile001"]
 
 [ext_resource type="Script" path="res://scenes/main_hub/profile.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bhubstats001" path="res://scenes/main_hub/stats.tscn" id="2_stats"]
 
 [node name="ProfileScreen" type="Control"]
 layout_mode = 3
@@ -16,197 +17,166 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = -20.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Header" type="HBoxContainer" parent="VBoxContainer"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="VBoxContainer/Header"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "Player Profile & Settings"
-
-[node name="BackButton" type="Button" parent="VBoxContainer/Header"]
-layout_mode = 2
-text = "Back"
-
-[node name="SaveButton" type="Button" parent="VBoxContainer/Header"]
-layout_mode = 2
-text = "Save Profile"
-
-[node name="TabContainer" type="TabContainer" parent="VBoxContainer"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Identity" type="MarginContainer" parent="VBoxContainer/TabContainer"]
-layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
-
-[node name="Grid" type="GridContainer" parent="VBoxContainer/TabContainer/Identity"]
-layout_mode = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 15
-columns = 2
-
-[node name="NameLabel" type="Label" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-text = "Display Name:"
-
-[node name="NameEdit" type="LineEdit" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Player"
-
-[node name="ThemeLabel" type="Label" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-text = "Table Theme:"
-
-[node name="ThemeOption" type="OptionButton" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-
-[node name="QualityLabel" type="Label" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-text = "Quality Preset:"
-
-[node name="QualityOption" type="OptionButton" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-
-[node name="CardBackLabel" type="Label" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-text = "Card Back:"
-
-[node name="CardBackOption" type="OptionButton" parent="VBoxContainer/TabContainer/Identity/Grid"]
-layout_mode = 2
-
-[node name="Accessibility" type="MarginContainer" parent="VBoxContainer/TabContainer"]
-visible = false
-layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
-
-[node name="Grid" type="GridContainer" parent="VBoxContainer/TabContainer/Accessibility"]
-layout_mode = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 15
-columns = 2
-
-[node name="ColorblindLabel" type="Label" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-text = "Colorblind Mode:"
-
-[node name="ColorblindCheck" type="CheckButton" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-
-[node name="MasterLabel" type="Label" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-text = "Master Volume:"
-
-[node name="MasterSlider" type="HSlider" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-value = 100.0
-
-[node name="MusicLabel" type="Label" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-text = "Music Volume:"
-
-[node name="MusicSlider" type="HSlider" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-value = 80.0
-
-[node name="SfxLabel" type="Label" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-text = "SFX Volume:"
-
-[node name="SfxSlider" type="HSlider" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-value = 90.0
-
-[node name="AnimLabel" type="Label" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-text = "Animation Speed:"
-
-[node name="AnimSlider" type="HSlider" parent="VBoxContainer/TabContainer/Accessibility/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 0.25
-max_value = 4.0
-step = 0.25
-value = 1.0
-
-[node name="Backup" type="MarginContainer" parent="VBoxContainer/TabContainer"]
-visible = false
-layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
-
-[node name="VBox" type="VBoxContainer" parent="VBoxContainer/TabContainer/Backup"]
-layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BackupInfo" type="Label" parent="VBoxContainer/TabContainer/Backup/VBox"]
+[node name="IdentityBanner" type="PanelContainer" parent="VBoxContainer"]
 layout_mode = 2
-text = "Exportiere dein Profil, alle Einstellungen (Tastatur, Ort, Musik, TURN), Statistiken, Freunde und Karten-Designs für Gerätewechsel oder Updates."
-autowrap_mode = 3
 
-[node name="ExportBtn" type="Button" parent="VBoxContainer/TabContainer/Backup/VBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="BannerRow" type="HBoxContainer" parent="VBoxContainer/IdentityBanner"]
 layout_mode = 2
-text = "📤 Backup-Archiv exportieren (.deckbox-backup.zip)"
+theme_override_constants/separation = 14
 
-[node name="ImportRow" type="HBoxContainer" parent="VBoxContainer/TabContainer/Backup/VBox"]
+[node name="AvatarOption" type="OptionButton" parent="VBoxContainer/IdentityBanner/BannerRow"]
+custom_minimum_size = Vector2(76, 52)
+layout_mode = 2
+
+[node name="IdentityCol" type="VBoxContainer" parent="VBoxContainer/IdentityBanner/BannerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="NameRow" type="HBoxContainer" parent="VBoxContainer/IdentityBanner/BannerRow/IdentityCol"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ImportPathEdit" type="LineEdit" parent="VBoxContainer/TabContainer/Backup/VBox/ImportRow"]
+[node name="NameLabel" type="Label" parent="VBoxContainer/IdentityBanner/BannerRow/IdentityCol/NameRow"]
+layout_mode = 2
+text = "Spielername:"
+
+[node name="NameEdit" type="LineEdit" parent="VBoxContainer/IdentityBanner/BannerRow/IdentityCol/NameRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Dein Anzeigename"
+text = "Player"
+
+[node name="UuidRow" type="HBoxContainer" parent="VBoxContainer/IdentityBanner/BannerRow/IdentityCol"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UuidBadgeLbl" type="Label" parent="VBoxContainer/IdentityBanner/BannerRow/IdentityCol/UuidRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Tag: ----"
+
+[node name="SettingsHintLbl" type="Label" parent="VBoxContainer/IdentityBanner/BannerRow/IdentityCol/UuidRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Tisch, Grafik & Audio findest du in ⚙ Einstellungen."
+clip_text = true
+
+[node name="SaveButton" type="Button" parent="VBoxContainer/IdentityBanner/BannerRow"]
+custom_minimum_size = Vector2(160, 42)
+layout_mode = 2
+text = "💾 Profil speichern"
+
+[node name="SubtabsRow" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SubtabStatsBtn" type="Button" parent="VBoxContainer/SubtabsRow"]
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+text = "📊 Statistik"
+
+[node name="SubtabProfileBtn" type="Button" parent="VBoxContainer/SubtabsRow"]
+custom_minimum_size = Vector2(190, 38)
+layout_mode = 2
+text = "👤 Profil & Backups"
+
+[node name="Spacer" type="Control" parent="VBoxContainer/SubtabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatusPill" type="PanelContainer" parent="VBoxContainer/SubtabsRow"]
+visible = false
+layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="VBoxContainer/SubtabsRow/StatusPill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="SubtabStack" type="Control" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StatsSubtab" parent="VBoxContainer/SubtabStack" instance=ExtResource("2_stats")]
+layout_mode = 1
+
+[node name="BackupSubtab" type="PanelContainer" parent="VBoxContainer/SubtabStack"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="VBoxContainer/SubtabStack/BackupSubtab"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BackupTitle" type="Label" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Sicherungen & Gerätewechsel"
+
+[node name="BackupInfo" type="Label" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox"]
+layout_mode = 2
+text = "Exportiere dein Profil, alle Einstellungen (Tastatur, Ort, Musik, TURN), Statistiken, Freunde, Custom-Decks und Karten-Designs für Gerätewechsel oder Updates."
+autowrap_mode = 3
+
+[node name="ExportBtn" type="Button" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "📤 Komplett-Backup exportieren (.deckbox-backup.zip)"
+
+[node name="ImportRow" type="HBoxContainer" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ImportPathEdit" type="LineEdit" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ImportRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Pfad zum .deckbox-backup.zip oder .json Einstellungs-Export"
 
-[node name="ImportBtn" type="Button" parent="VBoxContainer/TabContainer/Backup/VBox/ImportRow"]
+[node name="ImportBtn" type="Button" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ImportRow"]
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 text = "📥 Backup importieren"
 
-[node name="SettingsJsonRow" type="HBoxContainer" parent="VBoxContainer/TabContainer/Backup/VBox"]
+[node name="SettingsJsonRow" type="HBoxContainer" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ExportSettingsJsonBtn" type="Button" parent="VBoxContainer/TabContainer/Backup/VBox/SettingsJsonRow"]
+[node name="ExportSettingsJsonBtn" type="Button" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/SettingsJsonRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "📄 Nur Einstellungen + Name exportieren (.json)"
 
-[node name="ImportSettingsJsonBtn" type="Button" parent="VBoxContainer/TabContainer/Backup/VBox/SettingsJsonRow"]
+[node name="ImportSettingsJsonBtn" type="Button" parent="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/SettingsJsonRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "📄 Einstellungen (.json) importieren"
 
-[node name="Footer" type="HBoxContainer" parent="VBoxContainer"]
-layout_mode = 2
-
-[node name="StatusLabel" type="Label" parent="VBoxContainer/Footer"]
-layout_mode = 2
-text = "Ready"
-
-[connection signal="pressed" from="VBoxContainer/Header/BackButton" to="." method="_on_back_pressed"]
-[connection signal="pressed" from="VBoxContainer/Header/SaveButton" to="." method="_on_save_pressed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Backup/VBox/ExportBtn" to="." method="export_backup"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Backup/VBox/ImportRow/ImportBtn" to="." method="_on_import_backup_pressed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Backup/VBox/SettingsJsonRow/ExportSettingsJsonBtn" to="." method="_on_export_settings_json_pressed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Backup/VBox/SettingsJsonRow/ImportSettingsJsonBtn" to="." method="_on_import_settings_json_pressed"]
+[connection signal="pressed" from="VBoxContainer/IdentityBanner/BannerRow/SaveButton" to="." method="_on_save_pressed"]
+[connection signal="pressed" from="VBoxContainer/SubtabsRow/SubtabStatsBtn" to="." method="select_subtab" binds= ["stats"]]
+[connection signal="pressed" from="VBoxContainer/SubtabsRow/SubtabProfileBtn" to="." method="select_subtab" binds= ["profile"]]
+[connection signal="pressed" from="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ExportBtn" to="." method="export_backup"]
+[connection signal="pressed" from="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ImportRow/ImportBtn" to="." method="_on_import_backup_pressed"]
+[connection signal="pressed" from="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/SettingsJsonRow/ExportSettingsJsonBtn" to="." method="_on_export_settings_json_pressed"]
+[connection signal="pressed" from="VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/SettingsJsonRow/ImportSettingsJsonBtn" to="." method="_on_import_settings_json_pressed"]

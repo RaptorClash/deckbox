@@ -59,6 +59,9 @@ func create_default_profile(display_name: String = "Player") -> Dictionary:
 		"sfx_volume": 0.9,
 		"animation_speed": 1.0,
 		"colorblind_mode": false,
+		"last_selected_game": "uno",
+		"swipe_throw_enabled": true,
+		"tunnel_url_override": "",
 		"created_at": now,
 		"updated_at": now,
 		"keypair": keypair_data
@@ -170,6 +173,12 @@ func migrate_schema(data: Dictionary) -> Dictionary:
 			migrated["keypair"] = _generate_keypair()
 		if not migrated.has("ui_style") or str(migrated.get("ui_style", "")).strip_edges().is_empty():
 			migrated["ui_style"] = DEFAULT_UI_STYLE
+		if not migrated.has("last_selected_game") or str(migrated.get("last_selected_game", "")).strip_edges().is_empty():
+			migrated["last_selected_game"] = "uno"
+		if not migrated.has("swipe_throw_enabled"):
+			migrated["swipe_throw_enabled"] = true
+		if not migrated.has("tunnel_url_override"):
+			migrated["tunnel_url_override"] = ""
 	else:
 		# Retain all future fields non-destructively
 		if not migrated.has("preferred_back") and migrated.has("preferred_card_back"):
@@ -208,6 +217,12 @@ func migrate_schema(data: Dictionary) -> Dictionary:
 			migrated["animation_speed"] = 1.0
 		if not migrated.has("ui_style") or str(migrated.get("ui_style", "")).strip_edges().is_empty():
 			migrated["ui_style"] = DEFAULT_UI_STYLE
+		if not migrated.has("last_selected_game") or str(migrated.get("last_selected_game", "")).strip_edges().is_empty():
+			migrated["last_selected_game"] = "uno"
+		if not migrated.has("swipe_throw_enabled"):
+			migrated["swipe_throw_enabled"] = true
+		if not migrated.has("tunnel_url_override"):
+			migrated["tunnel_url_override"] = ""
 
 	return migrated
 
@@ -253,7 +268,9 @@ func export_settings_json(file_path: String) -> bool:
 		"music_volume": float(prof.get("music_volume", 0.8)),
 		"sfx_volume": float(prof.get("sfx_volume", 0.9)),
 		"animation_speed": float(prof.get("animation_speed", 1.0)),
-		"colorblind_mode": bool(prof.get("colorblind_mode", false))
+		"colorblind_mode": bool(prof.get("colorblind_mode", false)),
+		"last_selected_game": str(prof.get("last_selected_game", "uno")),
+		"swipe_throw_enabled": bool(prof.get("swipe_throw_enabled", true))
 	}
 	var f := FileAccess.open(gpath, FileAccess.WRITE)
 	if f == null:
@@ -278,7 +295,8 @@ func import_settings_json(file_path: String) -> bool:
 		"quality_preset", "view_mode", "card_skin", "bot_speed",
 		"turn_url", "turn_username", "turn_credential", "language",
 		"location_id", "jukebox_mode", "keybinds", "master_volume",
-		"music_volume", "sfx_volume", "animation_speed", "colorblind_mode"
+		"music_volume", "sfx_volume", "animation_speed", "colorblind_mode",
+		"last_selected_game", "swipe_throw_enabled", "tunnel_url_override"
 	]
 	var patch := {}
 	for k in allowed_keys:

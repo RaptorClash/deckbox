@@ -86,3 +86,74 @@ func test_large_25d_hand_24_cards_stays_playable_and_bounded() -> void:
 	var first_c = game.hand_cards_layer.get_child(0) as Control
 	var last_c = game.hand_cards_layer.get_child(23) as Control
 	assert_gt(last_c.position.x, first_c.position.x, "Cards must fan horizontally left-to-right without collapsing")
+
+func test_out_of_turn_and_unplayable_card_never_opens_wild_wheel() -> void:
+	var game = load(UNO_GAME_SCENE).instantiate()
+	add_child_autofree(game)
+
+	game.configure_match({
+		"mode": "solo",
+		"player_count": 2,
+		"view_mode": "clean_25d",
+		"bot_speed": "instant",
+		"swipe_throw_enabled": false
+	})
+	assert_false(game.swipe_throw_enabled, "uno_game must respect swipe_throw_enabled=false option")
+
+	var wild_card := { "id": "w_1", "uid": "w_1", "color": "wild", "value": "wild" }
+	var bad_red := { "id": "r_3", "uid": "r_3", "color": "red", "value": "3" }
+	game.cartridge.debug_set_state({
+		"top_discard": { "id": "top", "color": "blue", "value": "5" },
+		"current_turn_seat": 1,
+		"player_hands": {
+			"p0": [wild_card, bad_red],
+			"p1": [{ "id": "b_9", "uid": "b_9", "color": "blue", "value": "9" }]
+		}
+	})
+	game.refresh_display()
+
+	# Out of turn: Wild wheel MUST NOT open
+	assert_false(game._can_local_player_act_on_card(wild_card), "Out-of-turn card must be blocked")
+	game._on_card_pressed("w_1", wild_card)
+	assert_false(game.color_wheel.visible, "Wild color wheel must NEVER open out of turn")
+
+	# On turn, unplayable non-matching card must be blocked
+	game.cartridge.debug_set_state({ "current_turn_seat": 0 })
+	game.refresh_display()
+	var my_view: Dictionary = game.cartridge.get_player_view("p0")
+	var hand: Array = my_view.get("hand", [])
+	assert_false(game._can_local_player_act_on_card(hand[1]), "Unplayable red 3 on blue 5 must be blocked")
+
+	# On turn, playable Wild card opens color wheel cleanly
+	assert_true(game._can_local_player_act_on_card(hand[0]), "Playable Wild on turn must be allowed")
+	game._on_card_pressed("w_1", hand[0])
+	assert_true(game.color_wheel.visible, "Playable Wild on turn must open color wheel")
+
+func test_single_sleek_3d_direction_ring_and_between_rounds_lobby_button() -> void:
+	var game = load(UNO_GAME_SCENE).instantiate()
+	add_child_autofree(game)
+
+	game.configure_match({
+		"mode": "solo",
+		"player_count": 2,
+		"theme": "arcade_ps5",
+		"bot_speed": "instant"
+	})
+
+	# Baked static table center ring must be hidden or removed
+	var static_ring = game.active_table_3d.find_child("ArcadeCenterZone", true, false)
+	if static_ring != null:
+		assert_false(static_ring.visible, "Baked static ArcadeCenterZone must be hidden when runtime ring is active")
+
+	# Runtime DirectionRing3D must exist with zero SphereMesh orbs and include chevron wedges
+	assert_not_null(game.direction_ring_3d)
+	var orb_count := 0
+	for ch in game.direction_ring_3d.get_children():
+		if ch is MeshInstance3D and ch.mesh is SphereMesh:
+			orb_count += 1
+	assert_eq(orb_count, 0, "Sleek DirectionRing3D must NOT use clunky SphereMesh orbs")
+	assert_gte(game.direction_ring_3d.get_child_count(), 5, "Sleek ring + 4..6 directional chevron wedges expected")
+
+	# RoundOverOverlay must expose ManageLobbyBtn
+	var manage_btn = game.round_over_overlay.get_node_or_null("RoundBox/Actions/ManageLobbyBtn")
+	assert_not_null(manage_btn, "RoundOverOverlay must expose 'Rollen & Lobby verwalten' button")

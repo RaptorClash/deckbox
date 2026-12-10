@@ -292,3 +292,50 @@
 .flip-backs-grid .card--mini-back .mini-back__sym {
   font-size: 0.78rem;
 }
+
+/* Organic Stacked Discard Pile (Synced Placement) */
+.discard-stack {
+  position: relative;
+  width: clamp(75px, 20vw, 110px);
+  height: clamp(105px, 28vw, 154px);
+}
+
+.discard-stack__card {
+  position: absolute !important;
+  inset: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.discard-stack__card--under {
+  filter: brightness(0.84) saturate(0.9);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.discard-stack__card--top {
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.62), 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+/* Touch / Pointer Swipe-to-Throw Visual State */
+.hand-tray .card--playable {
+  touch-action: none;
+}
+
+.card--dragging {
+  transition: none !important;
+  z-index: 200 !important;
+  box-shadow: 0 20px 38px rgba(0, 0, 0, 0.68), 0 0 0 3px #ffd166 !important;
+}
+
+@media (max-width: 480px) {
+  .card {
+    width: clamp(64px, 18vw, 84px);
+    height: clamp(92px, 25vw, 120px);
+    padding: 6px;
+  }
+
+  .discard-stack, .deck-pile, .card--empty {
+    width: clamp(64px, 18vw, 84px);
+    height: clamp(92px, 25vw, 120px);
+  }
+}

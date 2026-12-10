@@ -68,10 +68,12 @@ var active_location_id: String = "cozy_house"
 var active_jukebox_mode: String = "auto"
 var active_ui_style: String = "warm_slate"
 var colorblind_mode: bool = true
-var _rules_dialog: AcceptDialog = null
+var swipe_throw_enabled: bool = true
+var _rules_dialog: Control = null
 var _flip_backs_dialog: AcceptDialog = null
 var _flip_backs_grid: GridContainer = null
 var pending_wild_card_id: String = ""
+var _pending_throw_vector: Dictionary = {}
 var _local_human_ids: Array[String] = []
 var _last_revealed_human_id: String = ""
 var _keybind_svc: RefCounted = null
@@ -94,11 +96,17 @@ var seat_turn_halo_3d: MeshInstance3D = null
 var _ring_mesh_instance: MeshInstance3D = null
 var _turn_direction: int = 1
 
-# Interactive 3D hand picking state
+# Interactive 3D hand picking & swipe-to-throw state
 var _player_3d_cards: Array[Dictionary] = []
 var _hovered_3d_index: int = -1
 var _hovered_draw_pile_3d: bool = false
 var _last_handled_event: InputEvent = null
+var _drag_3d_idx: int = -1
+var _drag_3d_start_pos: Vector2 = Vector2.ZERO
+var _drag_3d_cur_pos: Vector2 = Vector2.ZERO
+var _drag_3d_start_ms: int = 0
+var _drag_3d_active: bool = false
+var _drag_25d_suppress_click: bool = false
 
 var _match_start_unix: int = 0
 var _round_recorded: bool = false
@@ -241,6 +249,36 @@ func apply_language() -> void:
 		refresh_display()
 
 func _apply_hud_accent_styles() -> void:
+	var pal := UIThemeScript.get_palette(active_ui_style)
+	var hud_bg := Color(0.055, 0.075, 0.125, 0.88)
+	var hud_border := Color(1.0, 1.0, 1.0, 0.14)
+	var accent_c: Color = pal["accent"]
+	for pill_path in [
+		"HudLayer/TopLeftBar/TurnPill",
+		"HudLayer/TopLeftBar/StatusPill",
+		"HudLayer/EmoteToast",
+		"HudLayer/TableQrBadge"
+	]:
+		var p_node = get_node_or_null(pill_path)
+		if p_node is PanelContainer:
+			p_node.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(hud_bg, hud_border, 999 if "Pill" in pill_path else 16, 10))
+	if quick_drawer != null:
+		quick_drawer.add_theme_stylebox_override("panel", UIThemeScript.make_modal_panel(active_ui_style))
+	for btn_path in [
+		"HudLayer/TopLeftBar/BackButton",
+		"HudLayer/TopRightControls/RulesBtn",
+		"HudLayer/TopRightControls/ViewModeQuickBtn",
+		"HudLayer/TopRightControls/SettingsToggleBtn",
+		"HudLayer/BottomRightActions/DrawPileBtn",
+		"HudLayer/BottomRightActions/HandToolsRow/SortHandBtn",
+		"HudLayer/BottomRightActions/HandToolsRow/ShuffleHandBtn",
+		"HudLayer/BottomRightActions/EmoteRow/EmoteTapBtn",
+		"HudLayer/BottomRightActions/EmoteRow/EmoteNiceBtn"
+	]:
+		var b_node = get_node_or_null(btn_path)
+		if b_node is Button:
+			b_node.add_theme_stylebox_override("normal", UIThemeScript.make_pill_button(hud_bg, hud_border, 999, 14, 8))
+			b_node.add_theme_stylebox_override("hover", UIThemeScript.make_pill_button(Color(0.14, 0.18, 0.28, 0.96), accent_c, 999, 14, 8))
 	if uno_call_btn != null:
 		uno_call_btn.add_theme_stylebox_override("normal", UIThemeScript.make_accent_button(Color(0.92, 0.30, 0.16, 0.96), Color(1.0, 0.85, 0.25, 0.95), 24))
 		uno_call_btn.add_theme_stylebox_override("hover", UIThemeScript.make_accent_button(Color(1.0, 0.38, 0.20, 1.0), Color.WHITE, 24))
@@ -297,8 +335,15 @@ func _animate_3d_player_hand_hover(delta: float) -> void:
 			if absi(d_idx) <= 3:
 				x_part = signf(float(d_idx)) * (0.028 / float(absi(d_idx)))
 		var target_pos = base_pos + Vector3(x_part, lift_y, pop_z)
+		var target_rot = entry["base_rot"]
 		var target_scale = base_scale * (1.12 if (is_hov and is_play) else (1.05 if is_hov else 1.0))
+		if _drag_3d_active and i == _drag_3d_idx and is_play:
+			var d := _drag_3d_cur_pos - _drag_3d_start_pos
+			target_pos = base_pos + Vector3(clampf(d.x * 0.0018, -0.32, 0.32), clampf(-d.y * 0.0012, 0.02, 0.22), clampf(d.y * 0.0015, -0.26, 0.06))
+			target_rot = entry["base_rot"] + Vector3(0.0, clampf(-d.x * 0.08, -22.0, 22.0), clampf(-d.x * 0.05, -15.0, 15.0))
+			target_scale = base_scale * 1.15
 		node.position = node.position.lerp(target_pos, lerp_w)
+		node.rotation_degrees = node.rotation_degrees.lerp(target_rot, lerp_w)
 		node.scale = node.scale.lerp(target_scale, lerp_w)
 
 func _init_drawer_controls() -> void:
@@ -380,6 +425,7 @@ func configure_match(options: Dictionary = {}) -> void:
 		colorblind_mode = bool(options["colorblind_mode"])
 		if colorblind_btn != null:
 			colorblind_btn.set_pressed_no_signal(colorblind_mode)
+	swipe_throw_enabled = bool(options.get("swipe_throw_enabled", true))
 
 	cartridge = UnoCartridgeScript.new()
 	var players: Array[Dictionary] = []
@@ -640,30 +686,38 @@ func _setup_3d_table_elements() -> void:
 	if active_table_3d.has_method("get_discard_pile_position"):
 		discard_pos = active_table_3d.get_discard_pile_position()
 
-	# 1. 3D Turn Direction Ring
+	# 1. Sleek Flat Animated Turn Direction Ring (single clean felt-flush ring + 6 directional chevron wedges)
 	direction_ring_3d = Node3D.new()
 	direction_ring_3d.name = "DirectionRing3D"
-	direction_ring_3d.position = Vector3(0.0, draw_pos.y + 0.002, 0.0)
+	direction_ring_3d.position = Vector3(0.0, draw_pos.y + 0.0015, 0.0)
 	active_table_3d.add_child(direction_ring_3d)
 
 	_ring_mesh_instance = MeshInstance3D.new()
 	var torus = TorusMesh.new()
-	torus.inner_radius = 0.35
-	torus.outer_radius = 0.375
-	torus.rings = 36
-	torus.ring_segments = 14
+	torus.inner_radius = 0.365
+	torus.outer_radius = 0.382
+	torus.rings = 48
+	torus.ring_segments = 8
 	_ring_mesh_instance.mesh = torus
+	_ring_mesh_instance.scale = Vector3(1.0, 0.18, 1.0)
 	direction_ring_3d.add_child(_ring_mesh_instance)
 
-	for i in range(4):
-		var marker_orb = MeshInstance3D.new()
-		var sphere = SphereMesh.new()
-		sphere.radius = 0.016
-		sphere.height = 0.032
-		marker_orb.mesh = sphere
-		var angle = float(i) * PI * 0.5
-		marker_orb.position = Vector3(cos(angle) * 0.362, 0.008, sin(angle) * 0.362)
-		direction_ring_3d.add_child(marker_orb)
+	var chevron_count := 6
+	for i in range(chevron_count):
+		var angle = float(i) * TAU / float(chevron_count)
+		var chevron_node := Node3D.new()
+		chevron_node.name = "DirectionChevron_%d" % i
+		chevron_node.position = Vector3(cos(angle) * 0.3735, 0.0005, sin(angle) * 0.3735)
+		chevron_node.rotation_degrees = Vector3(0.0, -rad_to_deg(angle), 0.0)
+		for wing_sign in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.024, 0.0022, 0.0065)
+			wing.mesh = box
+			wing.position = Vector3(wing_sign * 0.008, 0.0, -0.008)
+			wing.rotation_degrees = Vector3(0.0, wing_sign * 34.0, 0.0)
+			chevron_node.add_child(wing)
+		direction_ring_3d.add_child(chevron_node)
 
 	# 2. 3D Draw Pile Stack (textured card backs)
 	draw_pile_3d_root = Node3D.new()
@@ -769,7 +823,7 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 			child.queue_free()
 
 		var pile: Array = cartridge.discard_pile if cartridge != null else []
-		var start_idx = maxi(0, pile.size() - 5)
+		var start_idx = maxi(0, pile.size() - 6)
 		var layer_i = 0
 		for idx in range(start_idx, pile.size()):
 			var c_data = pile[idx]
@@ -777,11 +831,20 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				continue
 			var card_3d = CardMeshScene.instantiate()
 			if card_3d != null:
-				var jitter_ang = float(((idx * 37) % 29) - 14)
-				var jitter_x = float(((idx * 17) % 11) - 5) * 0.0018
-				var jitter_z = float(((idx * 23) % 11) - 5) * 0.0018
-				card_3d.position = Vector3(jitter_x, 0.004 + float(layer_i) * 0.0028, jitter_z)
-				card_3d.rotation_degrees = Vector3(0.0, jitter_ang, 0.0)
+				var pl: Variant = c_data.get("placement", {})
+				var off_x: float = 0.0
+				var off_z: float = 0.0
+				var yaw_ang: float = 0.0
+				if pl is Dictionary and (pl.has("x") or pl.has("yaw_deg")):
+					off_x = clampf(float(pl.get("x", 0.0)), -0.042, 0.042)
+					off_z = clampf(float(pl.get("z", 0.0)), -0.032, 0.032)
+					yaw_ang = clampf(float(pl.get("yaw_deg", 0.0)), -22.0, 22.0)
+				else:
+					yaw_ang = float(((idx * 37) % 25) - 12)
+					off_x = float(((idx * 17) % 11) - 5) * 0.0020
+					off_z = float(((idx * 23) % 11) - 5) * 0.0018
+				card_3d.position = Vector3(off_x, 0.004 + float(layer_i) * 0.0032, off_z)
+				card_3d.rotation_degrees = Vector3(0.0, yaw_ang, 0.0)
 				card_3d.scale = Vector3.ONE * 2.15
 				var opp_discard = UnoRulesScript.get_opposite_side_card(c_data, cur_side) if is_flip else {}
 				CardTextureGenScript.apply_card_materials_to_mesh(card_3d, c_data, active_card_skin, colorblind_mode, true, opp_discard)
@@ -951,6 +1014,11 @@ func _update_3d_discard_tint(color_name: String) -> void:
 			for child in direction_ring_3d.get_children():
 				if child is MeshInstance3D and child != _ring_mesh_instance:
 					child.material_override = ring_mat
+				elif child.name.begins_with("DirectionChevron_"):
+					child.scale = Vector3(1.0, 1.0, float(_turn_direction))
+					for sub in child.get_children():
+						if sub is MeshInstance3D:
+							sub.material_override = ring_mat
 
 	if seat_turn_beacon_3d != null:
 		seat_turn_beacon_3d.light_color = tint.lightened(0.25)
@@ -1061,46 +1129,95 @@ func _handle_keyboard_shortcut(event: InputEventKey) -> bool:
 					break
 		if _keyboard_selected_idx >= 0 and _keyboard_selected_idx < hand.size():
 			var sel_card: Dictionary = hand[_keyboard_selected_idx]
-			if bool(sel_card.get("playable", false)):
+			if _can_local_player_act_on_card(sel_card):
 				_on_card_pressed(str(sel_card.get("id", "")), sel_card)
 			else:
-				_show_status_toast(I18nServiceScript.t("hud.card_mismatch_toast"))
+				_show_card_blocked_toast()
 			return true
 	return false
+
+func _build_throw_vector_from_delta(delta: Vector2, elapsed_ms: int) -> Dictionary:
+	var dt := maxf(0.04, float(elapsed_ms) * 0.001)
+	var vel := delta.length() / dt
+	var is_swipe := delta.y <= -24.0 or (delta.y <= -12.0 and vel >= 380.0)
+	if not is_swipe:
+		return { "is_swipe": false }
+	return {
+		"dx": clampf(delta.x / 200.0, -1.0, 1.0),
+		"dy": clampf(-delta.y / 240.0, 0.0, 1.0),
+		"speed": clampf(vel / 1300.0, 0.0, 1.0),
+		"spin": clampf(delta.x / 240.0, -1.0, 1.0),
+		"is_swipe": true
+	}
 
 func _handle_3d_pointer_event(event: InputEvent) -> bool:
 	if event == null or event == _last_handled_event:
 		return false
 	if active_view_mode != "full_3d":
 		_hovered_3d_index = -1
+		_drag_3d_idx = -1
+		_drag_3d_active = false
 		return false
 	if (curtain_overlay != null and curtain_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible) or (challenge_reveal_overlay != null and challenge_reveal_overlay.visible) or (color_wheel != null and color_wheel.visible):
 		return false
 
 	if event is InputEventMouseMotion:
 		_last_handled_event = event
+		if _drag_3d_idx >= 0 and swipe_throw_enabled:
+			_drag_3d_cur_pos = event.position
+			if (_drag_3d_cur_pos - _drag_3d_start_pos).length() > 10.0:
+				_drag_3d_active = true
+			return true
 		_update_3d_hover(event.position)
 		return false
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventScreenDrag:
 		_last_handled_event = event
-		_update_3d_hover(event.position)
-		if _hovered_3d_index >= 0 and _hovered_3d_index < _player_3d_cards.size():
-			var entry = _player_3d_cards[_hovered_3d_index]
-			if bool(entry.get("playable", false)):
-				var card_dict: Dictionary = entry["card"]
-				_on_card_pressed(str(card_dict.get("id", "")), card_dict)
-			else:
-				var pub = cartridge.get_public_state() if cartridge != null else {}
-				var turn_seat = int(pub.get("current_turn_seat", 0))
-				var my_seat = int(cartridge.get_player_view(current_player_id).get("my_seat", 0)) if cartridge != null else 0
-				if _bot_sequence_running or turn_seat != my_seat:
-					_show_status_toast(I18nServiceScript.t("hud.wait_turn_toast"))
+		if _drag_3d_idx >= 0 and swipe_throw_enabled:
+			_drag_3d_cur_pos = event.position
+			if (_drag_3d_cur_pos - _drag_3d_start_pos).length() > 10.0:
+				_drag_3d_active = true
+			return true
+		return false
+	elif (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch):
+		_last_handled_event = event
+		var is_press := bool(event.pressed)
+		if is_press:
+			_update_3d_hover(event.position)
+			if _hovered_3d_index >= 0 and _hovered_3d_index < _player_3d_cards.size():
+				var entry = _player_3d_cards[_hovered_3d_index]
+				var card_d: Dictionary = entry.get("card", {})
+				if _can_local_player_act_on_card(card_d) and bool(entry.get("playable", false)):
+					_drag_3d_idx = _hovered_3d_index
+					_drag_3d_start_pos = event.position
+					_drag_3d_cur_pos = event.position
+					_drag_3d_start_ms = Time.get_ticks_msec()
+					_drag_3d_active = false
+					return true
 				else:
-					_show_status_toast(I18nServiceScript.t("hud.card_mismatch_toast"))
-			return true
-		elif _hovered_draw_pile_3d:
-			_on_draw_pile_btn_pressed()
-			return true
+					_show_card_blocked_toast()
+					return true
+			elif _hovered_draw_pile_3d:
+				_on_draw_pile_btn_pressed()
+				return true
+		else:
+			if _drag_3d_idx >= 0 and _drag_3d_idx < _player_3d_cards.size():
+				var idx_play := _drag_3d_idx
+				var delta: Vector2 = event.position - _drag_3d_start_pos
+				var elapsed := Time.get_ticks_msec() - _drag_3d_start_ms
+				var was_drag := _drag_3d_active and swipe_throw_enabled
+				_drag_3d_idx = -1
+				_drag_3d_active = false
+				var entry = _player_3d_cards[idx_play]
+				var card_dict: Dictionary = entry.get("card", {})
+				if _can_local_player_act_on_card(card_dict) and bool(entry.get("playable", false)):
+					if not was_drag or delta.length() < 18.0:
+						_on_card_pressed(str(card_dict.get("id", "")), card_dict, { "is_swipe": false })
+					elif swipe_throw_enabled and delta.y <= -24.0:
+						var tv := _build_throw_vector_from_delta(delta, elapsed)
+						_on_card_pressed(str(card_dict.get("id", "")), card_dict, tv)
+				return true
+			_drag_3d_idx = -1
+			_drag_3d_active = false
 	return false
 
 func _update_3d_hover(screen_pos: Vector2) -> void:
@@ -1436,14 +1553,56 @@ func _rebuild_25d_hand_fan(my_view: Dictionary) -> void:
 				card_btn.add_child(glow_frame)
 
 				card_btn.mouse_entered.connect(func():
-					card_btn.position.y = base_y - 22.0
-					card_btn.z_index = 40
+					if not card_btn.has_meta("dragging"):
+						card_btn.position.y = base_y - 22.0
+						card_btn.z_index = 40
 				)
 				card_btn.mouse_exited.connect(func():
-					card_btn.position.y = base_y
-					card_btn.z_index = idx
+					if not card_btn.has_meta("dragging"):
+						card_btn.position.y = base_y
+						card_btn.z_index = idx
 				)
-				card_btn.pressed.connect(_on_card_pressed.bind(c_id, card))
+				var base_pos := Vector2(start_x + float(idx) * step_x, base_y)
+				var base_rot: float = float(card_btn.rotation_degrees)
+				card_btn.gui_input.connect(func(ev: InputEvent):
+					if not swipe_throw_enabled:
+						return
+					if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+						if ev.pressed:
+							card_btn.set_meta("drag_start", ev.global_position)
+							card_btn.set_meta("drag_ms", Time.get_ticks_msec())
+							card_btn.set_meta("dragging", false)
+							_drag_25d_suppress_click = false
+						else:
+							if card_btn.has_meta("drag_start"):
+								var d: Vector2 = ev.global_position - card_btn.get_meta("drag_start")
+								var elapsed := Time.get_ticks_msec() - int(card_btn.get_meta("drag_ms"))
+								var was_drag := bool(card_btn.get_meta("dragging"))
+								card_btn.remove_meta("drag_start")
+								card_btn.remove_meta("drag_ms")
+								card_btn.remove_meta("dragging")
+								card_btn.position = base_pos
+								card_btn.rotation_degrees = base_rot
+								card_btn.z_index = idx
+								if was_drag and d.length() >= 18.0:
+									_drag_25d_suppress_click = true
+									if d.y <= -24.0:
+										var tv := _build_throw_vector_from_delta(d, elapsed)
+										_on_card_pressed(c_id, card, tv)
+					elif ev is InputEventMouseMotion and card_btn.has_meta("drag_start"):
+						var d: Vector2 = ev.global_position - card_btn.get_meta("drag_start")
+						if d.length() > 10.0:
+							card_btn.set_meta("dragging", true)
+							card_btn.position = base_pos + d
+							card_btn.rotation_degrees = clampf(base_rot + d.x * 0.08, -28.0, 28.0)
+							card_btn.z_index = 90
+				)
+				card_btn.pressed.connect(func():
+					if _drag_25d_suppress_click:
+						_drag_25d_suppress_click = false
+						return
+					_on_card_pressed(c_id, card, { "is_swipe": false })
+				)
 
 		card_btn.z_index = idx
 		hand_cards_layer.add_child(card_btn)
@@ -1530,26 +1689,85 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 
 # --- Card Play, Wild Wheel & Animations ---
 
-func _on_card_pressed(card_id: String, card: Dictionary) -> void:
+func _is_valid_jump_in_card(card: Dictionary) -> bool:
+	if cartridge == null or not cartridge.has_method("get_jump_in_cards"):
+		return false
+	var cid := str(card.get("id", card.get("uid", "")))
+	if cid.is_empty():
+		return false
+	for jc in cartridge.get_jump_in_cards(current_player_id):
+		if jc is Dictionary and str(jc.get("id", jc.get("uid", ""))) == cid:
+			return true
+	return false
+
+func _can_local_player_act_on_card(card: Dictionary) -> bool:
+	if cartridge == null or cartridge.is_round_over() or _bot_sequence_running:
+		return false
+	if not (card is Dictionary) or card.is_empty():
+		return false
+	var pub: Dictionary = cartridge.get_public_state()
+	var my_view: Dictionary = cartridge.get_player_view(current_player_id)
+	var turn_seat := int(pub.get("current_turn_seat", -2))
+	var my_seat := int(my_view.get("my_seat", -1))
+	if my_seat < 0:
+		return false
+	if my_seat != turn_seat:
+		return _is_valid_jump_in_card(card)
+	if card.has("playable"):
+		return bool(card.get("playable", false))
+	return bool(cartridge.is_card_playable(card))
+
+func _show_card_blocked_toast() -> void:
+	if cartridge == null:
+		return
+	var pub: Dictionary = cartridge.get_public_state()
+	var turn_seat := int(pub.get("current_turn_seat", 0))
+	var my_view: Dictionary = cartridge.get_player_view(current_player_id)
+	var my_seat := int(my_view.get("my_seat", 0))
+	if _bot_sequence_running or turn_seat != my_seat:
+		_show_status_toast(I18nServiceScript.t("hud.wait_turn_toast"))
+	else:
+		_show_status_toast(I18nServiceScript.t("hud.card_mismatch_toast"))
+
+func _on_card_pressed(card_id: String, card: Dictionary, throw_vector: Dictionary = {}) -> void:
+	if not _can_local_player_act_on_card(card):
+		_show_card_blocked_toast()
+		return
+	var pub: Dictionary = cartridge.get_public_state()
+	var my_view: Dictionary = cartridge.get_player_view(current_player_id)
+	if int(my_view.get("my_seat", -1)) != int(pub.get("current_turn_seat", -2)) and _is_valid_jump_in_card(card):
+		var j_res: Dictionary = cartridge.handle_action(current_player_id, { "type": "ACTION_JUMP_IN", "card_id": card_id })
+		if j_res.get("success", false):
+			var pub_after: Dictionary = cartridge.get_public_state()
+			_trigger_action_feedback(j_res.get("events", []), int(pub_after.get("current_turn_seat", 0)), card, true)
+			_post_human_turn()
+		else:
+			_show_status_toast(str(j_res.get("error", "")))
+		refresh_display()
+		return
 	if str(card.get("color", "")) in ["wild", "special", "colorless"]:
 		pending_wild_card_id = card_id
+		_pending_throw_vector = throw_vector.duplicate(true)
 		if color_wheel != null and color_wheel.has_method("open_wheel"):
 			color_wheel.open_wheel()
 	else:
-		_play_card(card_id, "", card)
+		_play_card(card_id, "", card, throw_vector)
 
 func select_wild_color(chosen_color: String) -> void:
 	var cid = pending_wild_card_id
+	var tv := _pending_throw_vector.duplicate(true)
 	pending_wild_card_id = ""
+	_pending_throw_vector = {}
 	if color_wheel != null and color_wheel.visible:
 		color_wheel.close_wheel()
 	if not cid.is_empty():
-		_play_card(cid, chosen_color.to_lower(), { "id": cid, "color": "wild", "value": "wild" })
+		_play_card(cid, chosen_color.to_lower(), { "id": cid, "color": "wild", "value": "wild" }, tv)
 
 func _on_color_choice_canceled() -> void:
 	pending_wild_card_id = ""
+	_pending_throw_vector = {}
 
-func _play_card(card_id: String, chosen_color: String, visual_card: Dictionary = {}) -> void:
+func _play_card(card_id: String, chosen_color: String, visual_card: Dictionary = {}, throw_vector: Dictionary = {}) -> void:
 	if _bot_sequence_running:
 		return
 	var pub_before = cartridge.get_public_state()
@@ -1560,6 +1778,8 @@ func _play_card(card_id: String, chosen_color: String, visual_card: Dictionary =
 	}
 	if not chosen_color.is_empty():
 		action["chosen_color"] = chosen_color
+	if not throw_vector.is_empty():
+		action["throw_vector"] = throw_vector
 
 	var res = cartridge.handle_action(current_player_id, action)
 	if res.get("success", false):
@@ -1621,11 +1841,14 @@ func _on_emote_pressed(emote_text: String) -> void:
 
 func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dictionary = {}, face_up: bool = true) -> void:
 	var played_card: Dictionary = fallback_card
+	var card_placement: Dictionary = {}
 	var is_special = false
 	for ev in events:
 		if ev is Dictionary:
 			if ev.has("card") and ev["card"] is Dictionary:
 				played_card = ev["card"]
+			if ev.has("placement") and ev["placement"] is Dictionary:
+				card_placement = ev["placement"]
 			var ev_type = str(ev.get("type", ""))
 			if ev_type == "CARD_STACKED":
 				is_special = true
@@ -1693,11 +1916,16 @@ func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dicti
 			sfx_player.play_card_snap()
 
 	if animator != null and active_table_3d != null and discard_pile_3d_root != null:
+		if card_placement.is_empty() and played_card.get("placement") is Dictionary:
+			card_placement = played_card["placement"]
 		var total_p = maxi(2, cartridge.players.size()) if cartridge != null else 4
 		var from_pos = _get_seat_3d_anchor(seat_idx, total_p, 0) + Vector3(0.0, 0.08, 0.0)
-		var to_pos = discard_pile_3d_root.global_position + Vector3(0.0, 0.025, 0.0)
-		var to_rot = Vector3(0.0, _rng_visual.randf_range(-14.0, 14.0), 0.0)
-		animator.animate_3d_card_arc(active_table_3d, CardMeshScene, played_card, from_pos, to_pos, to_rot, Vector3.ONE * 2.15, active_card_skin, colorblind_mode, face_up)
+		var land_x := float(card_placement.get("x", 0.0))
+		var land_z := float(card_placement.get("z", 0.0))
+		var land_yaw := float(card_placement.get("yaw_deg", _rng_visual.randf_range(-11.0, 11.0)))
+		var to_pos = discard_pile_3d_root.global_position + Vector3(land_x, 0.025, land_z)
+		var to_rot = Vector3(0.0, land_yaw, 0.0)
+		animator.animate_3d_card_arc(active_table_3d, CardMeshScene, played_card, from_pos, to_pos, to_rot, Vector3.ONE * 2.15, active_card_skin, colorblind_mode, face_up, Callable(), card_placement)
 
 func _animate_draw_to_seat(seat_idx: int, face_up: bool) -> void:
 	if animator == null or active_table_3d == null or draw_pile_3d_root == null:
@@ -1968,6 +2196,9 @@ func _check_round_over() -> void:
 
 func _on_play_again_pressed() -> void:
 	configure_match(_last_options)
+
+func _on_manage_lobby_pressed() -> void:
+	_on_back_button_pressed()
 
 func _on_back_button_pressed() -> void:
 	_match_gen_id += 1

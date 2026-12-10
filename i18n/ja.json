@@ -67,7 +67,7 @@
   "lobby.copied_fmt": "✅ コピー完了: {url}",
   "lobby.table_url_empty": "スマートTV用URL: ----",
   "lobby.table_url_fmt": "スマートTV用URL: {url}",
-  "lobby.stun_default": "オンラインP2P: STUN有効 ({stun}) • TURNは ⚙ 設定 で設定可",
+  "lobby.stun_default": "オンライン: 自動直接接続有効 • ブリッジサーバーは⚙設定で任意",
   "lobby.stun_turn": "オンラインP2P: STUN + TURN有効 ({turn})",
   "settings.visual_title": "🎨 言語・表示・3Dテーブル",
   "settings.language_label": "言語 / Language:",

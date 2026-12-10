@@ -218,3 +218,45 @@ func test_uno_deck_exhausted_piles_graceful_handling():
 		# Engine must not crash or infinite loop; gracefully returns null or empty dict
 		assert_true(drawn == null or drawn.is_empty(), "Must gracefully handle exhausted deck without crash")
 		assert_eq(engine.get_top_discard()["uid"], "sole_card", "Top discard must remain preserved")
+
+func test_standard_card_catalog_and_custom_deck_cards() -> void:
+	if _uno_rules_script == null:
+		pass_test("Pending uno_rules implementation")
+		return
+
+	assert_true(_uno_rules_script.has_method("get_standard_card_catalog") or ClassDB.class_exists("UnoRules"))
+	var catalog: Array[Dictionary] = _uno_rules_script.get_standard_card_catalog(true)
+	assert_gt(catalog.size(), 50, "Catalog must include numbers, actions, wilds, and expansions")
+
+	var base_default_total := 0
+	var has_no_mercy := false
+	var has_flip := false
+	for entry in catalog:
+		var cat := str(entry.get("category", ""))
+		if cat in ["numbers", "actions", "wilds"]:
+			base_default_total += int(entry.get("default_count", 0))
+		elif cat == "no_mercy":
+			has_no_mercy = true
+		elif cat == "flip":
+			has_flip = true
+	assert_eq(base_default_total, 108, "Standard catalog default counts must sum to 108")
+	assert_true(has_no_mercy, "Catalog must include No Mercy cards when include_expansions=true")
+	assert_true(has_flip, "Catalog must include Flip cards when include_expansions=true")
+
+	var engine = _uno_rules_script.new()
+	engine.init_deck_with_rules(42, {
+		"custom_deck_cards": [
+			{ "color": "red", "value": "7" },
+			{ "color": "red", "value": "7" },
+			{ "color": "blue", "value": "skip" },
+			{ "color": "wild", "value": "wild" }
+		]
+	}, 2, false)
+	var pile: Array = engine.get_draw_pile()
+	assert_eq(pile.size(), 8, "4 custom deck cards * deck_count=2 must yield 8 cards")
+	var red7_count := 0
+	for c in pile:
+		assert_true(str(c.get("uid", "")).length() > 0, "Each card must have unique uid")
+		if c.get("color") == "red" and c.get("value") == "7":
+			red7_count += 1
+	assert_eq(red7_count, 4)

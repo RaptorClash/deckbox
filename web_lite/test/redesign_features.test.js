@@ -95,6 +95,31 @@ describe('Web-Lite Redesign Features (WP5)', () => {
 
       assert.equal(store.getState().rulesBook, null);
     });
+
+    it('3b. Stores recentDiscards with synced placement metadata and falls back to topDiscard', () => {
+      const store = new StateStore();
+      assert.deepEqual(store.getState().recentDiscards, []);
+
+      store.applyMessage({
+        v: 1,
+        type: 'PUBLIC_STATE_UPDATE',
+        seq: 1,
+        payload: {
+          match_id: 'scatter-1',
+          top_discard: { color: 'blue', value: '5', placement: { norm_x: 0.14, norm_y: -0.05, yaw_deg: 9.5 } },
+          recent_discards: [
+            { color: 'red', value: '5', placement: { norm_x: -0.08, norm_y: 0.04, yaw_deg: -6.0 } },
+            { color: 'blue', value: '5', placement: { norm_x: 0.14, norm_y: -0.05, yaw_deg: 9.5 } }
+          ],
+          players: []
+        }
+      });
+
+      const s = store.getState();
+      assert.equal(s.recentDiscards.length, 2);
+      assert.equal(s.recentDiscards[1].placement.norm_x, 0.14);
+      assert.equal(s.recentDiscards[1].placement.yaw_deg, 9.5);
+    });
   });
 
   describe('CardRenderer Flip! Dark Support, Mini-Backs & Large-Hand Scaling', () => {
@@ -190,6 +215,55 @@ describe('Web-Lite Redesign Features (WP5)', () => {
       assert.equal(count, 22);
       assert.equal(gridBox.children.length, 22);
       assert.equal(gridBox.querySelectorAll('[data-card-id]').length, 0);
+    });
+
+    it('8. sortHand supports original, playable, and color modes cleanly', async () => {
+      const { sortHand } = await import(pathToFileURL(uiHelpersPath).href);
+      assert.equal(typeof sortHand, 'function');
+
+      const hand = [
+        { id: 'c1', color: 'yellow', value: '9' },
+        { id: 'c2', color: 'blue', value: '2' },
+        { id: 'c3', color: 'blue', value: 'skip' },
+        { id: 'c4', color: 'wild', value: 'wild' }
+      ];
+      const playableSet = new Set(['c2', 'c4']);
+
+      const orig = sortHand(hand, 'original', (c) => playableSet.has(c.id));
+      assert.deepEqual(orig.map((c) => c.id), ['c1', 'c2', 'c3', 'c4']);
+
+      const playFirst = sortHand(hand, 'playable', (c) => playableSet.has(c.id));
+      assert.deepEqual(playFirst.slice(0, 2).map((c) => c.id), ['c2', 'c4']);
+
+      const byColor = sortHand(hand, 'color', (c) => playableSet.has(c.id));
+      assert.deepEqual(byColor.map((c) => c.id), ['c2', 'c3', 'c1', 'c4']);
+    });
+
+    it('9. buildWebSocketUrl resolves single-port host /ws and explicit ws fallback', async () => {
+      const { buildWebSocketUrl } = await import(pathToFileURL(uiHelpersPath).href);
+      assert.equal(typeof buildWebSocketUrl, 'function');
+
+      assert.equal(
+        buildWebSocketUrl({ protocol: 'https:', host: 'try.cloudflare.com', hostname: 'try.cloudflare.com', port: '' }, '', true),
+        'wss://try.cloudflare.com/ws'
+      );
+      assert.equal(
+        buildWebSocketUrl({ protocol: 'http:', host: '192.168.1.10:8080', hostname: '192.168.1.10', port: '8080' }, '', true),
+        'ws://192.168.1.10:8080/ws'
+      );
+      assert.equal(
+        buildWebSocketUrl({ protocol: 'http:', host: '192.168.1.10:8080', hostname: '192.168.1.10', port: '8080' }, '8081', false),
+        'ws://192.168.1.10:8081/ws'
+      );
+    });
+
+    it('10. web_lite index.html removes #role-selector and includes lobby screen & mobile controls', () => {
+      const htmlPath = path.resolve(path.dirname(uiHelpersPath), '..', 'index.html');
+      const html = fs.readFileSync(htmlPath, 'utf8');
+      assert.equal(html.includes('id="role-selector"'), false, '#role-selector must be removed from game HUD');
+      assert.equal(html.includes('id="lobby-screen"'), true, '#lobby-screen must exist');
+      assert.equal(html.includes('id="mobile-reaction-bar"'), true, '#mobile-reaction-bar must exist');
+      assert.equal(html.includes('id="btn-toggle-swipe"'), true, '#btn-toggle-swipe must exist');
     });
   });
 });

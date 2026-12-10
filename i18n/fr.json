@@ -67,7 +67,7 @@
   "lobby.copied_fmt": "✅ Copié : {url}",
   "lobby.table_url_empty": "URL Table Smart-TV : ----",
   "lobby.table_url_fmt": "URL Table Smart-TV : {url}",
-  "lobby.stun_default": "P2P en ligne : STUN actif ({stun}) • TURN optionnel dans ⚙ Paramètres",
+  "lobby.stun_default": "En ligne : connexion directe automatique activée • Serveur de pont optionnel dans ⚙ Paramètres",
   "lobby.stun_turn": "P2P en ligne : STUN + TURN actif ({turn})",
   "settings.visual_title": "🎨 Langue, Affichage & Table 3D",
   "settings.language_label": "Langue (13 intégrées) :",

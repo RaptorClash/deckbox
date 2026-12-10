@@ -7,6 +7,7 @@ const UnoRulesScript = preload("res://games/uno/uno_rules.gd")
 const UnoHouseRulesScript = preload("res://games/uno/uno_house_rules.gd")
 const UnoBotAiScript = preload("res://games/uno/uno_bot_ai.gd")
 const CustomCardInterpreterScript = preload("res://core/packs/custom_card_interpreter.gd")
+const TablePlacementPolicyScript = preload("res://core/visuals/table_placement_policy.gd")
 
 var uno_rules: RefCounted = null
 var house_rules: RefCounted = null
@@ -57,8 +58,12 @@ func get_default_rules() -> Dictionary:
 		"progressive_stacking": false,
 		"mercy_hand_limit": 0,
 		"play_until_end": false,
-		"custom_cards": []
+		"custom_cards": [],
+		"custom_deck_cards": []
 	}
+
+func get_standard_card_catalog(include_expansions: bool = true) -> Array[Dictionary]:
+	return UnoRulesScript.get_standard_card_catalog(include_expansions)
 
 func get_rules_book() -> Dictionary:
 	return {
@@ -106,8 +111,16 @@ func init_match(p_match_id: String, p_players: Array[Dictionary], p_rules: Dicti
 	_last_sort_mode = ""
 
 func _add_to_discard(card: Dictionary) -> void:
+	if not card.has("placement") or not (card["placement"] is Dictionary):
+		card["placement"] = TablePlacementPolicyScript.compute_placement(get_table_placement_config(), {}, rng, current_turn_seat)
 	discard_pile.append(card)
 	uno_rules.discard_pile = discard_pile
+
+func _attach_placement(card: Dictionary, action: Dictionary, seat_idx: int) -> Dictionary:
+	var raw_throw: Variant = action.get("throw_vector", {})
+	var placement: Dictionary = TablePlacementPolicyScript.compute_placement(get_table_placement_config(), raw_throw, rng, seat_idx)
+	card["placement"] = placement
+	return placement
 
 func _draw_card() -> Variant:
 	uno_rules.draw_pile = draw_pile
@@ -213,6 +226,7 @@ func start_round() -> void:
 	# Flip 1 top discard
 	var first_discard = _draw_card()
 	if first_discard != null:
+		first_discard["placement"] = TablePlacementPolicyScript.compute_placement(get_table_placement_config(), {}, rng, 0)
 		_add_to_discard(first_discard)
 		if str(first_discard.get("color", "")) in ["wild", "special", "colorless"]:
 			active_color = "red"
@@ -299,6 +313,8 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 	if pending_penalty_draws > 0:
 		if house_rules.can_stack(target_card, pending_penalty_draws, last_penalty_step):
 			hand.remove_at(card_idx)
+			var stack_seat := int(player_map[player_id].get("seat", 0))
+			var stack_placement := _attach_placement(target_card, action, stack_seat)
 			var card_col_s = str(target_card.get("color", ""))
 			if card_col_s in ["wild", "special", "colorless"]:
 				var default_c = "pink" if active_side == "dark" else "red"
@@ -318,7 +334,7 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 				_advance_turn(1)
 				return {
 					"success": true,
-					"events": [{ "type": "PENALTY_NEGATED", "player_id": player_id, "cancelled": cancelled, "card": target_card.duplicate(true) }]
+					"events": [{ "type": "PENALTY_NEGATED", "player_id": player_id, "cancelled": cancelled, "card": target_card.duplicate(true), "placement": stack_placement }]
 				}
 
 			var step_pen = UnoHouseRulesScript.get_card_draw_penalty(target_card)
@@ -334,6 +350,7 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 					"player_id": player_id,
 					"penalty": pending_penalty_draws,
 					"card": target_card.duplicate(true),
+					"placement": stack_placement,
 					"direction": direction
 				}]
 			}
@@ -352,6 +369,7 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 
 	# Legal play: remove from hand
 	hand.remove_at(card_idx)
+	var play_placement := _attach_placement(target_card, action, player_seat)
 
 	var card_color = str(target_card.get("color", ""))
 	if card_color in ["wild", "special", "colorless"]:
@@ -398,6 +416,7 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 		"player_id": player_id,
 		"card_id": card_id,
 		"card": target_card.duplicate(true),
+		"placement": play_placement,
 		"seat": player_seat,
 		"next_seat": current_turn_seat,
 		"direction": direction,
@@ -435,7 +454,8 @@ func _handle_player_emptied_hand(player_id: String, player_seat: int, target_car
 				"winner": first_id,
 				"placements": finish_order.duplicate(),
 				"score": earned_points,
-				"card": target_card.duplicate(true)
+				"card": target_card.duplicate(true),
+				"placement": target_card.get("placement", {})
 			}]
 			win_evs.append_array(extra_events)
 			return win_evs
@@ -447,7 +467,7 @@ func _handle_player_emptied_hand(player_id: String, player_seat: int, target_car
 	round_over = true
 	var res = _calculate_round_results(player_seat)
 	var earned_points = res.get("score_earned", 50)
-	var win_evs: Array[Dictionary] = [{ "type": "ROUND_WON", "winner": player_id, "score": earned_points, "card": target_card.duplicate(true) }]
+	var win_evs: Array[Dictionary] = [{ "type": "ROUND_WON", "winner": player_id, "score": earned_points, "card": target_card.duplicate(true), "placement": target_card.get("placement", {}) }]
 	win_evs.append_array(extra_events)
 	return win_evs
 
@@ -791,12 +811,13 @@ func _handle_jump_in(player_id: String, player_seat: int, action: Dictionary) ->
 
 	# Successful Jump-In!
 	hand.remove_at(card_idx)
+	var ji_placement := _attach_placement(target_card, action, player_seat)
 	_add_to_discard(target_card)
 
 	current_turn_seat = _get_next_alive_seat(player_seat, direction)
 
 	if hand.size() == 0:
-		var fin_evs := _handle_player_emptied_hand(player_id, player_seat, target_card, [{ "type": "JUMP_IN", "player_id": player_id, "card_id": card_id }])
+		var fin_evs := _handle_player_emptied_hand(player_id, player_seat, target_card, [{ "type": "JUMP_IN", "player_id": player_id, "card_id": card_id, "placement": ji_placement }])
 		return { "success": true, "events": fin_evs }
 
 	if hand.size() == 1:
@@ -804,7 +825,7 @@ func _handle_jump_in(player_id: String, player_seat: int, action: Dictionary) ->
 
 	return {
 		"success": true,
-		"events": [{ "type": "JUMP_IN", "player_id": player_id, "card_id": card_id }]
+		"events": [{ "type": "JUMP_IN", "player_id": player_id, "card_id": card_id, "placement": ji_placement }]
 	}
 
 func get_jump_in_cards(player_id: String) -> Array[Dictionary]:

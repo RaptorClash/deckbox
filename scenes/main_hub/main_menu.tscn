@@ -40,736 +40,1021 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.03, 0.07, 0.42)
+color = Color(0.071, 0.078, 0.102, 1.0)
 
-[node name="HubShell" type="VBoxContainer" parent="."]
+[node name="HubShell" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 22.0
-offset_top = 16.0
-offset_right = -22.0
-offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="SidebarPanel" type="PanelContainer" parent="HubShell"]
+custom_minimum_size = Vector2(248, 0)
+layout_mode = 2
+
+[node name="SidebarMargin" type="MarginContainer" parent="HubShell/SidebarPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 18
+
+[node name="SidebarVBox" type="VBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BrandRow" type="HBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BrandMarkPanel" type="PanelContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="BrandMarkLbl" type="Label" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow/BrandMarkPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "DB"
+
+[node name="BrandTextCol" type="VBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="BrandTitle" type="Label" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow/BrandTextCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "DeckBox"
+
+[node name="VersionBadge" type="Label" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow/BrandTextCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "v0.1.0"
+
+[node name="NavList" type="VBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PlayTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+layout_mode = 2
+alignment = 0
+text = "🎮  Spielen"
+
+[node name="PacksTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+layout_mode = 2
+alignment = 0
+text = "🎨  Karten-Studio"
+
+[node name="FriendsTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+layout_mode = 2
+alignment = 0
+text = "👥  Freunde"
+
+[node name="ProfileTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+layout_mode = 2
+alignment = 0
+text = "📊  Profil & Statistik"
+
+[node name="StatsTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+visible = false
+layout_mode = 2
+alignment = 0
+text = "📊  Statistik"
+
+[node name="SettingsTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+layout_mode = 2
+alignment = 0
+text = "⚙  Einstellungen"
+
+[node name="UpdaterTabBtn" type="Button" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList"]
+visible = false
+layout_mode = 2
+alignment = 0
+text = "⬇  Updater"
+
+[node name="SidebarSpacer" type="Control" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SidebarFooter" type="VBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UserChip" type="PanelContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter"]
+layout_mode = 2
+
+[node name="UserChipRow" type="HBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AvatarBadge" type="PanelContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+
+[node name="AvatarLbl" type="Label" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow/AvatarBadge"]
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "🦊"
+
+[node name="UserTextCol" type="VBoxContainer" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="SidebarPlayerName" type="Label" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow/UserTextCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Spieler"
+clip_text = true
+
+[node name="SidebarPlayerSub" type="Label" parent="HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow/UserTextCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Bereit für die Runde"
+
+[node name="WorkspaceVBox" type="VBoxContainer" parent="HubShell"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="TopBarPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox"]
+layout_mode = 2
+
+[node name="TopBar" type="HBoxContainer" parent="HubShell/WorkspaceVBox/TopBarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/TopBarPanel/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="TopBarTitle" type="Label" parent="HubShell/WorkspaceVBox/TopBarPanel/TopBar/TitleCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Spielen"
+
+[node name="TopBarSub" type="Label" parent="HubShell/WorkspaceVBox/TopBarPanel/TopBar/TitleCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Wähle ein Spiel für deine Runde oder tritt einem laufenden Tisch bei."
+
+[node name="TopBarActions" type="HBoxContainer" parent="HubShell/WorkspaceVBox/TopBarPanel/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="OpenJoinModalBtn" type="Button" parent="HubShell/WorkspaceVBox/TopBarPanel/TopBar/TopBarActions"]
+layout_mode = 2
+text = "🌐 Spiel beitreten"
+
+[node name="OpenModModalBtn" type="Button" parent="HubShell/WorkspaceVBox/TopBarPanel/TopBar/TopBarActions"]
+layout_mode = 2
+text = "📦 Externes Modul"
+
+[node name="ContentMargin" type="MarginContainer" parent="HubShell/WorkspaceVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="ContentStack" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin"]
+clip_contents = true
+layout_mode = 2
+
+[node name="PlayTab" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameSelectorView" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 14
 
-[node name="TopBarPanel" type="PanelContainer" parent="HubShell"]
-layout_mode = 2
-
-[node name="TopBar" type="HBoxContainer" parent="HubShell/TopBarPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="BrandTitle" type="Label" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "🃏 DECKBOX"
-
-[node name="VersionBadge" type="Label" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.8, 0.28, 1)
-theme_override_font_sizes/font_size = 13
-text = "v0.1.0"
-
-[node name="Spacer" type="Control" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="PlayTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-text = "🎮 Spiele"
-
-[node name="FriendsTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-text = "👥 Freunde"
-
-[node name="PacksTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-text = "🎨 Karten-Editor"
-
-[node name="ProfileTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-text = "📊 Profil & Statistik"
-
-[node name="StatsTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-visible = false
-layout_mode = 2
-text = "📊 Statistik"
-
-[node name="SettingsTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-layout_mode = 2
-text = "⚙ Einstellungen"
-
-[node name="UpdaterTabBtn" type="Button" parent="HubShell/TopBarPanel/TopBar"]
-visible = false
-layout_mode = 2
-text = "⬇ Updater"
-
-[node name="ContentStack" type="Control" parent="HubShell"]
-clip_contents = true
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="PlayTab" type="MarginContainer" parent="HubShell/ContentStack"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="GameSelectorView" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="GalleryHeaderPanel" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView"]
-layout_mode = 2
-
-[node name="HeaderBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="HeaderRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel/HeaderBox"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="GalleryTitle" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel/HeaderBox/HeaderRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-text = "Kartenspielsammlung — Wähle dein Spiel"
-
-[node name="GameSearchEdit" type="LineEdit" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel/HeaderBox/HeaderRow"]
-custom_minimum_size = Vector2(260, 32)
-layout_mode = 2
-placeholder_text = "🔍 Spiele durchsuchen..."
-
-[node name="GallerySubtitle" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel/HeaderBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.74, 0.82, 0.94, 1)
-theme_override_font_sizes/font_size = 12
-text = "Wähle ein Spiel für deine Runde oder tritt einem LAN-/Online-Spiel bei. Optik, 3D-Orte & Musik unter ⚙ Einstellungen."
-
-[node name="GamesScroll" type="ScrollContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView"]
+[node name="GalleryScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="GamesGrid" type="GridContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll"]
+[node name="GalleryVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-columns = 4
+theme_override_constants/separation = 20
 
-[node name="AlleAblegenCard" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid"]
-custom_minimum_size = Vector2(215, 176)
+[node name="HeroRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox"]
 layout_mode = 2
-size_flags_horizontal = 0
+theme_override_constants/separation = 18
 
-[node name="CardBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Badge" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.95, 0.65, 1)
-theme_override_font_sizes/font_size = 10
-text = "● SPIELBEREIT • 2–32+ SPIELER"
-
-[node name="Title" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "🃏 Alle Ablegen!"
-
-[node name="Desc" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.8, 0.86, 0.96, 1)
-theme_override_font_sizes/font_size = 11
-text = "Ablege-Klassiker in 3D & Web-Lite. Inkl. Gnadenlos, Flip! & eigenen Editor-Karten."
-autowrap_mode = 3
-
-[node name="SelectUnoBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "▶ Alle Ablegen! auswählen"
-
-[node name="ActionRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox"]
-layout_mode = 2
-
-[node name="UnoRulesBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox/ActionRow"]
-custom_minimum_size = Vector2(0, 26)
+[node name="AlleAblegenCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "? Spielregeln"
+size_flags_stretch_ratio = 1.45
 
-[node name="WizardCard" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid"]
-custom_minimum_size = Vector2(215, 162)
-layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="CardBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/WizardCard"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Badge" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/WizardCard/CardBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.78, 0.24, 1)
-theme_override_font_sizes/font_size = 10
-text = "◌ MODUL-VORSCHAU • 3–6"
-
-[node name="Title" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/WizardCard/CardBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "🧙 Zauber-Stiche"
-
-[node name="Desc" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/WizardCard/CardBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.7, 0.76, 0.88, 1)
-theme_override_font_sizes/font_size = 11
-text = "Taktisches Stichspiel mit exakter Stich-Vorhersage. Modul-Slot vorbereitet."
-autowrap_mode = 3
-
-[node name="SoonBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/WizardCard/CardBox"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-disabled = true
-text = "In Vorbereitung"
-
-[node name="DoppelkopfCard" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid"]
-custom_minimum_size = Vector2(215, 162)
-layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="CardBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/DoppelkopfCard"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Badge" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/DoppelkopfCard/CardBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.78, 0.24, 1)
-theme_override_font_sizes/font_size = 10
-text = "◌ MODUL-VORSCHAU • 4"
-
-[node name="Title" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/DoppelkopfCard/CardBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "👑 Doppelkopf"
-
-[node name="Desc" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/DoppelkopfCard/CardBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.7, 0.76, 0.88, 1)
-theme_override_font_sizes/font_size = 11
-text = "Deutsches Team-Stichspiel mit Hochzeiten & Soli. Modul-Slot aktiv."
-autowrap_mode = 3
-
-[node name="SoonBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/DoppelkopfCard/CardBox"]
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-disabled = true
-text = "In Vorbereitung"
-
-[node name="ExternalModuleCard" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid"]
-custom_minimum_size = Vector2(215, 162)
-layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="CardBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Badge" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.42, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 10
-text = "📦 MODUL • .PCK / .ZIP"
-
-[node name="Title" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "📦 Externes Modul"
-
-[node name="ExternalRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="PckPathEdit" type="LineEdit" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ExternalRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-placeholder_text = "Pfad (.pck / .zip)"
-
-[node name="LoadPckBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ExternalRow"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Laden"
-
-[node name="ExternalStatusLabel" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.74, 0.84, 0.96, 1)
-theme_override_font_sizes/font_size = 10
-text = "Community-Spiele als .pck / .zip direkt hinzufügen."
-autowrap_mode = 3
-
-[node name="ModHelpBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "ℹ Anleitung: Spielmodule"
-
-[node name="BottomJoinRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="QuickJoinPanel" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="JoinBox" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel"]
+[node name="CardBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="JoinDirectCol" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox"]
+[node name="BadgeRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox"]
+layout_mode = 2
+
+[node name="BadgePill" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/BadgeRow"]
+layout_mode = 2
+
+[node name="Badge" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/BadgeRow/BadgePill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "● SPIELBEREIT • 2–32+ SPIELER"
+
+[node name="Spacer" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/BadgeRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
 
-[node name="JoinHeaderRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol"]
+[node name="CartridgeVer" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/BadgeRow"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Cartridge v1.0"
+
+[node name="FeaturedBody" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="FeaturedLeft" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="JoinTitle" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinHeaderRow"]
+[node name="Title" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Alle Ablegen!"
+
+[node name="Desc" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Der schnelle Ablege-Klassiker für Sofa, WLAN & Internet. Kombiniere klassische Regeln mit Gnadenlos, doppelseitigem Flip! oder eigenen Karten."
+autowrap_mode = 3
+
+[node name="ChipsRow" type="HFlowContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="Chip1" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow/Chip1"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "🔥 Gnadenlos"
+
+[node name="Chip2" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow/Chip2"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "🔄 Flip! Hell/Dunkel"
+
+[node name="Chip3" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow/Chip3"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "🃏 Eigene Karten"
+
+[node name="Chip4" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow/Chip4"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "📱 Handy ohne App"
+
+[node name="MiniCardFan" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody"]
+custom_minimum_size = Vector2(168, 128)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="FanCard1" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan"]
+offset_left = 14.0
+offset_top = 18.0
+offset_right = 80.0
+offset_bottom = 114.0
+rotation = -0.22
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan/FanCard1"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "7"
+
+[node name="FanCard2" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan"]
+offset_left = 50.0
+offset_top = 8.0
+offset_right = 116.0
+offset_bottom = 104.0
+rotation = -0.03
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan/FanCard2"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "+4"
+
+[node name="FanCard3" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan"]
+offset_left = 86.0
+offset_top = 18.0
+offset_right = 152.0
+offset_bottom = 114.0
+rotation = 0.22
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan/FanCard3"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "⇄"
+
+[node name="ActionRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SelectUnoBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/ActionRow"]
+custom_minimum_size = Vector2(180, 42)
+layout_mode = 2
+text = "▶ Match einrichten"
+
+[node name="Spacer" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/ActionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="UnoRulesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/ActionRow"]
+custom_minimum_size = Vector2(130, 42)
+layout_mode = 2
+text = "? Spielregeln"
+
+[node name="QuickConnectCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+
+[node name="QuickBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QuickBadgePill" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="Lbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/QuickBadgePill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "SO FUNKTIONIERT MITSPIELEN"
+
+[node name="QuickTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "In 3 Schritten am Tisch"
+
+[node name="Step1" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox"]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step1"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Num" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step1/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "1"
+
+[node name="Col" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step1/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="T" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step1/Row/Col"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "An einem Gerät"
+
+[node name="D" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step1/Row/Col"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Sofort starten gegen KI-Bots oder Pass & Play."
+autowrap_mode = 3
+
+[node name="Step2" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox"]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step2"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Num" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step2/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "2"
+
+[node name="Col" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step2/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="T" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step2/Row/Col"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Im selben WLAN per QR"
+
+[node name="D" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step2/Row/Col"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Freunde scannen den QR-Code und spielen im Handy-Browser."
+autowrap_mode = 3
+
+[node name="Step3" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox"]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step3"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Num" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step3/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "3"
+
+[node name="Col" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step3/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="T" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step3/Row/Col"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Über das Internet"
+
+[node name="D" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step3/Row/Col"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Direktverbindung per Raum-Code oder Freundesliste."
+autowrap_mode = 3
+
+[node name="QuickJoinBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "🌐 Laufendem Spiel beitreten"
+
+[node name="MoreHeaderRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MoreTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/MoreHeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 15
-text = "🌐 Online- & LAN-Spiel beitreten"
+text = "Weitere Module in der Sammlung"
 
-[node name="OnlineHelpBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinHeaderRow"]
+[node name="GameSearchEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/MoreHeaderRow"]
+custom_minimum_size = Vector2(240, 34)
+layout_mode = 2
+placeholder_text = "🔍 Spiele durchsuchen..."
+
+[node name="GamesGrid" type="GridContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 18
+columns = 2
+
+[node name="AlleAblegenCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CardBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Badge" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "ℹ Anleitung: Online-Spiel"
+text = "● SPIELBEREIT • 2–32+ SPIELER"
 
-[node name="JoinAddressRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol"]
+[node name="Title" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_font_sizes/font_size = 19
+text = "🃏 Alle Ablegen!"
 
-[node name="JoinAddressEdit" type="LineEdit" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-placeholder_text = "Host-IP, PIN oder Kurz-URL (z. B. 192.168.178.25)"
-
-[node name="JoinDirectBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow"]
-layout_mode = 2
-text = "▶ Im Browser beitreten"
-
-[node name="JoinStatusLabel" type="Label" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
-theme_override_font_sizes/font_size = 11
-text = "Tipp: Kurz-URL (z. B. http://192.168.178.25:8080) auf Handy oder PC eingeben."
-
-[node name="LanRoomsRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="LanRoomsList" type="ItemList" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow"]
-custom_minimum_size = Vector2(0, 68)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="LanJoinBtns" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="JoinLanRoomBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanJoinBtns"]
-layout_mode = 2
-text = "Raum öffnen"
-
-[node name="RefreshLanBtn" type="Button" parent="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanJoinBtns"]
-layout_mode = 2
-text = "🔄 LAN suchen"
-
-[node name="MatchSetupView" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="SetupTopBar" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView"]
-layout_mode = 2
-
-[node name="BarRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BackToGamesBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
-layout_mode = 2
-text = "← Spielauswahl"
-
-[node name="GameHeader" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 21
-text = "🃏 Alle Ablegen! — Match-Setup"
-
-[node name="MatchRulesBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
-layout_mode = 2
-text = "? Spielregeln"
-
-[node name="OpenSettingsShortcutBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
-layout_mode = 2
-text = "⚙ Grafik, Tisch & TURN-Einstellungen"
-
-[node name="Columns" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView"]
+[node name="Desc" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 20
+theme_override_font_sizes/font_size = 13
+text = "Der schnelle Ablege-Klassiker in 3D & Web-Lite inkl. Gnadenlos, Flip! & eigenen Decks."
+autowrap_mode = 3
 
-[node name="SetupPanel" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns"]
+[node name="BtnRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GridSelectUnoBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox/BtnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "▶ Spielen"
+
+[node name="GridUnoRulesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox/BtnRow"]
+layout_mode = 2
+text = "? Regeln"
+
+[node name="WizardCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SetupOuter" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel"]
+[node name="CardBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/WizardCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Badge" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/WizardCard/CardBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "◌ VORSCHAU • 3–6 SPIELER"
+
+[node name="Title" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/WizardCard/CardBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "🧙 Zauber-Stiche"
+
+[node name="Desc" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/WizardCard/CardBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+text = "Taktisches Stichspiel, bei dem du vor jeder Runde exakt ansagst, wie viele Stiche du gewinnst."
+autowrap_mode = 3
+
+[node name="SoonBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/WizardCard/CardBox"]
+layout_mode = 2
+disabled = true
+text = "In Vorbereitung (Modul-Slot)"
+
+[node name="DoppelkopfCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CardBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/DoppelkopfCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Badge" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/DoppelkopfCard/CardBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "◌ VORSCHAU • 4 SPIELER"
+
+[node name="Title" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/DoppelkopfCard/CardBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "👑 Doppelkopf"
+
+[node name="Desc" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/DoppelkopfCard/CardBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+text = "Klassisches deutsches Team-Stichspiel mit Re/Kontra, Hochzeiten, Soli und Sonderpunkten."
+autowrap_mode = 3
+
+[node name="SoonBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/DoppelkopfCard/CardBox"]
+layout_mode = 2
+disabled = true
+text = "In Vorbereitung (Modul-Slot)"
+
+[node name="MatchSetupView" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="SetupTopBar" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView"]
+layout_mode = 2
+
+[node name="BarRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackToGamesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+text = "← Zurück zu Spiele"
+
+[node name="GameHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Alle Ablegen! — Match einrichten"
+
+[node name="WizardModeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+text = "🧭 Assistent"
+
+[node name="ManualModeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+text = "🎛 Manuell"
+
+[node name="MatchRulesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+text = "? Regeln"
+
+[node name="OpenSettingsShortcutBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+layout_mode = 2
+text = "⚙ Tisch & Grafik"
+
+[node name="Columns" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SetupPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.35
+
+[node name="SetupOuter" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="SetupScroll" type="ScrollContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
+[node name="SetupScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="SetupBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll"]
+[node name="SetupBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="WizardModeRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="WizardBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="WizardModeBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardModeRow"]
+[node name="WizardTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-text = "🧭 Assistent (Wo sind alle?)"
-
-[node name="ManualModeBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardModeRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "🎛 Manuelle Auswahl"
-
-[node name="WizardBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="WizardTitle" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 text = "Wo sind deine Mitspieler?"
 
-[node name="WizardWhereRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+[node name="WizardWhereRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="WhereLocalBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+[node name="WhereLocalBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "🛋 An diesem Gerät"
 
-[node name="WhereLanBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+[node name="WhereLanBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "📶 Im selben WLAN"
 
-[node name="WhereOnlineBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+[node name="WhereOnlineBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "🌍 Über das Internet"
 
-[node name="ProHelpBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+[node name="ProHelpBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
 visible = false
 layout_mode = 2
-text = "🛠 Verbindungsprobleme? / Kostenlose TURN-Server erklärt"
+text = "🛠 Verbindungsprobleme? / Für Profis"
 
-[node name="ProHelpLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+[node name="ProHelpLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
-text = ""
 
-[node name="ModeLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Spielmodus:"
-
-[node name="ModeOption" type="OptionButton" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
-layout_mode = 2
-
-[node name="PlayerCountRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="ManualRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="PlayerCountLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow"]
+[node name="ModeLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
+layout_mode = 2
+text = "Modus:"
+
+[node name="ModeOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Spieler / Plätze (2–32+):"
 
-[node name="PlayerCountSpin" type="SpinBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow"]
+[node name="PlayerCountLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
+layout_mode = 2
+text = "Plätze:"
+
+[node name="PlayerCountSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
 min_value = 2.0
 max_value = 32.0
 value = 4.0
 
-[node name="UnlimitedLanCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow"]
+[node name="UnlimitedLanCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
-button_pressed = true
 text = "Unbegrenzt (LAN)"
 
-[node name="RosterConfigBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="HumansRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
+[node name="DeckRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="HumansLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumansRow"]
+[node name="DeckLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow"]
+layout_mode = 2
+text = "Deck-Auswahl:"
+
+[node name="DeckOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Menschliche Spieler (Pass & Play / Host):"
+clip_text = true
 
-[node name="HumanCountSpin" type="SpinBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumansRow"]
+[node name="RosterConfigBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RosterGrid" type="GridContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="HumansLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
+layout_mode = 2
+text = "Menschen vor Ort"
+
+[node name="BotsLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
+layout_mode = 2
+text = "KI-Bots"
+
+[node name="BotDifficultyLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "KI-Schwierigkeit"
+
+[node name="HumanCountSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
 min_value = 1.0
 max_value = 16.0
 value = 1.0
 
-[node name="BotsRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BotsLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Zusätzliche KI-Bots:"
-
-[node name="BotCountSpin" type="SpinBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotsRow"]
+[node name="BotCountSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
 min_value = 0.0
-max_value = 32.0
+max_value = 31.0
 value = 3.0
 
-[node name="BotDifficultyRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BotDifficultyLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotDifficultyRow"]
+[node name="BotDifficultyOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "KI-Schwierigkeit:"
 
-[node name="BotDifficultyOption" type="OptionButton" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotDifficultyRow"]
-custom_minimum_size = Vector2(180, 34)
-layout_mode = 2
-
-[node name="HumanNamesGrid" type="GridContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
+[node name="HumanNamesGrid" type="GridContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
+visible = false
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 columns = 2
 
-[node name="ExpansionsHeader" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="ModesRulesSplit" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Modi & Erweiterungen (Kombinierbar):"
+theme_override_constants/separation = 12
 
-[node name="ExpansionsGrid" type="GridContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="ModesCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit"]
 layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 8
-columns = 2
+size_flags_horizontal = 3
 
-[node name="NoMercyCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid"]
-layout_mode = 2
-text = "🔥 Gnadenlos (+6/+10/Alle)"
-
-[node name="FlipModeCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid"]
-layout_mode = 2
-text = "🔄 Flip! (Hell/Dunkel)"
-
-[node name="IncludeCustomCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid"]
-layout_mode = 2
-button_pressed = true
-text = "🃏 Eigene Editor-Karten"
-
-[node name="MercyLimitRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid"]
+[node name="ExpansionsGrid" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="MercyLbl" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/MercyLimitRow"]
+[node name="ExpansionsHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
-text = "💀 KO-Limit:"
+theme_override_font_sizes/font_size = 14
+text = "Spielmodi (Kombinierbar)"
 
-[node name="MercyLimitSpin" type="SpinBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/MercyLimitRow"]
+[node name="NoMercyCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
+layout_mode = 2
+text = "🔥 Gnadenlos (+6 / +10 / Alle ablegen)"
+
+[node name="MercyLimitRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
+layout_mode = 2
+
+[node name="MercyLbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/MercyLimitRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "KO-Kartenlimit:"
+
+[node name="MercyLimitSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/MercyLimitRow"]
 layout_mode = 2
 min_value = 0.0
 max_value = 50.0
 value = 0.0
 
-[node name="RulesHeader" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="FlipModeCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Hausregeln:"
+text = "🔄 Flip! (Hell & Dunkel)"
 
-[node name="RulesGrid" type="GridContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="IncludeCustomCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 8
-columns = 2
+text = "🃏 Eigene Editor-Karten"
 
-[node name="StackD2Check" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid"]
-layout_mode = 2
-text = "+2 Stapeln"
-
-[node name="StackD4Check" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid"]
-layout_mode = 2
-text = "+4 Stapeln"
-
-[node name="JumpInCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid"]
-layout_mode = 2
-text = "Zwischenwerfen (Jump-In)"
-
-[node name="SevenZeroCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid"]
-layout_mode = 2
-text = "7-Tausch & 0-Rotation"
-
-[node name="DrawMatchCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid"]
-layout_mode = 2
-text = "Ziehen bis es passt"
-
-[node name="PlayToEndCheck" type="CheckBox" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid"]
-layout_mode = 2
-text = "🏁 Bis zum Ende spielen (Plätze)"
-
-[node name="LaunchUnoBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "▶ Alle Ablegen! starten"
-
-[node name="LobbyPanel" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns"]
+[node name="RulesCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="LobbyBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="LobbyHeader" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Multiplayer-Lobby & QR-Beitritt"
-
-[node name="HostControlsRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="HostLanBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "LAN / QR Host starten"
-
-[node name="LanIpOption" type="OptionButton" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow"]
-custom_minimum_size = Vector2(180, 44)
-layout_mode = 2
-tooltip_text = "WLAN/LAN-Adapter auswählen (falls VPN/WSL aktiv ist)"
-
-[node name="QrCenter" type="CenterContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="QrBackplate" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter"]
-layout_mode = 2
-
-[node name="QRTextureRect" type="TextureRect" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter/QrBackplate"]
-custom_minimum_size = Vector2(150, 150)
-layout_mode = 2
-stretch_mode = 5
-
-[node name="RoomPinLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-text = "Raum-PIN: ---- (Offline)"
-
-[node name="JoinUrlRow" type="HBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="JoinUrlLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-autowrap_mode = 3
-text = "Kurz-URL: (Host starten für QR & Kurz-Link)"
-
-[node name="CopyJoinUrlBtn" type="Button" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow"]
-layout_mode = 2
-text = "📋 Link kopieren"
-
-[node name="TableUrlLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.78, 0.9, 1)
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
-text = "Smart-TV Tisch-URL: ----"
-
-[node name="StunLabel" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 1)
-theme_override_font_sizes/font_size = 13
-text = "Online P2P: STUN aktiv • TURN-Server konfigurierbar unter ⚙ Einstellungen"
-autowrap_mode = 3
-
-[node name="LobbyRosterPanel" type="PanelContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="LobbyRosterBox" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel"]
+[node name="RulesGrid" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="LobbyRosterTitle" type="Label" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
+[node name="RulesHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "Verbundene Lobby & Rollenvergabe:"
+text = "Hausregeln"
 
-[node name="HostRoleOption" type="OptionButton" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
+[node name="StackD2Check" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
+layout_mode = 2
+button_pressed = true
+text = "+2 Stapeln"
+
+[node name="StackD4Check" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
+layout_mode = 2
+button_pressed = true
+text = "+4 Stapeln"
+
+[node name="JumpInCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
+layout_mode = 2
+button_pressed = true
+text = "⚡ Zwischenwerfen (Jump-In)"
+
+[node name="SevenZeroCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
+layout_mode = 2
+text = "7-Tausch & 0-Rotation"
+
+[node name="DrawMatchCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
+layout_mode = 2
+text = "Ziehen bis es passt"
+
+[node name="PlayToEndCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
+layout_mode = 2
+button_pressed = true
+text = "🏁 Bis zum Ende spielen"
+
+[node name="LaunchUnoBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "▶ Alle Ablegen! starten"
+
+[node name="LobbyPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+
+[node name="LobbyBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LobbyHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "WLAN-Tisch & QR-Code"
+
+[node name="HostControlsRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HostLanBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Host starten"
+
+[node name="LanIpOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RoomPinLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Offline — Host starten für QR & PIN"
+
+[node name="JoinUrlRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="JoinUrlLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Kurz-Link erscheint nach Host-Start"
+clip_text = true
+
+[node name="CopyJoinUrlBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow"]
+layout_mode = 2
+text = "📋 Link kopieren"
+
+[node name="TableUrlLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = ""
+clip_text = true
+
+[node name="StunLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Automatische Direktverbindung aktiv"
+autowrap_mode = 3
+
+[node name="TunnelRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TunnelToggleBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TunnelRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "🌐 Internet-Tunnel starten"
+
+[node name="TunnelDownloadBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TunnelRow"]
+layout_mode = 2
+text = "⬇ cloudflared"
+
+[node name="TunnelUrlEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+placeholder_text = "Oder externe Tunnel-URL einfügen (https://...trycloudflare.com)"
+
+[node name="TunnelStatusLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = ""
+autowrap_mode = 3
+
+[node name="QrCenter" type="CenterContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
 layout_mode = 2
 
-[node name="LobbyClientsScroll" type="ScrollContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
-custom_minimum_size = Vector2(0, 96)
+[node name="QrBackplate" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter"]
+visible = false
+layout_mode = 2
+
+[node name="QRTextureRect" type="TextureRect" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter/QrBackplate"]
+custom_minimum_size = Vector2(132, 132)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LobbyRosterPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LobbyRosterBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LobbyRosterTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Verbundene Geräte & Plätze"
+
+[node name="HostRoleOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
+layout_mode = 2
+
+[node name="LobbyClientsScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="LobbyClientsList" type="VBoxContainer" parent="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll"]
+[node name="LobbyClientsList" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="FriendsTab" type="PanelContainer" parent="HubShell/ContentStack"]
+[node name="FriendsTab" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -778,71 +1063,132 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="FriendsBox" type="VBoxContainer" parent="HubShell/ContentStack/FriendsTab"]
+[node name="FriendsColumns" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+
+[node name="MyCodeCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+
+[node name="FriendsBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="FriendsTitle" type="Label" parent="HubShell/ContentStack/FriendsTab/FriendsBox"]
+[node name="FriendsTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Dezentrale Freundesliste (QR / UUID)"
+theme_override_font_sizes/font_size = 18
+text = "Dein Freundes-Code"
 
-[node name="MyUuidLabel" type="Label" parent="HubShell/ContentStack/FriendsTab/FriendsBox"]
+[node name="FriendsSub" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox"]
 layout_mode = 2
-text = "Deine UUID: ----"
+theme_override_font_sizes/font_size = 13
+text = "Teile diesen Code oder QR-Code, damit Freunde dich direkt einladen können — ganz ohne Account."
+autowrap_mode = 3
 
-[node name="FriendQrRow" type="HBoxContainer" parent="HubShell/ContentStack/FriendsTab/FriendsBox"]
+[node name="FriendQrRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="MyFriendQrRect" type="TextureRect" parent="HubShell/ContentStack/FriendsTab/FriendsBox/FriendQrRow"]
-custom_minimum_size = Vector2(140, 140)
+[node name="FriendQrBack" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow"]
 layout_mode = 2
+
+[node name="MyFriendQrRect" type="TextureRect" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/FriendQrBack"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+expand_mode = 1
 stretch_mode = 5
 
-[node name="MyFriendPayloadEdit" type="LineEdit" parent="HubShell/ContentStack/FriendsTab/FriendsBox/FriendQrRow"]
+[node name="InfoCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="MyUuidLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/InfoCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Dein Freundes-Code"
+autowrap_mode = 3
+
+[node name="CopyFriendCodeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/InfoCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "📋 Freundes-Code kopieren"
+
+[node name="MyFriendPayloadEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/InfoCol"]
+visible = false
+layout_mode = 2
 editable = false
-placeholder_text = "Dein Freundes-QR-Payload"
 
-[node name="AddFriendRow" type="HBoxContainer" parent="HubShell/ContentStack/FriendsTab/FriendsBox"]
+[node name="AddFriendLbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Freund hinzufügen"
 
-[node name="AddFriendPayloadEdit" type="LineEdit" parent="HubShell/ContentStack/FriendsTab/FriendsBox/AddFriendRow"]
+[node name="AddFriendRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AddFriendPayloadEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "Freundes-Code (deckbox://friend?...) einfügen"
+placeholder_text = "Freundes-Code einfügen..."
 
-[node name="AddFriendBtn" type="Button" parent="HubShell/ContentStack/FriendsTab/FriendsBox/AddFriendRow"]
+[node name="PasteFriendCodeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow"]
+layout_mode = 2
+text = "📋 Einfügen"
+
+[node name="AddFriendBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow"]
 layout_mode = 2
 text = "Hinzufügen"
 
-[node name="FriendsStatusLabel" type="Label" parent="HubShell/ContentStack/FriendsTab/FriendsBox"]
+[node name="FriendsStatusLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = ""
 
-[node name="FriendsScroll" type="ScrollContainer" parent="HubShell/ContentStack/FriendsTab/FriendsBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="FriendsListBox" type="VBoxContainer" parent="HubShell/ContentStack/FriendsTab/FriendsBox/FriendsScroll"]
+[node name="FriendsListCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="PackEditorTab" parent="HubShell/ContentStack" instance=ExtResource("2_pack_editor")]
+[node name="ListVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/FriendsListCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ListTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/FriendsListCard/ListVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Freundesliste"
+
+[node name="FriendsScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/FriendsListCard/ListVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="FriendsListBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/FriendsListCard/ListVBox/FriendsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PackEditorTab" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack" instance=ExtResource("2_pack_editor")]
 visible = false
 layout_mode = 1
 
-[node name="ProfileTab" parent="HubShell/ContentStack" instance=ExtResource("3_profile")]
+[node name="ProfileTab" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack" instance=ExtResource("3_profile")]
 visible = false
 layout_mode = 1
 
-[node name="StatsTab" parent="HubShell/ContentStack" instance=ExtResource("4_stats")]
+[node name="StatsTab" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack" instance=ExtResource("4_stats")]
 visible = false
 layout_mode = 1
 
-[node name="SettingsTab" type="MarginContainer" parent="HubShell/ContentStack"]
+[node name="SettingsTab" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -850,313 +1196,289 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 14
 
-[node name="SettingsColumns" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab"]
+[node name="SettingsSubtabs" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 8
 
-[node name="VisualSettingsPanel" type="PanelContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns"]
+[node name="SubtabDesignBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsSubtabs"]
+layout_mode = 2
+text = "🎨 Design & 3D-Tisch"
+
+[node name="SubtabAudioBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsSubtabs"]
+layout_mode = 2
+text = "🎵 Audio & Jukebox"
+
+[node name="SubtabControlsBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsSubtabs"]
+layout_mode = 2
+text = "⌨ Steuerung"
+
+[node name="SubtabNetworkBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsSubtabs"]
+layout_mode = 2
+text = "🌐 Netzwerk & Updates"
+
+[node name="SettingsPanels" type="Control" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SubtabDesign" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="DesignVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="ThemeCardsPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox"]
+layout_mode = 2
+
+[node name="ThemeVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ThemeHdrRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox"]
+layout_mode = 2
+
+[node name="UiStyleLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeHdrRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "UI-Stil auswählen (wird automatisch gespeichert)"
+
+[node name="UiStyleOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeHdrRow"]
+custom_minimum_size = Vector2(190, 32)
+layout_mode = 2
+
+[node name="ThemeCardsGrid" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CardWarmSlate" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Warm Slate
+Ruhiges Schiefer & Gold"
+
+[node name="CardDaylight" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Daylight
+Helles Elfenbein & Familie"
+
+[node name="CardMidnight" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Midnight
+Tiefes Nachtblau & TV"
+
+[node name="CardEmeraldFelt" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Emerald Felt
+Spieltisch-Smaragd"
+
+[node name="DesignSplit" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DesignLeftPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit"]
+custom_minimum_size = Vector2(390, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.15
 
-[node name="LeftOuterVBox" type="VBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel"]
+[node name="LeftVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
-[node name="SettingsLeftScroll" type="ScrollContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox"]
+[node name="VisualTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox"]
 layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "3D-Tisch, Sprache & Barrierefreiheit"
 
-[node name="VisualBox" type="VBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll"]
+[node name="OptionsGrid" type="GridContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="SkinCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
 
-[node name="VisualTitle" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="SkinLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SkinCol"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "⚙ Einstellungen, Steuerung & Netzwerk"
+theme_override_font_sizes/font_size = 12
+text = "Karten-Design"
 
-[node name="UiStyleRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="SkinOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SkinCol"]
 layout_mode = 2
+clip_text = true
 
-[node name="UiStyleLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/UiStyleRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "UI-Stil (Design):"
-
-[node name="UiStyleOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/UiStyleRow"]
-custom_minimum_size = Vector2(215, 32)
-layout_mode = 2
-
-[node name="LanguageRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-
-[node name="LanguageLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LanguageRow"]
+[node name="LocationCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Sprache / Language:"
 
-[node name="LanguageOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LanguageRow"]
-custom_minimum_size = Vector2(215, 32)
+[node name="LocationLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LocationCol"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Umgebung / 3D-Ort"
 
-[node name="ViewModeRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="LocationOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LocationCol"]
 layout_mode = 2
+clip_text = true
 
-[node name="ViewLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ViewModeRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Standard-Ansichtsmodus:"
-
-[node name="ViewModeOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ViewModeRow"]
-custom_minimum_size = Vector2(215, 32)
-layout_mode = 2
-
-[node name="SkinRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-
-[node name="SkinLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SkinRow"]
+[node name="ThemeCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Karten-Design:"
 
-[node name="SkinOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SkinRow"]
-custom_minimum_size = Vector2(215, 32)
+[node name="ThemeLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ThemeCol"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "3D-Tisch-Theme"
 
-[node name="ThemeRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="ThemeOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ThemeCol"]
 layout_mode = 2
+clip_text = true
 
-[node name="ThemeLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ThemeRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "3D-Tisch-Theme:"
-
-[node name="ThemeOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ThemeRow"]
-custom_minimum_size = Vector2(215, 32)
-layout_mode = 2
-
-[node name="LocationRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-
-[node name="LocationLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LocationRow"]
+[node name="ViewCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Umgebung / Ort:"
 
-[node name="LocationOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LocationRow"]
-custom_minimum_size = Vector2(215, 32)
+[node name="ViewLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ViewCol"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Standard-Ansicht"
 
-[node name="JukeboxRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="ViewModeOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ViewCol"]
 layout_mode = 2
+clip_text = true
 
-[node name="JukeboxLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/JukeboxRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "🎵 Jukebox (Musik):"
-
-[node name="JukeboxOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/JukeboxRow"]
-custom_minimum_size = Vector2(215, 32)
-layout_mode = 2
-
-[node name="QualityRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-
-[node name="QualityLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/QualityRow"]
+[node name="LangCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Grafik-Qualität:"
 
-[node name="QualityOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/QualityRow"]
-custom_minimum_size = Vector2(215, 32)
+[node name="LanguageLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LangCol"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Sprache / Language"
 
-[node name="SpeedRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="LanguageOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LangCol"]
 layout_mode = 2
+clip_text = true
 
-[node name="SpeedLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SpeedRow"]
+[node name="QualityCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "KI-Spieltempo:"
 
-[node name="BotSpeedOption" type="OptionButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SpeedRow"]
-custom_minimum_size = Vector2(215, 32)
+[node name="QualityLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/QualityCol"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Grafik-Qualität"
 
-[node name="ColorblindCheck" type="CheckButton" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="QualityOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/QualityCol"]
 layout_mode = 2
+clip_text = true
+
+[node name="SpeedCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SpeedLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SpeedCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "KI-Spieltempo"
+
+[node name="BotSpeedOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SpeedCol"]
+layout_mode = 2
+clip_text = true
+
+[node name="ColorblindCheck" type="CheckButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid"]
+layout_mode = 2
+size_flags_vertical = 8
 button_pressed = true
-text = "Farbenblind-Symbole auf Karten & Farbrad aktivieren"
+text = "Farbenblind-Symbole"
 
-[node name="KeybindsTitle" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="SettingsFooterRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "⌨ Tastaturkürzel & Steuerung (Klicken zum Ändern)"
+theme_override_constants/separation = 12
 
-[node name="KeybindsHint" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="SaveVisualSettingsBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/SettingsFooterRow"]
+custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.78, 0.9, 1)
-theme_override_font_sizes/font_size = 11
-text = "Klicke auf eine Taste, um sie neu zu belegen (1–9 wählt direkt Handkarten)."
-autowrap_mode = 3
+text = "💾 Einstellungen speichern"
 
-[node name="KeybindsBox" type="VBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
+[node name="SettingsStatusLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/SettingsFooterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
-
-[node name="KeybindsResetBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "↺ Standard-Tasten wiederherstellen"
-
-[node name="TurnTitle" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "🌐 Online-Netzwerk & TURN-Server"
-
-[node name="TurnUrlLbl" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Eigener TURN-Server (optional, für strikte Router/Mobilfunk):"
-
-[node name="TurnUrlEdit" type="LineEdit" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-placeholder_text = "z. B. turn:openrelay.metered.ca:80 oder turn:dein-server.de:3478"
-
-[node name="TurnCredsRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="TurnUserEdit" type="LineEdit" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/TurnCredsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-placeholder_text = "TURN-Benutzername (optional)"
-
-[node name="TurnPassEdit" type="LineEdit" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/TurnCredsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-secret = true
-placeholder_text = "TURN-Passwort / Token"
-
-[node name="ExportImportHeader" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "📦 Einstellungen & Profil sichern (Gerätewechsel / Update)"
-
-[node name="SettingsTransferRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="SettingsTransferEdit" type="LineEdit" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SettingsTransferRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-placeholder_text = "user://deckbox_settings_export.json"
-
-[node name="ExportSettingsBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SettingsTransferRow"]
-layout_mode = 2
-text = "📤 Export"
-
-[node name="ImportSettingsBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SettingsTransferRow"]
-layout_mode = 2
-text = "📥 Import"
-
-[node name="SettingsFooterRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="SaveVisualSettingsBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "💾 Alle Einstellungen & TURN speichern"
-
-[node name="OpenUpdaterBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-text = "⬇ Auto-Updater"
-
-[node name="SettingsStatusLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.92, 0.68, 1)
 text = ""
 
-[node name="NetworkSettingsPanel" type="PanelContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns"]
+[node name="DesignRightPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit"]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.05
 
-[node name="NetBox" type="VBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel"]
+[node name="PreviewVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="NetTitle" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox"]
+[node name="PreviewTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "🎥 Live 3D-Vorschau: Tisch-Theme & Umgebung"
+theme_override_font_sizes/font_size = 15
+text = "Live 3D-Vorschau: Tisch & Umgebung"
 
-[node name="SettingsPreviewContainer" type="SubViewportContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox"]
-custom_minimum_size = Vector2(0, 230)
+[node name="SettingsPreviewContainer" type="SubViewportContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox"]
+custom_minimum_size = Vector2(260, 230)
 layout_mode = 2
 size_flags_vertical = 3
 stretch = true
 
-[node name="SettingsPreviewViewport" type="SubViewport" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/SettingsPreviewContainer"]
+[node name="SettingsPreviewViewport" type="SubViewport" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/SettingsPreviewContainer"]
 own_world_3d = true
 handle_input_locally = false
 msaa_3d = 2
-size = Vector2i(560, 240)
+size = Vector2i(360, 230)
 render_target_update_mode = 4
 
-[node name="PreviewSwitchersRow" type="HBoxContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox"]
+[node name="PreviewSwitchersRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="PrevThemeBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow"]
+[node name="PrevThemeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow"]
 layout_mode = 2
 text = "◀ Tisch"
 
-[node name="PreviewThemeBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow"]
+[node name="PreviewThemeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow"]
+custom_minimum_size = Vector2(115, 32)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Tisch: Arcade PS5 ▶"
+text = "Arcade PS5 ▶"
 
-[node name="PrevLocBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow"]
+[node name="PrevLocBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow"]
 layout_mode = 2
 text = "◀ Ort"
 
-[node name="PreviewLocBtn" type="Button" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow"]
+[node name="PreviewLocBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow"]
+custom_minimum_size = Vector2(115, 32)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Ort: Haus ▶"
+text = "Haus ▶"
 
-[node name="TurnHelpPanel" type="PanelContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox"]
-custom_minimum_size = Vector2(0, 145)
-layout_mode = 2
-
-[node name="TurnHelpScroll" type="ScrollContainer" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/TurnHelpPanel"]
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="TurnHelpLabel" type="Label" parent="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/TurnHelpPanel/TurnHelpScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.8, 0.87, 0.96, 1)
-theme_override_font_sizes/font_size = 12
-text = "📘 So funktionieren LAN-QR, STUN und TURN einfach erklärt:
-
-1. Im selben WLAN (QR-Code / Kurz-URL): Du brauchst KEINEN TURN-Server! Starte im Match-Setup den LAN-Host — DeckBox wählt deine WLAN-IP und zeigt http://<IP>:8080.
-
-2. Online über Internet (STUN — aktiv): Hilft zwei PCs bei der Direktverbindung.
-
-3. TURN-Server: Bei strikten Routern/Mobilfunk als Brücke links eintragen."
-autowrap_mode = 3
-
-[node name="UpdaterTab" type="PanelContainer" parent="HubShell/ContentStack"]
+[node name="SubtabAudio" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -1165,39 +1487,472 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="UpdaterBox" type="VBoxContainer" parent="HubShell/ContentStack/UpdaterTab"]
+[node name="AudioVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="UpdaterHeader" type="Label" parent="HubShell/ContentStack/UpdaterTab/UpdaterBox"]
+[node name="AudioTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 16
+text = "Audio, Lautstärke & Jukebox"
+
+[node name="JukeboxLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Jukebox-Modus (Hintergrundmusik)"
+
+[node name="JukeboxOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox"]
+layout_mode = 2
+
+[node name="AudioSlidersGrid" type="GridContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="MasterLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+text = "Gesamtlautstärke (Master):"
+
+[node name="MasterSlider" type="HSlider" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 100.0
+
+[node name="MusicLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+text = "Musik-Lautstärke:"
+
+[node name="MusicSlider" type="HSlider" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 80.0
+
+[node name="SfxLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+text = "Effekt-Lautstärke (SFX):"
+
+[node name="SfxSlider" type="HSlider" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 90.0
+
+[node name="AnimLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+text = "Animations-Geschwindigkeit:"
+
+[node name="AnimSlider" type="HSlider" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.25
+max_value = 4.0
+step = 0.25
+value = 1.0
+
+[node name="SaveAudioBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox"]
+custom_minimum_size = Vector2(200, 38)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "💾 Audio speichern"
+
+[node name="SubtabControls" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ControlsVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ControlsHeader" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox"]
+layout_mode = 2
+
+[node name="TitleCol" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="KeybindsTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/TitleCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Tastaturkürzel"
+
+[node name="KeybindsHint" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/TitleCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Klicke auf eine Taste, um die Belegung zu ändern."
+
+[node name="KeybindsResetBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader"]
+layout_mode = 2
+text = "↺ Standard"
+
+[node name="SwipeThrowCheck" type="CheckButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox"]
+layout_mode = 2
+button_pressed = true
+text = "Karten-Wurf-Geste (Hochwischen) aktivieren — aus für reinen Klick/Tap"
+
+[node name="KeybindsScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="KeybindsBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/KeybindsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SubtabNetwork" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="NetCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+
+[node name="NetVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TurnTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Netzwerk & P2P einfach erklärt"
+
+[node name="NetExplainLbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Im WLAN brauchst du nichts einzustellen. Für Mobilfunk/Internet ohne Server kannst du im Lobby-Panel einen kostenlosen Cloudflare Quick Tunnel (0 Keys) starten."
+autowrap_mode = 3
+
+[node name="TurnProvidersInfoCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox"]
+layout_mode = 2
+
+[node name="InfoVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProvidersInfoCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InfoTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProvidersInfoCard/InfoVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🌐 Kostenlose Internet-Wege (ohne eigenen Server)"
+
+[node name="InfoBody" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProvidersInfoCard/InfoVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "• Cloudflare Quick Tunnel (Empfohlen): 1-Klick in der Lobby (Port 8080 HTTP + /ws), keine Accounts oder Keys nötig.\n• Cloudflare Calls TURN: 1 TB/Monat kostenloser TURN-Relay.\n• Metered.ca OpenRelay: Kostenloser TURN-Testserver (turn:openrelay.metered.ca:80)."
+autowrap_mode = 3
+
+[node name="ProTurnToggleBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox"]
+layout_mode = 2
+alignment = 0
+text = "🔧 Für Profis / Verbindungsprobleme (Optionaler Brücken-Server) ▾"
+
+[node name="TurnProBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TurnUrlLbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Optionaler TURN-Server (z. B. Cloudflare Calls / Metered.ca):"
+autowrap_mode = 3
+
+[node name="TurnUrlEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox"]
+layout_mode = 2
+placeholder_text = "turn:openrelay.metered.ca:80"
+
+[node name="TurnCredsRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TurnUserEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnCredsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Benutzername (optional)"
+
+[node name="TurnPassEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnCredsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+secret = true
+placeholder_text = "Passwort / Token"
+
+[node name="SaveNetBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox"]
+layout_mode = 2
+text = "💾 Netzwerk speichern"
+
+[node name="UpdatesCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+
+[node name="UpdatesVBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UpdatesTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Updates & Einstellungen-Backup"
+
+[node name="UpdatesDesc" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Automatischer Versionsschutz für Online-Spiele aktiv."
+autowrap_mode = 3
+
+[node name="SettingsTransferEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox"]
+layout_mode = 2
+placeholder_text = "Pfad für Einstellungs-Backup (.json)"
+
+[node name="UpdatesBtnRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OpenUpdaterBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/UpdatesBtnRow"]
+layout_mode = 2
+text = "⬇ Nach Updates suchen"
+
+[node name="ExportSettingsBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/UpdatesBtnRow"]
+layout_mode = 2
+text = "📤 Exportieren"
+
+[node name="ImportSettingsBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/UpdatesBtnRow"]
+layout_mode = 2
+text = "📥 Importieren"
+
+[node name="UpdaterTab" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="UpdaterBox" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UpdaterHeaderRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox"]
+layout_mode = 2
+
+[node name="UpdaterHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox/UpdaterHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
 text = "Auto-Updater & Multiplayer-Versionsschutz"
 
-[node name="CheckUpdatesBtn" type="Button" parent="HubShell/ContentStack/UpdaterTab/UpdaterBox"]
+[node name="UpdaterBackBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox/UpdaterHeaderRow"]
+layout_mode = 2
+text = "← Zurück zu Einstellungen"
+
+[node name="CheckUpdatesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox"]
 layout_mode = 2
 text = "GitHub Releases abfragen (Update / Downgrade)"
 
-[node name="UpdaterStatusLabel" type="Label" parent="HubShell/ContentStack/UpdaterTab/UpdaterBox"]
+[node name="UpdaterStatusLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox"]
 layout_mode = 2
 text = "Bereit für Release-Prüfung (RaptorClash/deckbox)."
 
-[node name="ReleasesList" type="ItemList" parent="HubShell/ContentStack/UpdaterTab/UpdaterBox"]
+[node name="ReleasesList" type="ItemList" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
+[node name="JoinGameModal" type="Control" parent="."]
+visible = false
+z_index = 100
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="JoinGameModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.74)
+
+[node name="Center" type="CenterContainer" parent="JoinGameModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="JoinGameModal/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="JoinGameModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="JoinGameModal/Center/Card/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="JoinGameModal/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "🌐 Spiel beitreten"
+
+[node name="OnlineHelpBtn" type="Button" parent="JoinGameModal/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+text = "ℹ Online-Hilfe"
+
+[node name="CloseJoinBtn" type="Button" parent="JoinGameModal/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+text = "✕"
+
+[node name="Sub" type="Label" parent="JoinGameModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Wähle einen gefundenen Tisch im WLAN oder gib eine Host-IP / Raum-Code ein."
+autowrap_mode = 3
+
+[node name="LanRoomsList" type="ItemList" parent="JoinGameModal/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+
+[node name="LanJoinBtns" type="HBoxContainer" parent="JoinGameModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="JoinLanRoomBtn" type="Button" parent="JoinGameModal/Center/Card/VBox/LanJoinBtns"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Raum öffnen"
+
+[node name="RefreshLanBtn" type="Button" parent="JoinGameModal/Center/Card/VBox/LanJoinBtns"]
+layout_mode = 2
+text = "🔄 LAN suchen"
+
+[node name="JoinAddressRow" type="HBoxContainer" parent="JoinGameModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="JoinAddressEdit" type="LineEdit" parent="JoinGameModal/Center/Card/VBox/JoinAddressRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Host-IP oder Kurz-URL (z. B. 192.168.178.25)"
+
+[node name="JoinDirectBtn" type="Button" parent="JoinGameModal/Center/Card/VBox/JoinAddressRow"]
+layout_mode = 2
+text = "Im Browser beitreten"
+
+[node name="JoinStatusLabel" type="Label" parent="JoinGameModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = ""
+autowrap_mode = 3
+
+[node name="ExternalModuleModal" type="Control" parent="."]
+visible = false
+z_index = 100
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="ExternalModuleModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.74)
+
+[node name="Center" type="CenterContainer" parent="ExternalModuleModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="ExternalModuleModal/Center"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="ExternalModuleModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="ExternalModuleModal/Center/Card/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ExternalModuleModal/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "📦 Externes Spielmodul laden"
+
+[node name="ModHelpBtn" type="Button" parent="ExternalModuleModal/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+text = "ℹ Anleitung"
+
+[node name="CloseModBtn" type="Button" parent="ExternalModuleModal/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+text = "✕"
+
+[node name="Sub" type="Label" parent="ExternalModuleModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Lade zusätzliche Kartenspiele als .pck- oder .zip-Datei. Mitspieler im WLAN brauchen kein Extra-Install."
+autowrap_mode = 3
+
+[node name="ExternalRow" type="HBoxContainer" parent="ExternalModuleModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PckPathEdit" type="LineEdit" parent="ExternalModuleModal/Center/Card/VBox/ExternalRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Pfad zur .pck oder .zip Modul-Datei"
+
+[node name="LoadPckBtn" type="Button" parent="ExternalModuleModal/Center/Card/VBox/ExternalRow"]
+layout_mode = 2
+text = "Modul laden"
+
+[node name="ExternalStatusLabel" type="Label" parent="ExternalModuleModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Modul-Schnittstelle aktiv"
+autowrap_mode = 3
+
 [node name="ModHelpOverlay" type="PanelContainer" parent="."]
 visible = false
+z_index = 110
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
-offset_top = -230.0
-offset_right = 360.0
-offset_bottom = 230.0
+offset_left = -350.0
+offset_top = -220.0
+offset_right = 350.0
+offset_bottom = 220.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -1213,11 +1968,11 @@ horizontal_scroll_mode = 0
 [node name="ModHelpLabel" type="Label" parent="ModHelpOverlay/HelpBox/HelpScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-autowrap_mode = 3
 text = "Module & Online Help"
+autowrap_mode = 3
 
 [node name="CloseModHelpBtn" type="Button" parent="ModHelpOverlay/HelpBox"]
-custom_minimum_size = Vector2(180, 42)
+custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "OK"
@@ -1234,47 +1989,4 @@ mouse_filter = 1
 
 [node name="GitHubReleasesRequest" type="HTTPRequest" parent="."]
 
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/PlayTabBtn" to="." method="select_tab" binds= ["play"]]
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/FriendsTabBtn" to="." method="select_tab" binds= ["friends"]]
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/PacksTabBtn" to="." method="select_tab" binds= ["pack_editor"]]
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/ProfileTabBtn" to="." method="select_tab" binds= ["profile"]]
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/StatsTabBtn" to="." method="select_tab" binds= ["stats"]]
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/SettingsTabBtn" to="." method="select_tab" binds= ["settings"]]
-[connection signal="pressed" from="HubShell/TopBarPanel/TopBar/UpdaterTabBtn" to="." method="select_tab" binds= ["updater"]]
-[connection signal="text_changed" from="HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel/HeaderBox/HeaderRow/GameSearchEdit" to="." method="_on_game_search_changed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox/SelectUnoBtn" to="." method="select_game" binds= ["uno"]]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ExternalRow/LoadPckBtn" to="." method="_on_load_external_pck_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ModHelpBtn" to="." method="_on_toggle_mod_help_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinHeaderRow/OnlineHelpBtn" to="." method="_on_toggle_online_help_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow/JoinDirectBtn" to="." method="_on_join_direct_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanJoinBtns/JoinLanRoomBtn" to="." method="_on_join_selected_lan_room_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanJoinBtns/RefreshLanBtn" to="." method="_on_refresh_lan_rooms_pressed"]
-[connection signal="pressed" from="ModHelpOverlay/HelpBox/CloseModHelpBtn" to="." method="_on_toggle_mod_help_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/BackToGamesBtn" to="." method="show_game_selector"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/OpenSettingsShortcutBtn" to="." method="select_tab" binds= ["settings"]]
-[connection signal="item_selected" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModeOption" to="." method="_on_mode_option_selected"]
-[connection signal="value_changed" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow/PlayerCountSpin" to="." method="_on_player_count_spin_changed"]
-[connection signal="value_changed" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumansRow/HumanCountSpin" to="." method="_on_roster_counts_changed"]
-[connection signal="value_changed" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotsRow/BotCountSpin" to="." method="_on_roster_counts_changed"]
-[connection signal="toggled" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/NoMercyCheck" to="." method="_on_no_mercy_toggled"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/LaunchUnoBtn" to="." method="start_uno_match"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow/HostLanBtn" to="." method="_on_host_lan_btn_pressed"]
-[connection signal="item_selected" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow/LanIpOption" to="." method="_on_lan_ip_selected"]
-[connection signal="pressed" from="HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow/CopyJoinUrlBtn" to="." method="_on_copy_join_url_pressed"]
-[connection signal="item_selected" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LanguageRow/LanguageOption" to="." method="_on_language_option_selected"]
-[connection signal="item_selected" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SkinRow/SkinOption" to="." method="_on_preview_setting_changed"]
-[connection signal="item_selected" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ThemeRow/ThemeOption" to="." method="_on_preview_setting_changed"]
-[connection signal="item_selected" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LocationRow/LocationOption" to="." method="_on_preview_setting_changed"]
-[connection signal="item_selected" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/JukeboxRow/JukeboxOption" to="." method="_on_jukebox_option_selected"]
-[connection signal="item_selected" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/QualityRow/QualityOption" to="." method="_on_preview_setting_changed"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/KeybindsResetBtn" to="." method="_on_reset_keybinds_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SettingsTransferRow/ExportSettingsBtn" to="." method="_on_export_settings_btn_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SettingsTransferRow/ImportSettingsBtn" to="." method="_on_import_settings_btn_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow/SaveVisualSettingsBtn" to="." method="save_settings"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow/PrevThemeBtn" to="." method="preview_prev_theme"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow/PreviewThemeBtn" to="." method="preview_next_theme"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow/PrevLocBtn" to="." method="preview_prev_location"]
-[connection signal="pressed" from="HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow/PreviewLocBtn" to="." method="preview_next_location"]
-[connection signal="pressed" from="HubShell/ContentStack/FriendsTab/FriendsBox/AddFriendRow/AddFriendBtn" to="." method="_on_add_friend_pressed"]
-[connection signal="pressed" from="HubShell/ContentStack/UpdaterTab/UpdaterBox/CheckUpdatesBtn" to="." method="_on_check_updates_pressed"]
 [connection signal="request_completed" from="GitHubReleasesRequest" to="." method="_on_github_releases_completed"]

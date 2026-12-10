@@ -67,7 +67,7 @@
   "lobby.copied_fmt": "✅ Gekopieerd: {url}",
   "lobby.table_url_empty": "Smart-TV Tafel-URL: ----",
   "lobby.table_url_fmt": "Smart-TV Tafel-URL: {url}",
-  "lobby.stun_default": "Online P2P: STUN actief ({stun}) • TURN optioneel in ⚙ Instellingen",
+  "lobby.stun_default": "Online: Automatische directe verbinding actief • Brugserver optioneel in ⚙ instellingen",
   "lobby.stun_turn": "Online P2P: STUN + TURN actief ({turn})",
   "settings.visual_title": "🎨 Taal, Weergave & 3D-tafel",
   "settings.language_label": "Taal (13 ingebouwd):",

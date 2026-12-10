@@ -41,7 +41,8 @@ func animate_3d_card_arc(
 	skin_id: String = "classic_arcade",
 	colorblind: bool = true,
 	face_up: bool = true,
-	on_complete: Callable = Callable()
+	on_complete: Callable = Callable(),
+	throw_meta: Dictionary = {}
 ) -> void:
 	var dur = get_flight_duration()
 	if dur <= 0.0 or not is_inside_tree() or parent_3d == null or not parent_3d.is_inside_tree() or card_scene == null:
@@ -61,7 +62,16 @@ func animate_3d_card_arc(
 	CardTextureGenScript.apply_card_materials_to_mesh(flying, card_data, skin_id, colorblind, face_up)
 	parent_3d.add_child(flying)
 
-	var arc_height = 0.24
+	var arc_height := clampf(float(throw_meta.get("arc_height", 0.24)), 0.14, 0.44)
+	var curve_x := clampf(float(throw_meta.get("curve_x", 0.0)), -0.25, 0.25)
+	var flight_spin := clampf(float(throw_meta.get("flight_spin", 0.0)), -45.0, 45.0)
+	var flat_dir := Vector3(to_pos.x - from_pos.x, 0.0, to_pos.z - from_pos.z)
+	var side_vec := Vector3.RIGHT
+	if flat_dir.length_squared() > 0.0001:
+		# Perpendicular vector to the right of the player's throw trajectory
+		side_vec = Vector3(-flat_dir.z, 0.0, flat_dir.x).normalized()
+	var ctrl_pos := (from_pos + to_pos) * 0.5 + side_vec * curve_x + Vector3(0.0, arc_height * 1.45, 0.0)
+
 	var start_rot = flying.rotation_degrees
 	var tween = create_tween()
 	tween.set_parallel(true)
@@ -69,10 +79,12 @@ func animate_3d_card_arc(
 		func(t: float):
 			if not is_instance_valid(flying):
 				return
-			var pos = from_pos.lerp(to_pos, t)
-			pos.y += sin(t * PI) * arc_height
+			var inv := 1.0 - t
+			var pos := (inv * inv) * from_pos + (2.0 * inv * t) * ctrl_pos + (t * t) * to_pos
 			flying.position = pos
-			flying.rotation_degrees = start_rot.lerp(to_rot_deg, t),
+			var bank_z := -curve_x * 95.0 * sin(t * PI)
+			var mid_yaw := flight_spin * sin(t * PI)
+			flying.rotation_degrees = start_rot.lerp(to_rot_deg, t) + Vector3(0.0, mid_yaw, bank_z),
 		0.0,
 		1.0,
 		dur

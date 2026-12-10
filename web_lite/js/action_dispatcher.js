@@ -3,6 +3,14 @@
  * Enforces in-flight locking and turn validation rules.
  */
 
+export function canActOnCard(state, card) {
+  if (!state || !card || typeof card !== 'object') return false;
+  if (state.status === 'round_over' || state.status === 'match_over') return false;
+  if (!state.isMyTurn) return false;
+  if (card.playable === false) return false;
+  return true;
+}
+
 export class ActionDispatcher {
   constructor({ transport, playerId, getState }) {
     if (!transport || typeof transport.send !== 'function') {
@@ -72,7 +80,23 @@ export class ActionDispatcher {
     return { valid: true, card };
   }
 
-  dispatchPlayCard(cardId, chosenColor = null) {
+  sanitizeThrowVector(rawThrow) {
+    if (!rawThrow || typeof rawThrow !== 'object') return null;
+    const clamp = (v, min, max) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return 0;
+      return Math.max(min, Math.min(max, n));
+    };
+    return {
+      dx: clamp(rawThrow.dx, -1, 1),
+      dy: clamp(rawThrow.dy, -1, 1),
+      speed: clamp(rawThrow.speed, 0, 1),
+      spin: clamp(rawThrow.spin, -1, 1),
+      is_swipe: Boolean(rawThrow.is_swipe)
+    };
+  }
+
+  dispatchPlayCard(cardId, chosenColor = null, throwVector = null) {
     if (this._inFlight) {
       return { success: false, error: 'ACTION_IN_FLIGHT' };
     }
@@ -84,10 +108,15 @@ export class ActionDispatcher {
 
     this._inFlight = true;
     try {
-      const envelope = this.frameEnvelope('ACTION_PLAY_CARD', {
+      const payload = {
         card_id: cardId,
         chosen_color: chosenColor ? chosenColor.toLowerCase() : null
-      });
+      };
+      const cleanThrow = this.sanitizeThrowVector(throwVector);
+      if (cleanThrow) {
+        payload.throw_vector = cleanThrow;
+      }
+      const envelope = this.frameEnvelope('ACTION_PLAY_CARD', payload);
 
       this.transport.send(envelope);
       return { success: true, message: envelope };
@@ -139,6 +168,45 @@ export class ActionDispatcher {
     const envelope = this.frameEnvelope('ACTION_SEND_EMOTE', {
       emote_id: emoteId
     });
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchUpdateLobbyPrefs(playerName, requestedRole = 'player') {
+    const cleanName = typeof playerName === 'string' ? playerName.trim() : '';
+    const allowedRoles = ['player', 'table', 'spectator'];
+    const cleanRole = allowedRoles.includes(requestedRole) ? requestedRole : 'player';
+    const envelope = this.frameEnvelope('LOBBY_UPDATE_PREFS', {
+      player_name: cleanName,
+      requested_role: cleanRole
+    });
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchCatchUno(targetPlayerId) {
+    if (!targetPlayerId) {
+      return { success: false, error: 'MISSING_TARGET_PLAYER' };
+    }
+    return this.dispatchCallUno(targetPlayerId);
+  }
+
+  dispatchChallengePlusFour() {
+    const envelope = this.frameEnvelope('ACTION_CHALLENGE_PLUS_FOUR', {});
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchJumpIn(cardId) {
+    if (!cardId || typeof cardId !== 'string') {
+      return { success: false, error: 'INVALID_CARD_ID' };
+    }
+    const state = this.getState();
+    const card = (state.myHand || []).find(c => c.id === cardId);
+    if (!card) {
+      return { success: false, error: 'CARD_NOT_IN_HAND' };
+    }
+    const envelope = this.frameEnvelope('ACTION_JUMP_IN', { card_id: cardId });
     this.transport.send(envelope);
     return { success: true, message: envelope };
   }

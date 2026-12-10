@@ -67,7 +67,7 @@
   "lobby.copied_fmt": "✅ 已複製：{url}",
   "lobby.table_url_empty": "智慧電視桌面網址：----",
   "lobby.table_url_fmt": "智慧電視桌面網址：{url}",
-  "lobby.stun_default": "線上 P2P：STUN 已啟用 ({stun}) • 可在 ⚙ 設定 配置 TURN",
+  "lobby.stun_default": "線上：自動直接連線處於活動狀態 • ⚙ 設定中選用橋接伺服器",
   "lobby.stun_turn": "線上 P2P：STUN + TURN 已啟用 ({turn})",
   "settings.visual_title": "🎨 語言、顯示與 3D 牌桌",
   "settings.language_label": "語言（內建 13 種）：",

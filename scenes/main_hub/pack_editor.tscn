@@ -4,15 +4,16 @@
 
 [sub_resource type="Environment" id="Environment_card3d"]
 background_mode = 1
-background_color = Color(0.05, 0.07, 0.12, 1)
+background_color = Color(0.06, 0.08, 0.12, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.88, 0.92, 1.0, 1)
-ambient_light_energy = 0.85
+ambient_light_color = Color(0.90, 0.94, 1.0, 1)
+ambient_light_energy = 0.90
 
 [sub_resource type="World3D" id="World3D_card3d"]
 environment = SubResource("Environment_card3d")
 
 [node name="PackEditor" type="Control"]
+clip_contents = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,350 +29,437 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
-[node name="Header" type="HBoxContainer" parent="VBoxContainer"]
+[node name="HeaderCard" type="PanelContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="VBoxContainer/HeaderCard"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="VBoxContainer/Header"]
+[node name="Title" type="Label" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
-text = "🎨 Karten- & Design-Editor (3D Studio)"
+theme_override_font_sizes/font_size = 18
+text = "🎨 Karten-Studio"
+clip_text = true
 
-[node name="GameTargetLbl" type="Label" parent="VBoxContainer/Header"]
+[node name="GameTargetLbl" type="Label" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
-text = "🎯 Spiel:"
+text = "Spiel:"
 
-[node name="TargetGameOpt" type="OptionButton" parent="VBoxContainer/Header"]
-custom_minimum_size = Vector2(180, 34)
+[node name="TargetGameOpt" type="OptionButton" parent="VBoxContainer/HeaderCard/Header"]
+custom_minimum_size = Vector2(150, 34)
 layout_mode = 2
+clip_text = true
 
-[node name="NewButton" type="Button" parent="VBoxContainer/Header"]
+[node name="NewButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
 text = "✨ Neu"
 
-[node name="ValidateButton" type="Button" parent="VBoxContainer/Header"]
+[node name="ValidateButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
 text = "✔ Prüfen"
 
-[node name="ImportButton" type="Button" parent="VBoxContainer/Header"]
+[node name="ImportButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
 text = "📥 Import"
 
-[node name="ExportButton" type="Button" parent="VBoxContainer/Header"]
+[node name="ExportButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
 text = "📤 Export"
 
 [node name="MainColumns" type="HBoxContainer" parent="VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
-[node name="TabContainer" type="TabContainer" parent="VBoxContainer/MainColumns"]
+[node name="EditorLeftPanel" type="PanelContainer" parent="VBoxContainer/MainColumns"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.0
-current_tab = 1
+size_flags_stretch_ratio = 1.25
 
-[node name="Metadata" type="MarginContainer" parent="VBoxContainer/MainColumns/TabContainer"]
+[node name="LeftVBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SubtabsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabCardsBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
+layout_mode = 2
+text = "🃏 Custom Karten"
+
+[node name="TabDecksBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
+layout_mode = 2
+text = "📚 Eigene Decks"
+
+[node name="TabDesignBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
+layout_mode = 2
+text = "🎨 Karten-Design"
+
+[node name="TabMetaBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
+layout_mode = 2
+text = "📦 Paket-Infos"
+
+[node name="TabContainer" type="TabContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 1
+tabs_visible = false
+
+[node name="Metadata" type="MarginContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer"]
 visible = false
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
-[node name="GridContainer" type="GridContainer" parent="VBoxContainer/MainColumns/TabContainer/Metadata"]
+[node name="GridContainer" type="GridContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata"]
 layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 8
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
 columns = 2
 
-[node name="IdLabel" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="IdLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
-text = "Pack ID:"
+text = "Pack-ID:"
 
-[node name="IdEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="NameLabel" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
-layout_mode = 2
-text = "Name:"
-
-[node name="NameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="IdEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="AuthorLabel" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="NameLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
+layout_mode = 2
+text = "Paketname:"
+
+[node name="NameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AuthorLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 text = "Autor:"
 
-[node name="AuthorEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="AuthorEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VersionLabel" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="VersionLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 text = "Version:"
 
-[node name="VersionEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="VersionEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DescLabel" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="DescLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 text = "Beschreibung:"
 
-[node name="DescEdit" type="TextEdit" parent="VBoxContainer/MainColumns/TabContainer/Metadata/GridContainer"]
+[node name="DescEdit" type="TextEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="Cards" type="MarginContainer" parent="VBoxContainer/MainColumns/TabContainer"]
+[node name="Cards" type="ScrollContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
+horizontal_scroll_mode = 0
 
-[node name="HSplitContainer" type="HSplitContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards"]
-layout_mode = 2
-
-[node name="CardListCol" type="VBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer"]
-custom_minimum_size = Vector2(210, 0)
+[node name="FieldsCol" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
-
-[node name="CardList" type="ItemList" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardListCol"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="RemoveCardBtn" type="Button" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardListCol"]
-layout_mode = 2
-text = "🗑 Ausgewählte Karte entfernen"
-
-[node name="CardDetails" type="VBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.6
-theme_override_constants/separation = 8
-
-[node name="PreviewRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails"]
-layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="FieldsCol" type="VBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow"]
+[node name="CardsIntro" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Links konfigurieren, rechts sofort als 3D-Karte prüfen."
+autowrap_mode = 3
+
+[node name="CardIdEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
+layout_mode = 2
+placeholder_text = "🏷 Karten-ID (z. B. schild_0 — ohne Leerzeichen)"
+
+[node name="CardNameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
+layout_mode = 2
+placeholder_text = "📝 Kartenname (z. B. Chaos-Tausch)"
+
+[node name="ColorCountRow" type="GridContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="ColorLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+text = "Farbe"
 
-[node name="CardIdEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
+[node name="CountLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow"]
 layout_mode = 2
-placeholder_text = "🏷 Karten-ID (z. B. schild_0, blitz_4 — ohne Leerzeichen)"
+text = "Anzahl im Deck"
 
-[node name="CardNameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
-layout_mode = 2
-placeholder_text = "📝 Anzeigename der Karte (z. B. Energieschild)"
-
-[node name="ColorCountRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="ColorLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/ColorCountRow"]
-layout_mode = 2
-text = "🎨 Farbe:"
-
-[node name="CardColorOpt" type="OptionButton" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/ColorCountRow"]
+[node name="CardColorOpt" type="OptionButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
-[node name="CountLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/ColorCountRow"]
-layout_mode = 2
-text = "🃏 Anzahl im Deck:"
-
-[node name="CardCountSpin" type="SpinBox" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/ColorCountRow"]
+[node name="CardCountSpin" type="SpinBox" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 min_value = 1.0
 max_value = 20.0
 value = 2.0
 
-[node name="EffectLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
+[node name="EffectLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
 layout_mode = 2
-text = "⚡ Karteneffekt (Was passiert beim Ausspielen?):"
+text = "Effekt-Baustein"
 
-[node name="CardEffectOpt" type="OptionButton" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
+[node name="CardEffectOpt" type="OptionButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
 layout_mode = 2
+clip_text = true
 
-[node name="EffectExplainLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
+[node name="EffectExplainLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.84, 0.96, 1)
 theme_override_font_sizes/font_size = 12
 text = "ℹ Erklärender Hinweis zum gewählten Effekt."
 autowrap_mode = 3
 
-[node name="PowerRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
+[node name="PowerRow" type="GridContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 4
+columns = 2
 
-[node name="PowerLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/PowerRow"]
+[node name="PowerLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/PowerRow"]
 layout_mode = 2
-text = "🔢 Stärke (Karten/Plätze):"
+text = "Stärke (Karten/Plätze)"
 
-[node name="CardPowerSpin" type="SpinBox" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/PowerRow"]
+[node name="TargetLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/PowerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ziel"
+
+[node name="CardPowerSpin" type="SpinBox" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/PowerRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 min_value = 1.0
 max_value = 20.0
 value = 4.0
 
-[node name="TargetLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/PowerRow"]
-layout_mode = 2
-text = "🎯 Ziel:"
-
-[node name="CardTargetOpt" type="OptionButton" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/PowerRow"]
+[node name="CardTargetOpt" type="OptionButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/PowerRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
-[node name="AddCardButton" type="Button" parent="VBoxContainer/MainColumns/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol"]
+[node name="AddCardButton" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-text = "➕ Karte zum Deck hinzufügen"
+text = "💾 Karte zum Paket hinzufügen"
 
-[node name="Design" type="MarginContainer" parent="VBoxContainer/MainColumns/TabContainer"]
+[node name="Design" type="MarginContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer"]
 visible = false
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
-[node name="DesignScroll" type="ScrollContainer" parent="VBoxContainer/MainColumns/TabContainer/Design"]
+[node name="DesignScroll" type="ScrollContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design"]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="DesignBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll"]
+[node name="DesignBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="DesignHeader" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox"]
+[node name="DesignHeader" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "🎨 Eigenes Karten-Design & Rückseiten-Stil erstellen"
+theme_override_font_sizes/font_size = 15
+text = "Eigenes Karten-Design & Rückseiten-Stil"
 
-[node name="DesignIdRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox"]
+[node name="DesignIdRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="DesignIdEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow"]
+[node name="DesignIdEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Design-ID (z. B. royal_gold)"
 
-[node name="DesignNameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow"]
+[node name="DesignNameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "Design-Name (z. B. Royal Gold)"
+placeholder_text = "Design-Name"
 
-[node name="DesignEmblemEdit" type="LineEdit" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow"]
-custom_minimum_size = Vector2(110, 0)
+[node name="DesignEmblemEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow"]
+custom_minimum_size = Vector2(76, 0)
 layout_mode = 2
 max_length = 3
-placeholder_text = "Emblem (DB)"
+placeholder_text = "DB"
 text = "DB"
 
-[node name="ColorsGrid" type="GridContainer" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox"]
+[node name="ColorsGrid" type="GridContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox"]
 layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="FrameColorLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+[node name="FrameColorLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "🖼 Rahmen-Farbe (Kartenrand):"
+text = "Rahmen-Farbe:"
 
-[node name="FrameColorPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
-custom_minimum_size = Vector2(90, 32)
+[node name="FrameColorPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+custom_minimum_size = Vector2(88, 32)
 layout_mode = 2
 color = Color(0.96, 0.96, 0.94, 1)
 
-[node name="BgColorLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+[node name="BgColorLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "🌑 Hintergrund-Ton (Kartenkörper):"
+text = "Hintergrund-Ton:"
 
-[node name="BgColorPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
-custom_minimum_size = Vector2(90, 32)
+[node name="BgColorPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+custom_minimum_size = Vector2(88, 32)
 layout_mode = 2
 color = Color(0.08, 0.1, 0.16, 1)
 
-[node name="AccentColorLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+[node name="AccentColorLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "✨ Akzent- & Oval-Farbe:"
+text = "Akzent- & Oval-Farbe:"
 
-[node name="AccentColorPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
-custom_minimum_size = Vector2(90, 32)
+[node name="AccentColorPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+custom_minimum_size = Vector2(88, 32)
 layout_mode = 2
 color = Color(0.95, 0.76, 0.22, 1)
 
-[node name="BackPrimaryLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+[node name="BackPrimaryLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "🎴 Rückseite Hauptfarbe:"
+text = "Rückseite Hauptfarbe:"
 
-[node name="BackPrimaryPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
-custom_minimum_size = Vector2(90, 32)
+[node name="BackPrimaryPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+custom_minimum_size = Vector2(88, 32)
 layout_mode = 2
 color = Color(0.1, 0.14, 0.26, 1)
 
-[node name="BackSecondaryLbl" type="Label" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+[node name="BackSecondaryLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "💠 Rückseite Emblem-Farbe:"
+text = "Rückseite Emblem-Farbe:"
 
-[node name="BackSecondaryPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
-custom_minimum_size = Vector2(90, 32)
+[node name="BackSecondaryPicker" type="ColorPickerButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid"]
+custom_minimum_size = Vector2(88, 32)
 layout_mode = 2
 color = Color(0.95, 0.76, 0.22, 1)
 
-[node name="DesignActionsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox"]
+[node name="DesignActionsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="SaveDesignBtn" type="Button" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow"]
+[node name="SaveDesignBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "💾 Design speichern & aktivieren"
+text = "💾 Design speichern"
 
-[node name="ExportDesignBtn" type="Button" parent="VBoxContainer/MainColumns/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow"]
+[node name="ExportDesignBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "📤 Design teilen (.json)"
+text = "📤 Design teilen"
+
+[node name="Decks" type="ScrollContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="DecksVBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="DeckMetaRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DeckNameEdit" type="LineEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckMetaRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Deck-Name (z. B. Chaos-Runde)"
+
+[node name="DeckSkinOpt" type="OptionButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckMetaRow"]
+custom_minimum_size = Vector2(150, 34)
+layout_mode = 2
+clip_text = true
+
+[node name="DeckTotalLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckMetaRow"]
+layout_mode = 2
+text = "0 Karten"
+
+[node name="DeckActionsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LoadStandard108Btn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckActionsRow"]
+layout_mode = 2
+text = "↺ Standard-108 laden"
+
+[node name="ResetDeckZeroBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckActionsRow"]
+layout_mode = 2
+text = "🧹 Alle auf 0"
+
+[node name="SaveDeckBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckActionsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "💾 Deck speichern"
+
+[node name="SavedDecksTitle" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Gespeicherte Decks für dieses Spiel"
+
+[node name="SavedDecksList" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DeckMatrixTitle" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Karten-Matrix (Anzahl pro Karte 0–20)"
+
+[node name="DeckCardsMatrix" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="CardPreviewPanel" type="PanelContainer" parent="VBoxContainer/MainColumns"]
-custom_minimum_size = Vector2(270, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
 
 [node name="PreviewBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="PreviewTitle" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
+[node name="PreviewHeader" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-horizontal_alignment = 1
-text = "🃏 3D Karten- & Design-Vorschau"
+
+[node name="PreviewTitle" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Live 3D-Karten-Vorschau"
 
 [node name="CardPreview3DContainer" type="SubViewportContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
-custom_minimum_size = Vector2(240, 260)
+custom_minimum_size = Vector2(200, 220)
 layout_mode = 2
 size_flags_vertical = 3
 stretch = true
@@ -381,61 +469,82 @@ own_world_3d = true
 world_3d = SubResource("World3D_card3d")
 handle_input_locally = false
 msaa_3d = 2
-size = Vector2i(260, 280)
+size = Vector2i(260, 240)
 render_target_update_mode = 4
 
 [node name="PreviewControlsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="PreviewFlipBtn" type="Button" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "🔄 Rückseite zeigen"
+text = "🔄 Karte umdrehen"
 
 [node name="PreviewRotateCheck" type="CheckButton" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow"]
 layout_mode = 2
 button_pressed = true
 text = "↻ Drehen"
 
-[node name="SharePathRow" type="HBoxContainer" parent="VBoxContainer"]
+[node name="SavedHeaderRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
 
-[node name="SharePathEdit" type="LineEdit" parent="VBoxContainer/SharePathRow"]
+[node name="SavedLbl" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/SavedHeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Gespeicherte Karten im Paket"
+
+[node name="RemoveCardBtn" type="Button" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/SavedHeaderRow"]
+layout_mode = 2
+text = "🗑 Entfernen"
+
+[node name="CardList" type="ItemList" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+
+[node name="FooterCard" type="PanelContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="FooterVBox" type="VBoxContainer" parent="VBoxContainer/FooterCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SharePathEdit" type="LineEdit" parent="VBoxContainer/FooterCard/FooterVBox"]
+layout_mode = 2
 placeholder_text = "Dateipfad für Import/Export (.cardpack oder .json)"
 
-[node name="Footer" type="HBoxContainer" parent="VBoxContainer"]
+[node name="StatusLabel" type="Label" parent="VBoxContainer/FooterCard/FooterVBox"]
 layout_mode = 2
-
-[node name="StatusLabel" type="Label" parent="VBoxContainer/Footer"]
-layout_mode = 2
-size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
 text = "Bereit. Erstelle Karten für dein Wunschspiel oder eigene Karten-Designs in 3D."
+autowrap_mode = 3
 
-[connection signal="tab_changed" from="VBoxContainer/MainColumns/TabContainer" to="." method="_on_editor_tab_changed"]
-[connection signal="item_selected" from="VBoxContainer/Header/TargetGameOpt" to="." method="_on_target_game_selected"]
-[connection signal="pressed" from="VBoxContainer/Header/NewButton" to="." method="_on_new_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/Header/ValidateButton" to="." method="_on_validate_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/Header/ImportButton" to="." method="_on_import_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/Header/ExportButton" to="." method="_on_export_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardListCol/RemoveCardBtn" to="." method="_on_remove_card_pressed"]
-[connection signal="text_changed" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/CardIdEdit" to="." method="_on_preview_field_changed"]
-[connection signal="text_changed" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/CardNameEdit" to="." method="_on_preview_field_changed"]
-[connection signal="item_selected" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/ColorCountRow/CardColorOpt" to="." method="_on_preview_opt_changed"]
-[connection signal="item_selected" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/CardEffectOpt" to="." method="_on_preview_opt_changed"]
-[connection signal="value_changed" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/PowerRow/CardPowerSpin" to="." method="_on_preview_val_changed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Cards/HSplitContainer/CardDetails/PreviewRow/FieldsCol/AddCardButton" to="." method="_on_add_card_pressed"]
-[connection signal="text_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow/DesignIdEdit" to="." method="_on_preview_field_changed"]
-[connection signal="text_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow/DesignNameEdit" to="." method="_on_preview_field_changed"]
-[connection signal="text_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow/DesignEmblemEdit" to="." method="_on_preview_field_changed"]
-[connection signal="color_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/FrameColorPicker" to="." method="_on_design_color_changed"]
-[connection signal="color_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BgColorPicker" to="." method="_on_design_color_changed"]
-[connection signal="color_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/AccentColorPicker" to="." method="_on_design_color_changed"]
-[connection signal="color_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackPrimaryPicker" to="." method="_on_design_color_changed"]
-[connection signal="color_changed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackSecondaryPicker" to="." method="_on_design_color_changed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow/SaveDesignBtn" to="." method="_on_save_design_pressed"]
-[connection signal="pressed" from="VBoxContainer/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow/ExportDesignBtn" to="." method="_on_export_design_pressed"]
+[connection signal="tab_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer" to="." method="_on_editor_tab_changed"]
+[connection signal="item_selected" from="VBoxContainer/HeaderCard/Header/TargetGameOpt" to="." method="_on_target_game_selected"]
+[connection signal="pressed" from="VBoxContainer/HeaderCard/Header/NewButton" to="." method="_on_new_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/HeaderCard/Header/ValidateButton" to="." method="_on_validate_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/HeaderCard/Header/ImportButton" to="." method="_on_import_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/HeaderCard/Header/ExportButton" to="." method="_on_export_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabCardsBtn" to="." method="_on_subtab_pressed" binds= [1]]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabDecksBtn" to="." method="_on_subtab_pressed" binds= [3]]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabDesignBtn" to="." method="_on_subtab_pressed" binds= [2]]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabMetaBtn" to="." method="_on_subtab_pressed" binds= [0]]
+[connection signal="pressed" from="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/SavedHeaderRow/RemoveCardBtn" to="." method="_on_remove_card_pressed"]
+[connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardIdEdit" to="." method="_on_preview_field_changed"]
+[connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardNameEdit" to="." method="_on_preview_field_changed"]
+[connection signal="item_selected" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow/CardColorOpt" to="." method="_on_preview_opt_changed"]
+[connection signal="item_selected" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardEffectOpt" to="." method="_on_preview_opt_changed"]
+[connection signal="value_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/PowerRow/CardPowerSpin" to="." method="_on_preview_val_changed"]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/AddCardButton" to="." method="_on_add_card_pressed"]
+[connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow/DesignIdEdit" to="." method="_on_preview_field_changed"]
+[connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow/DesignNameEdit" to="." method="_on_preview_field_changed"]
+[connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignIdRow/DesignEmblemEdit" to="." method="_on_preview_field_changed"]
+[connection signal="color_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/FrameColorPicker" to="." method="_on_design_color_changed"]
+[connection signal="color_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BgColorPicker" to="." method="_on_design_color_changed"]
+[connection signal="color_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/AccentColorPicker" to="." method="_on_design_color_changed"]
+[connection signal="color_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackPrimaryPicker" to="." method="_on_design_color_changed"]
+[connection signal="color_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackSecondaryPicker" to="." method="_on_design_color_changed"]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow/SaveDesignBtn" to="." method="_on_save_design_pressed"]
+[connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow/ExportDesignBtn" to="." method="_on_export_design_pressed"]
 [connection signal="pressed" from="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow/PreviewFlipBtn" to="." method="_on_preview_flip_toggled"]

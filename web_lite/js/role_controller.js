@@ -158,7 +158,7 @@ export class RoleController {
       const btnDraw = this.rootElement.querySelector('#btn-draw');
       const btnUno = this.rootElement.querySelector('#btn-uno');
       if (btnDraw) {
-        btnDraw.disabled = !state.isMyTurn;
+        btnDraw.disabled = !state.isMyTurn || state.status === 'round_over' || state.status === 'match_over';
       }
       if (btnUno) {
         btnUno.disabled = false; // UNO can be called any time or reactively

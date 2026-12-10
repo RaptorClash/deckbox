@@ -24,13 +24,10 @@
         <span class="status-text">Connecting...</span>
       </div>
       <div class="header-controls">
+        <button id="btn-toggle-swipe" class="btn-header-icon" type="button" title="Swipe-Wurf ein/aus">Swipe: An</button>
+        <button id="btn-toggle-vibrate" class="btn-header-icon" type="button" title="Vibration bei Zug">Vib: An</button>
         <button id="btn-rules" class="btn-header-icon btn-header-icon--hidden" type="button">? Regeln</button>
         <div id="room-badge" class="badge badge--room">PIN: <strong id="display-room-code">----</strong></div>
-        <select id="role-selector" class="role-select" aria-label="Select Role">
-          <option value="player">Player</option>
-          <option value="table">Table View</option>
-          <option value="spectator" selected>Spectator</option>
-        </select>
       </div>
     </header>
 
@@ -52,6 +49,11 @@
         </div>
         <div class="direction-indicator" id="direction-indicator" aria-label="Direction">
           <span class="direction-arrow">↻</span>
+        </div>
+        <div id="mobile-reaction-bar" class="mobile-reaction-bar" hidden>
+          <button id="btn-jump-in" class="btn-react btn-react--jump" type="button" hidden>⚡ Dazwischen!</button>
+          <button id="btn-catch-uno" class="btn-react btn-react--catch" type="button" hidden>🚨 UNO fangen!</button>
+          <button id="btn-challenge-plus4" class="btn-react btn-react--challenge" type="button" hidden>🕵️ +4 anzweifeln</button>
         </div>
       </section>
 
@@ -80,6 +82,47 @@
       <button class="btn-emote" data-emote="gg" aria-label="Good Game">🏆</button>
       <button class="btn-emote" data-emote="cry" aria-label="Cry">😭</button>
     </footer>
+
+    <!-- Pre-Round & Between-Round Lobby Overlay -->
+    <section id="lobby-screen" class="lobby-screen lobby-screen--hidden" aria-label="Lobby">
+      <div class="lobby-shell">
+        <div class="lobby-card">
+          <div class="lobby-card__top">
+            <span id="lobby-phase-badge" class="lobby-phase-badge">Warteraum • Lobby</span>
+            <h2 id="lobby-game-name" class="lobby-game-title">Alle Ablegen!</h2>
+            <p class="lobby-meta-line">Deck: <strong id="lobby-deck-name">Standard 108</strong> · Modus: <strong id="lobby-mode-name">Standard</strong></p>
+          </div>
+          <div id="lobby-rules-chips" class="lobby-rules-chips"></div>
+        </div>
+
+        <div id="lobby-results-card" class="lobby-card" hidden>
+          <h3 class="lobby-section-title">Rundenergebnis</h3>
+          <div id="lobby-results-list" class="lobby-results-list"></div>
+        </div>
+
+        <div class="lobby-card">
+          <h3 class="lobby-section-title">Dein Gast-Profil</h3>
+          <form id="lobby-prefs-form" class="lobby-prefs-form">
+            <div class="lobby-prefs-row">
+              <input id="lobby-name-input" type="text" class="form-input" maxlength="20" placeholder="Dein Name">
+              <select id="lobby-role-select" class="form-input form-select">
+                <option value="player">Spieler (Wunsch)</option>
+                <option value="table">Tisch-Ansicht (Wunsch)</option>
+                <option value="spectator">Zuschauer (Wunsch)</option>
+              </select>
+            </div>
+            <button id="btn-save-lobby-prefs" type="submit" class="btn btn--primary btn--full">Anfrage senden (Host entscheidet)</button>
+          </form>
+        </div>
+
+        <div class="lobby-card">
+          <h3 class="lobby-section-title">Teilnehmer im Raum</h3>
+          <div id="lobby-roster-list" class="lobby-roster-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="mobile-toast" class="mobile-toast" role="status" aria-live="polite" hidden></div>
 
     <!-- Wild Color Picker Modal -->
     <dialog id="color-picker-modal" class="modal-dialog">

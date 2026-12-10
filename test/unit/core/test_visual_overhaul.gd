@@ -20,6 +20,16 @@ func test_deckbox_ui_theme_creation() -> void:
 	assert_true(theme.has_stylebox("hover", "Button"), "Theme must style Button hover")
 	assert_true(theme.has_stylebox("normal", "LineEdit"), "Theme must style LineEdit")
 
+	for sid in ["warm_slate", "daylight", "midnight", "emerald_felt"]:
+		assert_not_null(theme_script.make_sidebar_panel(sid))
+		assert_not_null(theme_script.make_card_panel(sid, false))
+		assert_not_null(theme_script.make_card_panel(sid, true))
+		assert_not_null(theme_script.make_soft_panel(sid))
+		assert_not_null(theme_script.make_modal_panel(sid))
+		assert_not_null(theme_script.make_primary_button_style(sid))
+		assert_not_null(theme_script.make_nav_button_style(sid, true))
+		assert_not_null(theme_script.make_nav_button_style(sid, false))
+
 func test_card_flight_animator_speed_modes() -> void:
 	var anim_script = load(ANIMATOR_PATH)
 	assert_not_null(anim_script, "CardFlightAnimator script must exist")
@@ -32,6 +42,24 @@ func test_card_flight_animator_speed_modes() -> void:
 	assert_lt(anim.get_flight_duration(), 0.20, "Fast flight duration should be faster than normal")
 	anim.set_speed_mode("instant")
 	assert_eq(anim.get_flight_duration(), 0.0, "Instant mode must have 0.0s flight duration")
+
+	# Curved throw_meta signature compatibility
+	var done_called := [false]
+	anim.animate_3d_card_arc(
+		null,
+		null,
+		{ "color": "red", "value": "5" },
+		Vector3.ZERO,
+		Vector3(0.1, 0.0, 0.1),
+		Vector3.ZERO,
+		Vector3.ONE,
+		"classic_arcade",
+		true,
+		true,
+		func(): done_called[0] = true,
+		{ "curve_x": 0.16, "arc_height": 0.30, "flight_spin": 15.0 }
+	)
+	assert_true(done_called[0], "animate_3d_card_arc must accept throw_meta and invoke callback")
 
 func test_radial_color_wheel_selection() -> void:
 	var wheel_script = load(COLOR_WHEEL_PATH)
@@ -174,6 +202,11 @@ func test_uno_game_3d_card_click_plays_card_and_flip_renders_opposite_sides() ->
 	click.pressed = true
 	click.position = screen_pos
 	game._gui_input(click)
+	var release = InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = screen_pos
+	game._gui_input(release)
 	assert_eq(game.cartridge.get_player_card_count("p0"), 1, "Clicking playable 3D card via _gui_input must play it and leave 1 card")
 	assert_eq(game.cartridge.current_turn_seat, 1, "Turn must advance to seat 1 after playing 3D card")
 
@@ -300,11 +333,11 @@ func test_locations_jukebox_keybinds_timed_reactions_and_compact_gallery() -> vo
 	kb.reset_to_defaults()
 	assert_eq(kb.get_keybind("play_card"), KEY_SPACE, "Resetting keybinds must restore default KEY_SPACE")
 
-	# 4. MainMenuHub compact tiles, base_cartridge filtered out, PlayToEndCheck, Location/Jukebox/Keybinds UI
+	# 4. MainMenuHub mockup tiles, base_cartridge filtered out, PlayToEndCheck, Location/Jukebox/Keybinds UI
 	var menu = load(MAIN_MENU_PATH).instantiate()
 	add_child_autofree(menu)
 	assert_null(menu.games_grid.get_node_or_null("DynCard_base_cartridge"), "base_cartridge must be filtered out of game gallery")
-	assert_eq(menu.alle_ablegen_card.size_flags_horizontal, Control.SIZE_SHRINK_BEGIN, "Game tiles must stay compact (SIZE_SHRINK_BEGIN)")
+	assert_not_null(menu.alle_ablegen_card, "Hero AlleAblegenCard must exist")
 	assert_not_null(menu.play_to_end_check, "Match setup must expose PlayToEndCheck")
 	assert_not_null(menu.location_option, "Settings tab must expose LocationOption")
 	assert_not_null(menu.jukebox_option, "Settings tab must expose JukeboxOption")
@@ -338,21 +371,19 @@ func test_hub_layout_clipping_inline_module_online_help_and_settings_3d_preview(
 	var menu = load(MAIN_MENU_PATH).instantiate()
 	add_child_autofree(menu)
 
-	# 1. ContentStack must clip contents so SettingsTab never overlaps TopBarPanel
-	var content_stack: Control = menu.get_node("HubShell/ContentStack")
-	assert_true(content_stack.clip_contents, "ContentStack must enable clip_contents to protect TopBar tabs")
+	# 1. ContentStack must clip contents so views never overlap TopBar or Sidebar
+	var content_stack: Control = menu.get_node("HubShell/WorkspaceVBox/ContentMargin/ContentStack")
+	assert_true(content_stack.clip_contents, "ContentStack must enable clip_contents to protect TopBar and Sidebar")
 
-	# 2. ExternalModuleCard lives inside GamesGrid, separate Online Help lives in QuickJoinPanel
-	assert_not_null(menu.games_grid.get_node_or_null("ExternalModuleCard"), "External module loader must live inside GamesGrid")
-	assert_not_null(menu.mod_help_btn, "Module card must expose module-only help button")
-	assert_not_null(menu.online_help_btn, "QuickJoinPanel must expose dedicated Online-Play help button")
-	assert_lte(int(menu.alle_ablegen_card.custom_minimum_size.y), 180, "Game tiles must be compact in fullscreen view")
+	# 2. Join & External Module live cleanly as TopBar modals (no cluttered bottom bar on homescreen)
+	assert_not_null(menu.get_node_or_null("JoinGameModal"), "JoinGameModal must exist for clean homescreen")
+	assert_not_null(menu.get_node_or_null("ExternalModuleModal"), "ExternalModuleModal must exist for clean homescreen")
+	assert_not_null(menu.mod_help_btn, "Module modal must expose module help button")
+	assert_not_null(menu.online_help_btn, "Join modal must expose Online-Play help button")
 
-	# 3. SettingsTab left column holds TURN & Export/Import; right column holds 3D Preview
-	var left_panel: Control = menu.get_node_or_null("HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel")
-	assert_not_null(left_panel)
-	assert_true(left_panel.is_ancestor_of(menu.turn_url_edit), "TURN server inputs must reside inside left Settings panel")
-	assert_not_null(menu.settings_preview_viewport, "Right Settings column must expose live 3D preview SubViewport")
+	# 3. SettingsTab splits cleanly into 4 subtabs; Design subtab hosts compact 3D preview without WLAN help wall; Network subtab hosts TURN
+	assert_not_null(menu.settings_preview_viewport, "Settings Design subtab must expose compact live 3D preview SubViewport")
+	assert_not_null(menu.turn_url_edit, "Settings Network subtab must expose TURN server input")
 	menu.preview_next_location()
 	var after_loc := str(menu.location_option.get_item_metadata(menu.location_option.selected))
 	assert_ne(after_loc, "cozy_house", "Cycling preview location must advance active location")

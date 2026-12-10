@@ -34,17 +34,20 @@ var _stats_svc: RefCounted
 var _donut_chart: Control
 var _bar_chart: Control
 
+var _active_style: String = "warm_slate"
+
 func _ready() -> void:
 	var prof_svc = load("res://core/profile/profile_service.gd").new()
 	var prof = prof_svc.load_profile()
 	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
-	_apply_kpi_card_styles()
 	_stats_svc = StatsServiceScript.new()
 	_init_charts()
 	apply_language()
 
 func apply_ui_style(style_id: String) -> void:
-	theme = UIThemeScript.create_theme(style_id)
+	_active_style = UIThemeScript.normalize_style_id(style_id)
+	theme = UIThemeScript.create_theme(_active_style)
+	_apply_kpi_card_styles()
 
 func _set_rel_text(rel_path: String, key: String) -> void:
 	var n = get_node_or_null(rel_path)
@@ -67,16 +70,19 @@ func apply_language() -> void:
 		refresh_stats()
 
 func _apply_kpi_card_styles() -> void:
+	var pal := UIThemeScript.get_palette(_active_style)
 	var card_accents = {
-		matches_card: Color(0.32, 0.74, 1.0, 0.55),
-		wins_card: Color(0.24, 0.88, 0.52, 0.65),
-		winrate_card: Color(0.28, 0.82, 1.0, 0.65),
-		streak_card: UIThemeScript.COL_BORDER_GOLD,
-		playtime_card: Color(0.68, 0.45, 1.0, 0.55)
+		matches_card: pal["accent_2"],
+		wins_card: pal["good"],
+		winrate_card: pal["accent"],
+		streak_card: pal["warn"],
+		playtime_card: pal["border_strong"]
 	}
 	for card in card_accents.keys():
 		if card != null:
-			card.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(UIThemeScript.COL_GLASS_SURFACE, card_accents[card], 14, 14))
+			var sb := UIThemeScript.make_card_panel(_active_style, false, 14)
+			sb.border_color = card_accents[card]
+			card.add_theme_stylebox_override("panel", sb)
 
 func _init_charts() -> void:
 	if donut_host and VectorChartsScript != null:

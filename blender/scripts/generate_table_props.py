@@ -192,18 +192,7 @@ def generate_arcade_ps5(output_path: str, preset: str = "high") -> str:
     neon_inner = _stadium_points(1.76, 1.04, 0.36, c_seg)
     build_hollow_ring("ArcadeNeonTrim", neon_outer, neon_inner, 0.749, 0.755, m_neon)
 
-    # 5. Subtle center play-zone ring on felt
-    ring_segs = c_seg * 4
-    build_hollow_ring(
-        "ArcadeCenterZone",
-        _circle_points(0.41, ring_segs),
-        _circle_points(0.39, ring_segs),
-        0.7495,
-        0.7515,
-        m_center_ring,
-    )
-
-    # 6. Dual cylindrical pedestal legs + sleek base bar
+    # 5. Dual cylindrical pedestal legs + sleek base bar
     for idx, lx in enumerate([-0.55, 0.55]):
         bpy.ops.mesh.primitive_cylinder_add(vertices=p_seg, radius=0.14, depth=0.685, location=(lx, 0.0, 0.3425))
         leg = bpy.context.active_object
@@ -241,19 +230,9 @@ def generate_cozy_wood(output_path: str, preset: str = "high") -> str:
     rail_inner = _stadium_points(1.74, 1.02, 0.34, c_seg)
     build_hollow_ring("CozyWoodRim", outer_pts, rail_inner, 0.742, 0.774, m_wood)
 
-    # 4. Brushed brass inlay ring around inner edge + center ring
+    # 4. Brushed brass inlay ring around inner edge
     inlay_inner = _stadium_points(1.71, 0.99, 0.32, c_seg)
     build_hollow_ring("CozyBrassInlay", rail_inner, inlay_inner, 0.749, 0.753, m_brass)
-
-    ring_segs = c_seg * 4
-    build_hollow_ring(
-        "CozyCenterRing",
-        _circle_points(0.40, ring_segs),
-        _circle_points(0.388, ring_segs),
-        0.7495,
-        0.7515,
-        m_brass,
-    )
 
     # 5. 4 wooden legs with brass floor feet
     leg_coords = [(-0.72, -0.40), (0.72, -0.40), (-0.72, 0.40), (0.72, 0.40)]
@@ -295,16 +274,6 @@ def generate_clean_25d(output_path: str, preset: str = "high") -> str:
     build_extruded_loop("CleanSurface", felt_pts, 0.740, 0.750, m_surf)
 
     build_hollow_ring("CleanBorderRail", outer_pts, felt_pts, 0.742, 0.764, m_border)
-
-    ring_segs = c_seg * 4
-    build_hollow_ring(
-        "CleanCenterRing",
-        _circle_points(0.40, ring_segs),
-        _circle_points(0.388, ring_segs),
-        0.7495,
-        0.7515,
-        m_accent,
-    )
 
     # 2. Central pedestal & floor disc
     bpy.ops.mesh.primitive_cylinder_add(vertices=p_seg, radius=0.15, depth=0.70, location=(0.0, 0.0, 0.35))

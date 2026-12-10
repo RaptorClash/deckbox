@@ -67,7 +67,7 @@
   "lobby.copied_fmt": "✅ 복사됨: {url}",
   "lobby.table_url_empty": "스마트 TV 테이블 URL: ----",
   "lobby.table_url_fmt": "스마트 TV 테이블 URL: {url}",
-  "lobby.stun_default": "온라인 P2P: STUN 활성 ({stun}) • TURN은 ⚙ 설정에서 선택",
+  "lobby.stun_default": "온라인: 자동 직접 연결 활성화 • 브리지 서버는 ⚙ 설정에서 선택 사항",
   "lobby.stun_turn": "온라인 P2P: STUN + TURN 활성 ({turn})",
   "settings.visual_title": "🎨 언어, 화면 & 3D 테이블",
   "settings.language_label": "언어 (13개 기본 지원):",

@@ -1,84 +1,139 @@
 # scenes/main_hub/profile.gd
-# User profile configuration screen integrating ProfileService, AudioControls, and BackupService.
+# Unified Profil & Statistik screen with top Identity Banner + Statistik & Profil/Backups subtabs.
 class_name ProfileScreen extends Control
 
 signal back_requested
 signal profile_saved(profile: Dictionary)
 
 const ProfileServiceScript = preload("res://core/profile/profile_service.gd")
-const AudioControlsScript = preload("res://core/qol/audio_controls.gd")
 const BackupServiceScript = preload("res://core/profile/backup_service.gd")
 const UIThemeScript = preload("res://core/visuals/deckbox_ui_theme.gd")
 const I18nServiceScript = preload("res://core/i18n/i18n_service.gd")
 
-var _profile_svc: RefCounted
-var _audio_controls: RefCounted
-var _backup_svc: RefCounted
+const AVATAR_ENTRIES: Array = [
+	["avatar_default_01", "🦊"],
+	["avatar_panda", "🐼"],
+	["avatar_lion", "🦁"],
+	["avatar_dragon", "🐉"],
+	["avatar_joker", "🃏"],
+	["avatar_crown", "👑"],
+	["avatar_bot", "🤖"],
+	["avatar_star", "🌟"]
+]
 
-@onready var name_input: LineEdit = $VBoxContainer/TabContainer/Identity/Grid/NameEdit
-@onready var theme_picker: OptionButton = $VBoxContainer/TabContainer/Identity/Grid/ThemeOption
-@onready var quality_picker: OptionButton = $VBoxContainer/TabContainer/Identity/Grid/QualityOption
-@onready var card_back_picker: OptionButton = $VBoxContainer/TabContainer/Identity/Grid/CardBackOption
-@onready var colorblind_check: CheckButton = $VBoxContainer/TabContainer/Accessibility/Grid/ColorblindCheck
-@onready var master_slider: HSlider = $VBoxContainer/TabContainer/Accessibility/Grid/MasterSlider
-@onready var music_slider: HSlider = $VBoxContainer/TabContainer/Accessibility/Grid/MusicSlider
-@onready var sfx_slider: HSlider = $VBoxContainer/TabContainer/Accessibility/Grid/SfxSlider
-@onready var anim_slider: HSlider = $VBoxContainer/TabContainer/Accessibility/Grid/AnimSlider
-@onready var import_path_edit: LineEdit = $VBoxContainer/TabContainer/Backup/VBox/ImportRow/ImportPathEdit
-@onready var status_label: Label = $VBoxContainer/Footer/StatusLabel
+var _profile_svc: RefCounted
+var _backup_svc: RefCounted
+var _active_style: String = "warm_slate"
+var _active_subtab: String = "stats"
+
+@onready var identity_banner: PanelContainer = $VBoxContainer/IdentityBanner
+@onready var avatar_option: OptionButton = $VBoxContainer/IdentityBanner/BannerRow/AvatarOption
+@onready var name_input: LineEdit = $VBoxContainer/IdentityBanner/BannerRow/IdentityCol/NameRow/NameEdit
+@onready var uuid_badge_label: Label = $VBoxContainer/IdentityBanner/BannerRow/IdentityCol/UuidRow/UuidBadgeLbl
+@onready var settings_hint_label: Label = $VBoxContainer/IdentityBanner/BannerRow/IdentityCol/UuidRow/SettingsHintLbl
+@onready var save_btn: Button = $VBoxContainer/IdentityBanner/BannerRow/SaveButton
+@onready var subtab_stats_btn: Button = $VBoxContainer/SubtabsRow/SubtabStatsBtn
+@onready var subtab_profile_btn: Button = $VBoxContainer/SubtabsRow/SubtabProfileBtn
+@onready var status_pill: PanelContainer = $VBoxContainer/SubtabsRow/StatusPill
+@onready var status_label: Label = $VBoxContainer/SubtabsRow/StatusPill/StatusLabel
+@onready var stats_subtab: Control = $VBoxContainer/SubtabStack/StatsSubtab
+@onready var backup_subtab: PanelContainer = $VBoxContainer/SubtabStack/BackupSubtab
+@onready var import_path_edit: LineEdit = $VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ImportRow/ImportPathEdit
 
 func _ready() -> void:
 	_profile_svc = ProfileServiceScript.new()
 	var prof = _profile_svc.load_profile()
-	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
-	_audio_controls = AudioControlsScript.new()
 	_backup_svc = BackupServiceScript.new()
-
-	_init_pickers()
+	_init_avatar_options()
+	_configure_embedded_stats()
+	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	load_current_profile()
 	apply_language()
+	select_subtab("stats")
+
+func _configure_embedded_stats() -> void:
+	if stats_subtab == null:
+		return
+	var back_b := stats_subtab.get_node_or_null("VBoxContainer/HeaderPanel/Header/BackButton")
+	if back_b != null:
+		back_b.visible = false
+	var hdr_p := stats_subtab.get_node_or_null("VBoxContainer/HeaderPanel")
+	if hdr_p != null:
+		hdr_p.visible = false
+
+func _init_avatar_options() -> void:
+	if avatar_option == null:
+		return
+	avatar_option.clear()
+	for i in range(AVATAR_ENTRIES.size()):
+		avatar_option.add_item(AVATAR_ENTRIES[i][1], i)
+		avatar_option.set_item_metadata(i, AVATAR_ENTRIES[i][0])
+
+static func get_avatar_emoji(avatar_id: String) -> String:
+	for entry in AVATAR_ENTRIES:
+		if entry[0] == avatar_id:
+			return entry[1]
+	return "🦊"
+
+func select_subtab(sub_id: String) -> bool:
+	var key := sub_id.strip_edges().to_lower()
+	if not (key in ["stats", "profile"]):
+		return false
+	_active_subtab = key
+	if stats_subtab != null:
+		stats_subtab.visible = (key == "stats")
+		if key == "stats" and stats_subtab.has_method("refresh_stats"):
+			stats_subtab.refresh_stats()
+	if backup_subtab != null:
+		backup_subtab.visible = (key == "profile")
+	_refresh_subtab_buttons()
+	return true
+
+func get_active_subtab() -> String:
+	return _active_subtab
+
+func refresh_stats() -> void:
+	if stats_subtab != null and stats_subtab.has_method("refresh_stats"):
+		stats_subtab.refresh_stats()
+
+func _refresh_subtab_buttons() -> void:
+	if subtab_stats_btn != null:
+		if _active_subtab == "stats":
+			UIThemeScript.apply_primary_button(subtab_stats_btn, _active_style)
+		else:
+			UIThemeScript.apply_secondary_button(subtab_stats_btn, _active_style)
+	if subtab_profile_btn != null:
+		if _active_subtab == "profile":
+			UIThemeScript.apply_primary_button(subtab_profile_btn, _active_style)
+		else:
+			UIThemeScript.apply_secondary_button(subtab_profile_btn, _active_style)
 
 func apply_ui_style(style_id: String) -> void:
-	theme = UIThemeScript.create_theme(style_id)
+	_active_style = UIThemeScript.normalize_style_id(style_id)
+	theme = UIThemeScript.create_theme(_active_style)
+	var pal := UIThemeScript.get_palette(_active_style)
+	if identity_banner != null:
+		identity_banner.add_theme_stylebox_override("panel", UIThemeScript.make_card_panel(_active_style, false, 16))
+	if backup_subtab != null:
+		backup_subtab.add_theme_stylebox_override("panel", UIThemeScript.make_card_panel(_active_style, false, 16))
+	if settings_hint_label != null:
+		settings_hint_label.add_theme_color_override("font_color", pal["text_secondary"])
+	if uuid_badge_label != null:
+		uuid_badge_label.add_theme_color_override("font_color", pal["accent"])
+	if save_btn != null:
+		UIThemeScript.apply_primary_button(save_btn, _active_style)
+	var exp_btn = get_node_or_null("VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ExportBtn")
+	if exp_btn is Button:
+		UIThemeScript.apply_primary_button(exp_btn, _active_style)
+	if stats_subtab != null and stats_subtab.has_method("apply_ui_style"):
+		stats_subtab.apply_ui_style(_active_style)
+	_refresh_subtab_buttons()
 
 func apply_language() -> void:
-	var title_lbl = get_node_or_null("VBoxContainer/Header/Title")
-	if title_lbl != null and "text" in title_lbl:
-		title_lbl.text = I18nServiceScript.t("profile.title")
-	var back_btn = get_node_or_null("VBoxContainer/Header/BackButton")
-	if back_btn != null and "text" in back_btn:
-		back_btn.text = I18nServiceScript.t("profile.back")
-	var save_btn = get_node_or_null("VBoxContainer/Header/SaveButton")
-	if save_btn != null and "text" in save_btn:
+	if save_btn != null:
 		save_btn.text = I18nServiceScript.t("profile.save")
-
-func _init_pickers() -> void:
-	if theme_picker:
-		theme_picker.clear()
-		theme_picker.add_item("Arcade PS5", 0)
-		theme_picker.set_item_metadata(0, "arcade_ps5")
-		theme_picker.add_item("Cozy Wood", 1)
-		theme_picker.set_item_metadata(1, "cozy_wood")
-		theme_picker.add_item("Clean 2.5D", 2)
-		theme_picker.set_item_metadata(2, "clean_25d")
-
-	if quality_picker:
-		quality_picker.clear()
-		quality_picker.add_item("High", 0)
-		quality_picker.set_item_metadata(0, "high")
-		quality_picker.add_item("Medium", 1)
-		quality_picker.set_item_metadata(1, "medium")
-		quality_picker.add_item("Low", 2)
-		quality_picker.set_item_metadata(2, "low")
-
-	if card_back_picker:
-		card_back_picker.clear()
-		card_back_picker.add_item("Classic Blue", 0)
-		card_back_picker.set_item_metadata(0, "classic_blue")
-		card_back_picker.add_item("Crimson Red", 1)
-		card_back_picker.set_item_metadata(1, "crimson_red")
-		card_back_picker.add_item("Cyber Neon", 2)
-		card_back_picker.set_item_metadata(2, "cyber_neon")
+	if stats_subtab != null and stats_subtab.has_method("apply_language"):
+		stats_subtab.apply_language()
 
 func _select_meta(opt: OptionButton, val: String) -> void:
 	if opt == null:
@@ -91,69 +146,29 @@ func _select_meta(opt: OptionButton, val: String) -> void:
 func load_current_profile() -> void:
 	var prof = _profile_svc.get_profile()
 	if name_input:
-		name_input.text = prof.get("display_name", "Player")
-
-	_select_meta(theme_picker, str(prof.get("theme_preset", "arcade_ps5")))
-	_select_meta(quality_picker, str(prof.get("quality_preset", "high")))
-	_select_meta(card_back_picker, str(prof.get("preferred_card_back", "classic_blue")))
-
-	if colorblind_check:
-		colorblind_check.button_pressed = prof.get("colorblind_mode", false)
-
-	var m_vol := float(prof.get("master_volume", 1.0))
-	var mu_vol := float(prof.get("music_volume", 0.8))
-	var s_vol := float(prof.get("sfx_volume", 0.9))
-	var a_spd := float(prof.get("animation_speed", 1.0))
-	if _audio_controls:
-		_audio_controls.set_bus_volume("Master", m_vol)
-		_audio_controls.set_bus_volume("Music", mu_vol)
-		_audio_controls.set_bus_volume("SFX", s_vol)
-		_audio_controls.set_animation_speed(a_spd)
-	if master_slider:
-		master_slider.value = m_vol * 100.0
-	if music_slider:
-		music_slider.value = mu_vol * 100.0
-	if sfx_slider:
-		sfx_slider.value = s_vol * 100.0
-	if anim_slider:
-		anim_slider.value = a_spd
+		name_input.text = str(prof.get("display_name", "Player"))
+	_select_meta(avatar_option, str(prof.get("avatar_id", "avatar_default_01")))
+	if uuid_badge_label != null:
+		var uid := str(prof.get("player_id", "")).to_upper()
+		uuid_badge_label.text = "ID: %s" % (uid.substr(0, 8) if uid.length() >= 8 else uid)
 
 func save_current_profile() -> void:
 	var new_name = name_input.text.strip_edges() if name_input else "Player"
 	if new_name.is_empty():
 		new_name = "Player"
-	var selected_theme = str(theme_picker.get_item_metadata(theme_picker.selected)) if (theme_picker and theme_picker.selected >= 0) else "arcade_ps5"
-	var selected_quality = str(quality_picker.get_item_metadata(quality_picker.selected)) if (quality_picker and quality_picker.selected >= 0) else "high"
-	var selected_back = str(card_back_picker.get_item_metadata(card_back_picker.selected)) if (card_back_picker and card_back_picker.selected >= 0) else "classic_blue"
-	var cb_mode = colorblind_check.button_pressed if colorblind_check else false
-	var m_vol := (master_slider.value / 100.0) if master_slider else 1.0
-	var mu_vol := (music_slider.value / 100.0) if music_slider else 0.8
-	var s_vol := (sfx_slider.value / 100.0) if sfx_slider else 0.9
-	var a_spd := anim_slider.value if anim_slider else 1.0
+	var selected_avatar := "avatar_default_01"
+	if avatar_option != null and avatar_option.selected >= 0:
+		selected_avatar = str(avatar_option.get_item_metadata(avatar_option.selected))
 
 	var ok = _profile_svc.update_profile({
 		"display_name": new_name,
-		"theme_preset": selected_theme,
-		"quality_preset": selected_quality,
-		"preferred_card_back": selected_back,
-		"colorblind_mode": cb_mode,
-		"master_volume": m_vol,
-		"music_volume": mu_vol,
-		"sfx_volume": s_vol,
-		"animation_speed": a_spd
+		"avatar_id": selected_avatar
 	})
-
-	if _audio_controls:
-		_audio_controls.set_bus_volume("Master", m_vol)
-		_audio_controls.set_bus_volume("Music", mu_vol)
-		_audio_controls.set_bus_volume("SFX", s_vol)
-		_audio_controls.set_animation_speed(a_spd)
-
 	if ok:
-		_set_status("Profil & alle Einstellungen gespeichert!", Color.GREEN)
+		_set_status("Profil gespeichert!", true)
 		profile_saved.emit(_profile_svc.get_profile())
 	else:
-		_set_status("Fehler beim Speichern des Profils.", Color.RED)
+		_set_status("Fehler beim Speichern des Profils.", false)
 
 func export_backup() -> void:
 	save_current_profile()
@@ -163,9 +178,9 @@ func export_backup() -> void:
 		var full_p := ProjectSettings.globalize_path(path)
 		if import_path_edit:
 			import_path_edit.text = full_p
-		_set_status("Backup exportiert: %s" % full_p, Color.GREEN)
+		_set_status("Backup exportiert!", true)
 	else:
-		_set_status("Backup export failed: %s" % str(res.get("error")), Color.RED)
+		_set_status("Backup fehlgeschlagen: %s" % str(res.get("error")), false)
 
 func import_backup_from_path(source_path: String) -> Dictionary:
 	var clean_p := source_path.strip_edges()
@@ -175,10 +190,11 @@ func import_backup_from_path(source_path: String) -> Dictionary:
 	if res.get("success", false):
 		_profile_svc.load_profile()
 		load_current_profile()
-		_set_status("Backup erfolgreich importiert!", Color.GREEN)
+		refresh_stats()
+		_set_status("Backup erfolgreich importiert!", true)
 		profile_saved.emit(_profile_svc.get_profile())
 	else:
-		_set_status("Backup-Import fehlgeschlagen: %s" % str(res.get("error", "")), Color.RED)
+		_set_status("Backup-Import fehlgeschlagen: %s" % str(res.get("error", "")), false)
 	return res
 
 func _on_import_backup_pressed() -> void:
@@ -186,10 +202,10 @@ func _on_import_backup_pressed() -> void:
 	if p.ends_with(".json"):
 		if _profile_svc.import_settings_json(p):
 			load_current_profile()
-			_set_status("Einstellungen (.json) importiert!", Color.GREEN)
+			_set_status("Einstellungen (.json) importiert!", true)
 			profile_saved.emit(_profile_svc.get_profile())
 		else:
-			_set_status("JSON-Import fehlgeschlagen.", Color.RED)
+			_set_status("JSON-Import fehlgeschlagen.", false)
 		return
 	import_backup_from_path(p)
 
@@ -200,21 +216,27 @@ func _on_export_settings_json_pressed() -> void:
 		var full_p := ProjectSettings.globalize_path(p)
 		if import_path_edit:
 			import_path_edit.text = full_p
-		_set_status("Einstellungen exportiert: %s" % full_p, Color.GREEN)
+		_set_status("Einstellungen exportiert!", true)
 
 func _on_import_settings_json_pressed() -> void:
 	var p := import_path_edit.text.strip_edges() if import_path_edit and not import_path_edit.text.strip_edges().is_empty() else "user://deckbox_settings_export.json"
 	if _profile_svc.import_settings_json(p):
 		load_current_profile()
-		_set_status("Einstellungen importiert!", Color.GREEN)
+		_set_status("Einstellungen importiert!", true)
 		profile_saved.emit(_profile_svc.get_profile())
 	else:
-		_set_status("Keine gültige Einstellungs-JSON gefunden: %s" % p, Color.RED)
+		_set_status("Keine gültige Einstellungs-JSON gefunden.", false)
 
-func _set_status(msg: String, col: Color) -> void:
-	if status_label:
+func _set_status(msg: String, success: bool = true) -> void:
+	var pal := UIThemeScript.get_palette(_active_style)
+	if status_pill != null:
+		status_pill.visible = not msg.is_empty()
+		var bg: Color = pal["good_soft"] if success else Color(0.35, 0.10, 0.12, 0.9)
+		var border: Color = pal["good"] if success else Color(0.95, 0.35, 0.35, 0.9)
+		status_pill.add_theme_stylebox_override("panel", UIThemeScript.make_badge_pill(bg, border))
+	if status_label != null:
 		status_label.text = msg
-		status_label.modulate = col
+		status_label.add_theme_color_override("font_color", pal["good"] if success else Color(1.0, 0.55, 0.55))
 
 func _on_back_pressed() -> void:
 	back_requested.emit()

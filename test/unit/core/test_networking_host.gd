@@ -339,3 +339,173 @@ func test_webrtc_manager_custom_turn_configuration():
 	mgr.configure_custom_turn("")
 	var cleared = mgr.get_ice_servers()
 	assert_eq(cleared.size(), 2, "Clearing TURN server must leave only default STUN servers")
+
+## Tier 5: Single-Port HTTP + /ws WebSocket Upgrade, Public Tunnel URL & TunnelManager
+func test_single_port_http_ws_upgrade_and_messaging():
+	var http_host = _http_script.new()
+	var ws_host = _ws_script.new()
+	http_host.set_ws_host(ws_host)
+
+	var err = http_host.start(0, "127.0.0.1", "res://web_lite")
+	assert_eq(err, OK, "HttpHost must start on ephemeral port")
+	var port = http_host.get_port()
+
+	var connected_peers: Array[int] = []
+	var received_packets: Array[Dictionary] = []
+	ws_host.client_connected.connect(func(pid: int): connected_peers.append(pid))
+	ws_host.packet_received.connect(func(pid: int, env: Dictionary): received_packets.append({ "pid": pid, "env": env }))
+
+	var client_ws := WebSocketPeer.new()
+	var ws_err := client_ws.connect_to_url("ws://127.0.0.1:%d/ws" % port)
+	assert_eq(ws_err, OK, "WebSocketPeer must initiate connection to single-port /ws")
+
+	var opened := false
+	for _i in range(120):
+		http_host.poll()
+		ws_host.poll()
+		client_ws.poll()
+		if client_ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			opened = true
+			break
+		OS.delay_msec(10)
+
+	assert_true(opened, "WebSocketPeer must complete RFC 6455 handshake on HttpHost /ws")
+	assert_eq(connected_peers.size(), 1, "WsHost must emit client_connected for upgraded stream")
+
+	var test_env := {
+		"v": 1,
+		"type": "LOBBY_UPDATE_PREFS",
+		"seq": 1,
+		"sender": "web_guest_1",
+		"timestamp": 1796916000,
+		"payload": { "player_name": "Anna", "requested_role": "player" }
+	}
+	client_ws.send_text(JSON.stringify(test_env))
+
+	for _i in range(80):
+		ws_host.poll()
+		client_ws.poll()
+		if not received_packets.is_empty():
+			break
+		OS.delay_msec(10)
+
+	assert_eq(received_packets.size(), 1, "WsHost must receive JSON envelope over upgraded /ws socket")
+	assert_eq(received_packets[0]["env"]["payload"]["player_name"], "Anna")
+
+	# Server -> Client broadcast over upgraded socket
+	var server_env = ws_host.build_envelope("LOBBY_STATE_UPDATE", { "phase": "lobby", "game_id": "uno" })
+	ws_host.send_to(connected_peers[0], server_env)
+
+	var client_got_msg := false
+	var client_msg: Dictionary = {}
+	for _i in range(80):
+		ws_host.poll()
+		client_ws.poll()
+		if client_ws.get_available_packet_count() > 0:
+			var parsed = JSON.parse_string(client_ws.get_packet().get_string_from_utf8())
+			if parsed is Dictionary:
+				client_msg = parsed
+				client_got_msg = true
+				break
+		OS.delay_msec(10)
+
+	assert_true(client_got_msg, "WebSocketPeer client must receive message from WsHost over single port")
+	assert_eq(client_msg.get("type"), "LOBBY_STATE_UPDATE")
+	assert_eq(client_msg.get("payload", {}).get("phase"), "lobby")
+
+	client_ws.close()
+	http_host.stop()
+	ws_host.stop()
+
+func test_http_host_public_base_url_for_tunnel():
+	var host = _http_script.new()
+	host.set_preferred_ip("192.168.1.10")
+	var err = host.start(0, "127.0.0.1", "res://web_lite")
+	assert_eq(err, OK)
+
+	host.set_public_base_url("https://bright-fox.trycloudflare.com/")
+	assert_eq(host.get_serve_url("", "player", true), "https://bright-fox.trycloudflare.com")
+	assert_eq(host.get_serve_url("4912", "table", false), "https://bright-fox.trycloudflare.com/?room=4912&role=table")
+
+	host.set_public_base_url("")
+	assert_true(host.get_serve_url("", "player", true).begins_with("http://192.168.1.10:"))
+	host.stop()
+
+func test_tunnel_manager_url_extraction_and_normalization():
+	var tunnel_path := "res://core/network/tunnel_manager.gd"
+	assert_true(ResourceLoader.exists(tunnel_path), "TunnelManager script must exist")
+	if not ResourceLoader.exists(tunnel_path):
+		return
+	var tunnel_script: GDScript = load(tunnel_path)
+	var sample_log := """
+	2026-12-10T15:00:00Z INF +--------------------------------------------------------------------------------------------+
+	2026-12-10T15:00:00Z INF |  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |
+	2026-12-10T15:00:00Z INF |  https://deckbox-party-4912.trycloudflare.com                                              |
+	2026-12-10T15:00:00Z INF +--------------------------------------------------------------------------------------------+
+	"""
+	var found_url: String = tunnel_script.extract_trycloudflare_url(sample_log)
+	assert_eq(found_url, "https://deckbox-party-4912.trycloudflare.com")
+	assert_eq(tunnel_script.extract_trycloudflare_url("no tunnel here"), "")
+	assert_eq(tunnel_script.normalize_public_url("  https://my-tunnel.trycloudflare.com/  "), "https://my-tunnel.trycloudflare.com")
+	assert_eq(tunnel_script.normalize_public_url("evil.com/abc\n\r"), "https://evil.com/abc")
+
+	var mgr = tunnel_script.new()
+	assert_false(mgr.is_running())
+	mgr.stop_tunnel()
+
+func test_lobby_prefs_and_host_role_guard_across_round_phases():
+	var menu = load("res://scenes/main_hub/main_menu.tscn").instantiate()
+	add_child_autofree(menu)
+
+	menu.start_lan_host(0, 0)
+	var ws_host = menu._ws_host
+	ws_host.register_client_session(99, "guest_1", "spectator", "tok_99")
+	menu.register_lobby_client(99, "Gast", "spectator", -1, "guest_1", "tok_99")
+
+	# 1. In LOBBY phase: guest can update prefs & host can assign role
+	var prefs_env := {
+		"v": 1,
+		"type": "LOBBY_UPDATE_PREFS",
+		"seq": 2,
+		"sender": "guest_1",
+		"timestamp": 1796916000,
+		"payload": { "player_name": "Lukas", "requested_role": "player" }
+	}
+	menu._on_ws_packet_received(99, prefs_env)
+	assert_eq(menu._connected_lobby_clients[99]["name"], "Lukas")
+	assert_eq(menu._connected_lobby_clients[99]["requested_role"], "player")
+	assert_true(menu.can_edit_lobby_roles(), "Role editing must be allowed in LOBBY")
+	assert_true(menu.set_lobby_client_role(99, "player"), "Host must be able to set role in LOBBY")
+	assert_eq(menu._connected_lobby_clients[99]["role"], "player")
+
+	var lobby_state: Dictionary = menu.build_lobby_state_payload()
+	assert_eq(lobby_state.get("phase"), "lobby")
+	assert_eq(lobby_state.get("game_id"), "uno")
+	assert_true(lobby_state.get("roster") is Array)
+
+	# 2. During IN_GAME active round: role changes & prefs must be blocked
+	assert_true(menu.start_uno_match({ "mode": "solo", "player_count": 2, "bot_speed": "instant" }))
+	assert_false(menu.can_edit_lobby_roles(), "Role editing must be locked during active round")
+	assert_false(menu.set_lobby_client_role(99, "spectator"), "Host role override must be rejected mid-round")
+
+	var blocked_prefs := {
+		"v": 1,
+		"type": "LOBBY_UPDATE_PREFS",
+		"seq": 3,
+		"sender": "guest_1",
+		"timestamp": 1796916005,
+		"payload": { "player_name": "HackerName", "requested_role": "table" }
+	}
+	menu._on_ws_packet_received(99, blocked_prefs)
+	assert_eq(menu._connected_lobby_clients[99]["name"], "Lukas", "Name/role prefs must not mutate during active round")
+
+	# 3. When ROUND_OVER: role editing unlocks again!
+	menu._active_uno_view.cartridge.round_over = true
+	menu._active_uno_view.cartridge.round_results = { "winner_seat": 0, "winner_player_id": "p0", "score_earned": 42 }
+	assert_true(menu.can_edit_lobby_roles(), "Role editing must unlock on ROUND_OVER")
+	assert_true(menu.set_lobby_client_role(99, "table"), "Host must be able to adjust roles between rounds")
+	assert_eq(menu._connected_lobby_clients[99]["role"], "table")
+	var over_state: Dictionary = menu.build_lobby_state_payload()
+	assert_eq(over_state.get("phase"), "round_over")
+	assert_eq(over_state.get("round_results", {}).get("score_earned"), 42)
+	menu.stop_lan_host()

@@ -482,5 +482,41 @@ describe('StateStore (Reactive Match State)', () => {
       assert.equal(finalState.drawPileCount, 100);
       assert.equal(finalState.turnSeat, 0); // 100 % 4 === 0
     });
+
+    it('18. Handles LOBBY_STATE_UPDATE preserving phase, roster, deck, and roundResults', () => {
+      const store = new StateStore();
+      const res = store.applyMessage({
+        v: 1,
+        type: 'LOBBY_STATE_UPDATE',
+        seq: 101,
+        payload: {
+          phase: 'round_over',
+          game_id: 'uno',
+          game_name: 'Alle Ablegen!',
+          deck_name: 'Chaos Action',
+          mode: 'Flip!',
+          rules_summary: ['Stacking +2/+4', '7-0 Swap'],
+          roster: [
+            { client_id: 'c1', name: 'Host', role: 'table', requested_role: 'table', status: 'connected' },
+            { client_id: 'c2', name: 'Anna', role: 'player', requested_role: 'player', status: 'connected' }
+          ],
+          round_results: [
+            { seat: 0, name: 'Anna', score: 0, total_score: 0, won: true }
+          ]
+        }
+      });
+
+      assert.equal(res.success, true);
+      const st = store.getState();
+      assert.equal(st.lobbyState.phase, 'round_over');
+      assert.equal(st.lobbyState.gameId, 'uno');
+      assert.equal(st.lobbyState.gameName, 'Alle Ablegen!');
+      assert.equal(st.lobbyState.deckName, 'Chaos Action');
+      assert.equal(st.lobbyState.mode, 'Flip!');
+      assert.deepEqual(st.lobbyState.rulesSummary, ['Stacking +2/+4', '7-0 Swap']);
+      assert.equal(st.lobbyState.roster.length, 2);
+      assert.equal(st.lobbyState.roundResults.length, 1);
+      assert.equal(st.lobbyState.roundResults[0].name, 'Anna');
+    });
   });
 });

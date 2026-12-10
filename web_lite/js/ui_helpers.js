@@ -159,3 +159,140 @@ export function sortHandPlayableFirst(hand, isPlayable) {
     return pa - pb;
   });
 }
+
+const COLOR_SORT_ORDER = {
+  red: 0,
+  blue: 1,
+  green: 2,
+  yellow: 3,
+  pink: 4,
+  teal: 5,
+  orange: 6,
+  purple: 7,
+  wild: 8
+};
+
+/**
+ * Sorts cards using one of 3 modes: 'original', 'playable', or 'color'.
+ * @param {Array<Object>} hand
+ * @param {'original'|'playable'|'color'} mode
+ * @param {(card: Object) => boolean} [isPlayable]
+ * @returns {Array<Object>}
+ */
+export function sortHand(hand, mode = 'playable', isPlayable = null) {
+  if (!Array.isArray(hand)) return [];
+  if (mode === 'original') return [...hand];
+  if (mode === 'playable') return sortHandPlayableFirst(hand, isPlayable);
+  if (mode === 'color') {
+    return [...hand].sort((a, b) => {
+      const ca = COLOR_SORT_ORDER[String(a?.color || 'wild')] ?? 9;
+      const cb = COLOR_SORT_ORDER[String(b?.color || 'wild')] ?? 9;
+      if (ca !== cb) return ca - cb;
+      return String(a?.value ?? '').localeCompare(String(b?.value ?? ''), undefined, { numeric: true });
+    });
+  }
+  return [...hand];
+}
+
+/**
+ * Builds the WebSocket URL for single-port (/ws on host) or legacy explicit ws port.
+ * @param {{ protocol?: string, host?: string, hostname?: string, port?: string }} locationObj
+ * @param {string} [wsParam]
+ * @param {boolean} [singlePort]
+ * @returns {string}
+ */
+export function buildWebSocketUrl(locationObj = {}, wsParam = '', singlePort = false) {
+  const wsProto = locationObj.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = String(locationObj.host || '');
+  const hostname = String(locationObj.hostname || 'localhost');
+  if (singlePort && host) {
+    return `${wsProto}//${host}/ws`;
+  }
+  if (wsParam) {
+    return `${wsProto}//${hostname}:${wsParam}/ws`;
+  }
+  if (host) {
+    return `${wsProto}//${host}/ws`;
+  }
+  return `${wsProto}//${hostname}:8081/ws`;
+}
+
+/**
+ * Renders the pre-round / between-round Lobby Screen DOM safely.
+ * @param {Object} refs
+ * @param {Object} lobbyState
+ * @param {string} [localClientId]
+ */
+export function renderLobbyScreen(refs, lobbyState, localClientId = '') {
+  if (!refs || !lobbyState) return;
+  const { gameEl, deckEl, modeEl, rulesEl, rosterEl, resultsEl, resultsCardEl, phaseBadgeEl } = refs;
+  const doc = globalThis.document;
+  if (!doc) return;
+
+  if (phaseBadgeEl) {
+    phaseBadgeEl.textContent = lobbyState.phase === 'round_over' ? 'Rundenende • Lobby' : 'Warteraum • Lobby';
+  }
+  if (gameEl) gameEl.textContent = String(lobbyState.gameName || 'Alle Ablegen!');
+  if (deckEl) deckEl.textContent = String(lobbyState.deckName || 'Standard 108');
+  if (modeEl) modeEl.textContent = String(lobbyState.mode || 'Standard');
+
+  if (rulesEl) {
+    clearElement(rulesEl);
+    const rules = Array.isArray(lobbyState.rulesSummary) ? lobbyState.rulesSummary : [];
+    for (const rule of rules) {
+      const chip = doc.createElement('span');
+      chip.className = 'lobby-rule-chip';
+      chip.textContent = String(rule);
+      rulesEl.appendChild(chip);
+    }
+  }
+
+  if (resultsCardEl && resultsEl) {
+    const results = Array.isArray(lobbyState.roundResults) ? lobbyState.roundResults : [];
+    const showResults = lobbyState.phase === 'round_over' && results.length > 0;
+    resultsCardEl.hidden = !showResults;
+    clearElement(resultsEl);
+    if (showResults) {
+      for (const r of results) {
+        const row = doc.createElement('div');
+        row.className = 'lobby-result-row';
+        if (r.won) row.classList.add('lobby-result-row--winner');
+        const nameSpan = doc.createElement('strong');
+        nameSpan.textContent = `${r.won ? '🏆 ' : ''}${r.name}`;
+        const scoreSpan = doc.createElement('span');
+        scoreSpan.textContent = `${r.total_score ?? r.score ?? 0} Pkt`;
+        row.appendChild(nameSpan);
+        row.appendChild(scoreSpan);
+        resultsEl.appendChild(row);
+      }
+    }
+  }
+
+  if (rosterEl) {
+    clearElement(rosterEl);
+    const roster = Array.isArray(lobbyState.roster) ? lobbyState.roster : [];
+    const roleLabel = (role) => {
+      if (role === 'table') return 'Tisch-Ansicht';
+      if (role === 'spectator') return 'Zuschauer';
+      return 'Spieler';
+    };
+    for (const member of roster) {
+      const item = doc.createElement('div');
+      item.className = 'lobby-roster-item';
+      if (localClientId && member.client_id === localClientId) {
+        item.classList.add('lobby-roster-item--self');
+      }
+      const nameEl = doc.createElement('span');
+      nameEl.className = 'lobby-roster-name';
+      nameEl.textContent = member.name || 'Gast';
+
+      const roleBadge = doc.createElement('span');
+      roleBadge.className = `lobby-role-badge lobby-role-badge--${member.role || 'player'}`;
+      roleBadge.textContent = roleLabel(member.role);
+
+      item.appendChild(nameEl);
+      item.appendChild(roleBadge);
+      rosterEl.appendChild(item);
+    }
+  }
+}

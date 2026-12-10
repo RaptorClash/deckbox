@@ -5,9 +5,9 @@
 
 import { StateStore } from './state_store.js';
 import { CardRenderer } from './card_renderer.js';
-import { ActionDispatcher } from './action_dispatcher.js';
+import { ActionDispatcher, canActOnCard } from './action_dispatcher.js';
 import { RoleController } from './role_controller.js';
-import { renderRulesBookContent, renderFlipBacksGrid, sortHandPlayableFirst } from './ui_helpers.js';
+import { renderRulesBookContent, renderFlipBacksGrid, sortHand, buildWebSocketUrl, renderLobbyScreen } from './ui_helpers.js';
 
 class WebSocketTransport {
   constructor(url, onMessage, onOpen, onClose) {
@@ -75,32 +75,34 @@ window.addEventListener('DOMContentLoaded', async () => {
   let roomCode = urlParams.get('room') || '';
   let initialRole = urlParams.get('role') || '';
   let wsPortParam = urlParams.get('ws') || '';
+  let isSinglePort = false;
 
-  if (!roomCode && typeof fetch === 'function') {
+  if (typeof fetch === 'function') {
     try {
       const resp = await fetch('/api/room', { cache: 'no-store' });
       if (resp && resp.ok) {
         const meta = await resp.json();
-        if (meta && meta.room_code) {
-          roomCode = String(meta.room_code);
-          if (!initialRole) initialRole = String(meta.role || 'player');
+        if (meta) {
+          isSinglePort = Boolean(meta.single_port);
+          if (!roomCode && meta.room_code) roomCode = String(meta.room_code);
+          if (!initialRole && meta.role) initialRole = String(meta.role);
           if (!wsPortParam && meta.ws_port) wsPortParam = String(meta.ws_port);
         }
       }
     } catch (_err) {
-      // Ignore auto-discovery errors and fall back to Join Modal
+      // Ignore auto-discovery errors and fall back to Join Modal / URL params
     }
   }
 
   if (!initialRole) initialRole = 'spectator';
-  const playerName = urlParams.get('name') || 'Spieler_' + Math.floor(Math.random() * 900 + 100);
+  const storedName = localStorage.getItem('deckbox_player_name') || '';
+  const playerName = urlParams.get('name') || storedName || ('Spieler_' + Math.floor(Math.random() * 900 + 100));
   const reconnectToken = urlParams.get('token') || '';
 
   const displayRoomEl = document.getElementById('display-room-code');
   if (displayRoomEl) displayRoomEl.textContent = roomCode || '----';
 
   const statusIndicatorEl = document.getElementById('connection-status');
-  const roleSelectEl = document.getElementById('role-selector');
   const appRoot = document.getElementById('deckbox-app');
 
   const stateStore = new StateStore();
@@ -110,7 +112,35 @@ window.addEventListener('DOMContentLoaded', async () => {
   let actionDispatcher = null;
   let roleController = null;
   let chosenWildCardId = null;
-  let sortPlayableFirst = false;
+  let pendingWildThrowVector = null;
+  const SORT_MODES = ['original', 'playable', 'color'];
+  let sortModeIndex = 0;
+  let swipeThrowEnabled = localStorage.getItem('deckbox_swipe_throw') !== 'false';
+  let vibrateEnabled = localStorage.getItem('deckbox_vibrate') !== 'false';
+  let prevIsMyTurn = false;
+  let toastTimer = null;
+  let wakeLockSentinel = null;
+
+  function showMobileToast(msg) {
+    const toastEl = document.getElementById('mobile-toast');
+    if (!toastEl || !msg) return;
+    toastEl.textContent = String(msg);
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2100);
+  }
+
+  async function ensureWakeLock() {
+    try {
+      if (wakeLockSentinel || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      if (wakeLockSentinel) {
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      }
+    } catch (_) {}
+  }
 
   const COLOR_LABELS_DE = {
     red: { label: 'Rot', sym: '▲' },
@@ -230,34 +260,125 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  function playCardWithThrow(card, state, throwVector = null) {
+    if (!card) return;
+    if (!canActOnCard(state, card)) {
+      if (state.status === 'round_over' || state.status === 'match_over') {
+        showMobileToast('Runde ist beendet.');
+      } else if (!state.isMyTurn) {
+        showMobileToast('Du bist nicht am Zug.');
+      } else {
+        showMobileToast('Diese Karte passt nicht.');
+      }
+      return;
+    }
+    if (card.color === 'wild') {
+      chosenWildCardId = card.id;
+      pendingWildThrowVector = throwVector;
+      syncWildColorPicker(state.activeSide);
+      openDialog(document.getElementById('color-picker-modal'));
+    } else {
+      actionDispatcher.dispatchPlayCard(card.id, null, throwVector);
+    }
+  }
+
+  function attachSwipeHandlers(handContainer, cardsToRender, state) {
+    if (!swipeThrowEnabled) return;
+    const cardEls = handContainer.querySelectorAll('.card--playable');
+    cardEls.forEach((el) => {
+      const cid = el.getAttribute('data-card-id');
+      const cardObj = cardsToRender.find((c) => c && String(c.id) === cid);
+      if (!cardObj || !canActOnCard(state, cardObj)) return;
+
+      let startX = 0;
+      let startY = 0;
+      let startTime = 0;
+      let activePointerId = null;
+      let dragging = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        activePointerId = e.pointerId ?? 1;
+        startX = e.clientX;
+        startY = e.clientY;
+        startTime = performance.now();
+        dragging = false;
+        if (typeof el.setPointerCapture === 'function' && e.pointerId !== undefined) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (activePointerId === null || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+        const dxPx = e.clientX - startX;
+        const dyPx = e.clientY - startY;
+        if (!dragging && Math.hypot(dxPx, dyPx) > 10) {
+          dragging = true;
+          el.classList.add('card--dragging');
+        }
+        if (dragging) {
+          const tilt = Math.max(-22, Math.min(22, dxPx * 0.1));
+          el.style.transform = `translate(${dxPx}px, ${dyPx}px) rotate(${tilt}deg) scale(1.06)`;
+        }
+      });
+
+      const finishPointer = (e, cancelled = false) => {
+        if (activePointerId === null || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+        const dxPx = (e.clientX ?? startX) - startX;
+        const dyPx = (e.clientY ?? startY) - startY;
+        const dt = Math.max(0.04, (performance.now() - startTime) / 1000);
+        const wasDragging = dragging;
+
+        activePointerId = null;
+        dragging = false;
+        el.classList.remove('card--dragging');
+        el.style.transform = '';
+
+        if (cancelled) return;
+
+        const vel = Math.hypot(dxPx, dyPx) / dt;
+        const isUpwardSwipe = wasDragging && (dyPx <= -34 || (dyPx <= -18 && vel >= 420));
+        if (isUpwardSwipe) {
+          el.dataset.swipeHandled = '1';
+          const throwVec = {
+            dx: Math.max(-1, Math.min(1, dxPx / 160)),
+            dy: Math.max(0, Math.min(1, -dyPx / 220)),
+            speed: Math.max(0, Math.min(1, vel / 1200)),
+            spin: Math.max(-1, Math.min(1, dxPx / 200)),
+            is_swipe: true
+          };
+          playCardWithThrow(cardObj, state, throwVec);
+        }
+      };
+
+      el.addEventListener('pointerup', (e) => finishPointer(e, false));
+      el.addEventListener('pointercancel', (e) => finishPointer(e, true));
+    });
+  }
+
   function renderMyHand(state) {
     const handContainer = document.getElementById('hand-container');
     if (!handContainer || roleController.getRole() !== 'player') return;
-    const cardsToRender = sortPlayableFirst
-      ? sortHandPlayableFirst(state.myHand, (c) => Boolean(c && c.playable))
-      : state.myHand;
+    const mode = SORT_MODES[sortModeIndex] || 'original';
+    const cardsToRender = sortHand(state.myHand, mode, (c) => Boolean(c && c.playable));
 
     cardRenderer.renderHand(cardsToRender, handContainer, {
-      onClick: (card) => {
-        if (card.color === 'wild') {
-          chosenWildCardId = card.id;
-          syncWildColorPicker(state.activeSide);
-          openDialog(document.getElementById('color-picker-modal'));
-        } else {
-          actionDispatcher.dispatchPlayCard(card.id);
+      onClick: (card, e) => {
+        const el = e && e.currentTarget;
+        if (el && el.dataset && el.dataset.swipeHandled === '1') {
+          delete el.dataset.swipeHandled;
+          return;
         }
+        playCardWithThrow(card, state, { is_swipe: false });
       }
     });
+    attachSwipeHandlers(handContainer, cardsToRender, state);
   }
   const clientSenderId = sessionStorage.getItem('deckbox_sender_id') || ('web_' + Math.floor(Math.random() * 900000 + 100000));
   sessionStorage.setItem('deckbox_sender_id', clientSenderId);
   let joinSeq = 1;
 
-  // Determine WebSocket URL
-  const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsHost = window.location.hostname || 'localhost';
-  const wsPort = wsPortParam || 8081;
-  const wsUrl = `${wsProtocol}//${wsHost}:${wsPort}/ws`;
+  const wsUrl = buildWebSocketUrl(window.location, wsPortParam, isSinglePort);
 
   function setStatus(text, className) {
     if (!statusIndicatorEl) return;
@@ -303,14 +424,16 @@ window.addEventListener('DOMContentLoaded', async () => {
             const resolvedPid = message.recipient || clientSenderId;
             if (actionDispatcher) actionDispatcher.playerId = resolvedPid;
             roleController.setRole(payload.role, { playerId: resolvedPid });
-            if (roleSelectEl) roleSelectEl.value = payload.role;
           }
+          ensureWakeLock();
         } else if (payload.status === 'REJECTED_VERSION_MISMATCH' || payload.status === 'REJECTED_PROTOCOL_MISMATCH') {
           setStatus('Version Mismatch', 'status--error');
           alert(`Version mismatch: Host is on ${payload.host_version || 'different version'}`);
         } else {
           setStatus('Rejected', 'status--error');
         }
+      } else if (message.type === 'LOBBY_PREFS_REJECTED') {
+        showMobileToast('Rollenänderung im laufenden Zug gesperrt.');
       } else {
         stateStore.applyMessage(message);
       }
@@ -340,17 +463,91 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
   roleController.setRole(initialRole, { playerId: clientSenderId });
 
-  if (roleSelectEl) {
-    roleSelectEl.value = initialRole;
-    roleSelectEl.addEventListener('change', (e) => {
-      const nextRole = e.target.value;
-      roleController.setRole(nextRole, { playerId: actionDispatcher.playerId });
-      sendJoinRequest(nextRole);
+  const lobbyNameInput = document.getElementById('lobby-name-input');
+  const lobbyRoleSelect = document.getElementById('lobby-role-select');
+  if (lobbyNameInput) lobbyNameInput.value = playerName;
+  if (lobbyRoleSelect) lobbyRoleSelect.value = initialRole;
+
+  const btnToggleSwipe = document.getElementById('btn-toggle-swipe');
+  const syncToggleButtons = () => {
+    if (btnToggleSwipe) btnToggleSwipe.textContent = swipeThrowEnabled ? 'Swipe: An' : 'Swipe: Aus';
+    const btnVibrate = document.getElementById('btn-toggle-vibrate');
+    if (btnVibrate) btnVibrate.textContent = vibrateEnabled ? 'Vib: An' : 'Vib: Aus';
+  };
+  syncToggleButtons();
+
+  if (btnToggleSwipe) {
+    btnToggleSwipe.addEventListener('click', () => {
+      swipeThrowEnabled = !swipeThrowEnabled;
+      localStorage.setItem('deckbox_swipe_throw', swipeThrowEnabled ? 'true' : 'false');
+      syncToggleButtons();
+      renderMyHand(stateStore.getState());
+    });
+  }
+
+  const btnToggleVibrate = document.getElementById('btn-toggle-vibrate');
+  if (btnToggleVibrate) {
+    btnToggleVibrate.addEventListener('click', () => {
+      vibrateEnabled = !vibrateEnabled;
+      localStorage.setItem('deckbox_vibrate', vibrateEnabled ? 'true' : 'false');
+      syncToggleButtons();
     });
   }
 
   // Subscribe state store updates to UI elements
   stateStore.subscribe((state) => {
+    if (state.isMyTurn && !prevIsMyTurn && vibrateEnabled && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(25); } catch (_) {}
+    }
+    prevIsMyTurn = Boolean(state.isMyTurn);
+
+    // Sync authoritative role assigned by Host via LOBBY_STATE_UPDATE
+    const myCid = actionDispatcher?.playerId || clientSenderId;
+    const myMember = (state.lobbyState?.roster || []).find(m => m && m.client_id === myCid);
+    if (myMember && myMember.role && myMember.role !== roleController.getRole()) {
+      roleController.setRole(myMember.role, { playerId: myCid });
+    }
+
+    // Sync Lobby Screen visibility (pre-round & between-round)
+    const lobbyEl = document.getElementById('lobby-screen');
+    if (lobbyEl) {
+      const lobbyPhase = state.lobbyState?.phase || 'lobby';
+      const showLobby = (lobbyPhase === 'lobby' || lobbyPhase === 'round_over' || state.status === 'waiting' || state.status === 'round_over');
+      lobbyEl.classList.toggle('lobby-screen--hidden', !showLobby);
+      if (showLobby) {
+        renderLobbyScreen({
+          phaseBadgeEl: document.getElementById('lobby-phase-badge'),
+          gameEl: document.getElementById('lobby-game-name'),
+          deckEl: document.getElementById('lobby-deck-name'),
+          modeEl: document.getElementById('lobby-mode-name'),
+          rulesEl: document.getElementById('lobby-rules-chips'),
+          rosterEl: document.getElementById('lobby-roster-list'),
+          resultsEl: document.getElementById('lobby-results-list'),
+          resultsCardEl: document.getElementById('lobby-results-card')
+        }, state.lobbyState || { phase: 'lobby' }, actionDispatcher?.playerId || clientSenderId);
+      }
+    }
+
+    // Sync Mobile Reaction Bar (Jump-In, Catch UNO, Challenge +4)
+    const reactionBar = document.getElementById('mobile-reaction-bar');
+    const btnJumpIn = document.getElementById('btn-jump-in');
+    const btnCatchUno = document.getElementById('btn-catch-uno');
+    const btnChallenge4 = document.getElementById('btn-challenge-plus4');
+    if (reactionBar && btnJumpIn && btnCatchUno && btnChallenge4) {
+      const top = state.topDiscard;
+      const jumpCard = (!state.isMyTurn && top && roleController.getRole() === 'player')
+        ? (state.myHand || []).find(c => c && c.color !== 'wild' && c.color === top.color && c.value === top.value)
+        : null;
+      const catchTarget = (state.players || []).find(p => p && p.seat !== state.mySeat && p.cardCount === 1 && !p.calledUno);
+      const canChallenge = Boolean(state.isMyTurn && Number(state.pendingPenaltyDraws || 0) >= 4 && top && top.value === 'wild_draw_four');
+
+      btnJumpIn.hidden = !jumpCard;
+      btnJumpIn.dataset.cardId = jumpCard ? String(jumpCard.id) : '';
+      btnCatchUno.hidden = !catchTarget;
+      btnCatchUno.dataset.targetId = catchTarget ? String(catchTarget.id || catchTarget.seat) : '';
+      btnChallenge4.hidden = !canChallenge;
+      reactionBar.hidden = !(jumpCard || catchTarget || canChallenge);
+    }
     // 0. Header Rulebook button (only visible when active game provides rules_book)
     const btnRules = document.getElementById('btn-rules');
     if (btnRules) {
@@ -395,13 +592,31 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 2. Discard Pile
+    // 2. Discard Pile (Layered Organic Stack using Synced Placement)
     const discardContainer = document.getElementById('discard-pile-container');
     if (discardContainer) {
-      if (state.topDiscard) {
+      const stack = Array.isArray(state.recentDiscards) && state.recentDiscards.length > 0
+        ? state.recentDiscards.slice(-5)
+        : (state.topDiscard ? [state.topDiscard] : []);
+      if (stack.length > 0) {
         discardContainer.replaceChildren();
-        const topCardEl = cardRenderer.renderCard(state.topDiscard, { isPlayable: false });
-        discardContainer.appendChild(topCardEl);
+        const stackWrap = document.createElement('div');
+        stackWrap.classList.add('discard-stack');
+        stack.forEach((cData, idx) => {
+          const isTop = idx === stack.length - 1;
+          const cardEl = cardRenderer.renderCard(cData, { isPlayable: false });
+          cardEl.classList.add('discard-stack__card', isTop ? 'discard-stack__card--top' : 'discard-stack__card--under');
+          cardEl.style.zIndex = String(idx + 1);
+          const pl = cData && cData.placement ? cData.placement : {};
+          const nx = Number.isFinite(Number(pl.norm_x)) ? Number(pl.norm_x) : 0;
+          const ny = Number.isFinite(Number(pl.norm_y)) ? Number(pl.norm_y) : 0;
+          const yaw = Number.isFinite(Number(pl.yaw_deg)) ? Number(pl.yaw_deg) : 0;
+          const pxX = Math.round(nx * 72);
+          const pxY = Math.round(ny * 92);
+          cardEl.style.transform = `translate(${pxX}px, ${pxY}px) rotate(${yaw.toFixed(1)}deg)`;
+          stackWrap.appendChild(cardEl);
+        });
+        discardContainer.appendChild(stackWrap);
       }
     }
 
@@ -424,10 +639,51 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Wire buttons
   const btnSortPlayable = document.getElementById('btn-sort-playable');
   if (btnSortPlayable) {
+    const sortLabels = {
+      original: '🔀 Reihenfolge',
+      playable: '✨ Spielbare',
+      color: '🎨 Farbe'
+    };
+    btnSortPlayable.textContent = sortLabels[SORT_MODES[sortModeIndex]];
     btnSortPlayable.addEventListener('click', () => {
-      sortPlayableFirst = !sortPlayableFirst;
-      btnSortPlayable.classList.toggle('btn--sort-active', sortPlayableFirst);
+      sortModeIndex = (sortModeIndex + 1) % SORT_MODES.length;
+      const mode = SORT_MODES[sortModeIndex];
+      btnSortPlayable.textContent = sortLabels[mode];
+      btnSortPlayable.classList.toggle('btn--sort-active', mode !== 'original');
       renderMyHand(stateStore.getState());
+    });
+  }
+
+  const lobbyPrefsForm = document.getElementById('lobby-prefs-form');
+  if (lobbyPrefsForm) {
+    lobbyPrefsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nextName = lobbyNameInput ? lobbyNameInput.value.trim() : playerName;
+      const nextRole = lobbyRoleSelect ? lobbyRoleSelect.value : 'player';
+      if (nextName) localStorage.setItem('deckbox_player_name', nextName);
+      actionDispatcher.dispatchUpdateLobbyPrefs(nextName || playerName, nextRole);
+      showMobileToast('Anfrage an Host gesendet.');
+    });
+  }
+
+  const btnJumpIn = document.getElementById('btn-jump-in');
+  if (btnJumpIn) {
+    btnJumpIn.addEventListener('click', () => {
+      const cid = btnJumpIn.dataset.cardId;
+      if (cid) actionDispatcher.dispatchJumpIn(cid);
+    });
+  }
+  const btnCatchUno = document.getElementById('btn-catch-uno');
+  if (btnCatchUno) {
+    btnCatchUno.addEventListener('click', () => {
+      const tid = btnCatchUno.dataset.targetId;
+      if (tid) actionDispatcher.dispatchCatchUno(tid);
+    });
+  }
+  const btnChallenge4 = document.getElementById('btn-challenge-plus4');
+  if (btnChallenge4) {
+    btnChallenge4.addEventListener('click', () => {
+      actionDispatcher.dispatchChallengePlusFour();
     });
   }
 
@@ -483,8 +739,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       const color = btn.getAttribute('data-color');
       closeDialog(document.getElementById('color-picker-modal'));
       if (chosenWildCardId && color) {
-        actionDispatcher.dispatchPlayCard(chosenWildCardId, color);
+        actionDispatcher.dispatchPlayCard(chosenWildCardId, color, pendingWildThrowVector);
         chosenWildCardId = null;
+        pendingWildThrowVector = null;
       }
     });
   }

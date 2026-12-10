@@ -499,7 +499,13 @@ alignment = 1
 custom_minimum_size = Vector2(180, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Nochmal spielen"
+text = "Nächste Runde"
+
+[node name="ManageLobbyBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
+custom_minimum_size = Vector2(210, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "⚙ Rollen & Lobby verwalten"
 
 [node name="BackHubBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
 custom_minimum_size = Vector2(180, 52)
@@ -570,5 +576,6 @@ text = "Weiter spielen"
 [connection signal="canceled" from="RadialColorWheel" to="." method="_on_color_choice_canceled"]
 [connection signal="pressed" from="CurtainOverlay/CurtainBox/RevealButton" to="." method="reveal_pass_and_play"]
 [connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/PlayAgainBtn" to="." method="_on_play_again_pressed"]
+[connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/ManageLobbyBtn" to="." method="_on_manage_lobby_pressed"]
 [connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/BackHubBtn" to="." method="_on_back_button_pressed"]
 [connection signal="pressed" from="ChallengeRevealOverlay/RevealBox/CloseChallengeBtn" to="." method="_on_close_challenge_overlay_pressed"]

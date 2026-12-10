@@ -12,6 +12,8 @@ export class StateStore {
       seq: 0,
       status: 'idle', // 'idle' | 'waiting' | 'in_progress' | 'round_over' | 'match_over'
       topDiscard: null,
+      recentDiscards: [],
+      tableLayoutMode: 'pile_scatter',
       activeColor: null,
       activeSide: 'light',
       pendingPenaltyDraws: 0,
@@ -25,6 +27,16 @@ export class StateStore {
       mySeat: null,
       myHand: [],
       isMyTurn: false,
+      lobbyState: {
+        phase: 'lobby',
+        gameId: 'uno',
+        gameName: 'Alle Ablegen!',
+        deckName: 'Standard 108',
+        mode: '',
+        rulesSummary: [],
+        roster: [],
+        roundResults: []
+      },
       ...initialState
     };
   }
@@ -81,6 +93,9 @@ export class StateStore {
       this._state.seq = seq;
       if (payload.status) this._state.status = payload.status;
       updated = true;
+    } else if (type === 'LOBBY_STATE_UPDATE') {
+      this._applyLobbyStateUpdate(payload, seq);
+      updated = true;
     } else {
       return { success: false, error: 'UNKNOWN_MESSAGE_TYPE' };
     }
@@ -100,9 +115,18 @@ export class StateStore {
     if (payload.status !== undefined) this._state.status = payload.status;
     if (payload.top_discard !== undefined) {
       this._state.topDiscard = payload.top_discard;
+      if (!Array.isArray(payload.recent_discards)) {
+        this._state.recentDiscards = payload.top_discard ? [payload.top_discard] : [];
+      }
       if (payload.active_color === undefined) {
         this._state.activeColor = null;
       }
+    }
+    if (Array.isArray(payload.recent_discards)) {
+      this._state.recentDiscards = payload.recent_discards.filter(Boolean).slice(-5);
+    }
+    if (payload.table_layout_mode !== undefined) {
+      this._state.tableLayoutMode = String(payload.table_layout_mode || 'pile_scatter');
     }
     if (payload.active_color !== undefined) this._state.activeColor = payload.active_color || null;
     if (payload.active_side !== undefined) this._state.activeSide = payload.active_side;
@@ -141,6 +165,47 @@ export class StateStore {
     this._computeIsMyTurn();
   }
 
+  _applyLobbyStateUpdate(payload, seq) {
+    this._state.seq = seq;
+    const prev = this._state.lobbyState || {};
+    const phase = typeof payload.phase === 'string' ? payload.phase : (prev.phase || 'lobby');
+    this._state.lobbyState = {
+      phase,
+      gameId: payload.game_id ?? prev.gameId ?? 'uno',
+      gameName: payload.game_name ?? prev.gameName ?? 'Alle Ablegen!',
+      deckName: payload.deck_name ?? prev.deckName ?? 'Standard 108',
+      mode: payload.mode ?? prev.mode ?? '',
+      rulesSummary: Array.isArray(payload.rules_summary)
+        ? payload.rules_summary.map(String)
+        : (prev.rulesSummary || []),
+      roster: Array.isArray(payload.roster)
+        ? payload.roster.filter(Boolean).map(r => ({
+            client_id: String(r.client_id ?? ''),
+            name: String(r.name ?? 'Gast'),
+            role: String(r.role ?? 'player'),
+            requested_role: String(r.requested_role ?? r.role ?? 'player'),
+            status: String(r.status ?? 'connected')
+          }))
+        : (prev.roster || []),
+      roundResults: Array.isArray(payload.round_results)
+        ? payload.round_results.filter(Boolean).map(res => ({
+            seat: res.seat ?? 0,
+            name: String(res.name ?? ''),
+            score: Number(res.score ?? 0),
+            total_score: Number(res.total_score ?? 0),
+            won: Boolean(res.won)
+          }))
+        : (prev.roundResults || [])
+    };
+    if (phase === 'lobby') {
+      this._state.status = 'waiting';
+    } else if (phase === 'round_over') {
+      this._state.status = 'round_over';
+    } else if (phase === 'in_progress' && (this._state.status === 'idle' || this._state.status === 'waiting' || this._state.status === 'round_over')) {
+      this._state.status = 'in_progress';
+    }
+  }
+
   _applyPlayerViewUpdate(payload, seq) {
     this._applyPublicUpdate(payload, seq);
 
@@ -157,6 +222,47 @@ export class StateStore {
     }
 
     this._computeIsMyTurn();
+  }
+
+  _applyLobbyStateUpdate(payload, seq) {
+    this._state.seq = seq;
+    const prev = this._state.lobbyState || {};
+    const phase = typeof payload.phase === 'string' ? payload.phase : (prev.phase || 'lobby');
+    this._state.lobbyState = {
+      phase,
+      gameId: payload.game_id ?? prev.gameId ?? 'uno',
+      gameName: payload.game_name ?? prev.gameName ?? 'Alle Ablegen!',
+      deckName: payload.deck_name ?? prev.deckName ?? 'Standard 108',
+      mode: payload.mode ?? prev.mode ?? '',
+      rulesSummary: Array.isArray(payload.rules_summary)
+        ? payload.rules_summary.map(String)
+        : (prev.rulesSummary || []),
+      roster: Array.isArray(payload.roster)
+        ? payload.roster.filter(Boolean).map(r => ({
+            client_id: String(r.client_id ?? ''),
+            name: String(r.name ?? 'Gast'),
+            role: String(r.role ?? 'player'),
+            requested_role: String(r.requested_role ?? r.role ?? 'player'),
+            status: String(r.status ?? 'connected')
+          }))
+        : (prev.roster || []),
+      roundResults: Array.isArray(payload.round_results)
+        ? payload.round_results.filter(Boolean).map(res => ({
+            seat: res.seat ?? 0,
+            name: String(res.name ?? ''),
+            score: Number(res.score ?? 0),
+            total_score: Number(res.total_score ?? 0),
+            won: Boolean(res.won)
+          }))
+        : (prev.roundResults || [])
+    };
+    if (phase === 'lobby') {
+      this._state.status = 'waiting';
+    } else if (phase === 'round_over') {
+      this._state.status = 'round_over';
+    } else if (phase === 'in_progress' && (this._state.status === 'idle' || this._state.status === 'waiting' || this._state.status === 'round_over')) {
+      this._state.status = 'in_progress';
+    }
   }
 
   _computeActivePlayer() {
