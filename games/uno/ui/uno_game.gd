@@ -91,6 +91,18 @@ var skip_overlay: PanelContainer = null
 var skip_overlay_name_label: Label = null
 var turn_hint_panel: PanelContainer = null
 var turn_hint_label: Label = null
+var draw_counter_panel: PanelContainer = null
+var draw_counter_label: Label = null
+var turn_timer_panel: PanelContainer = null
+var turn_timer_label: Label = null
+var turn_timer_bar: ProgressBar = null
+
+var turn_time_limit_sec: float = 0.0
+var _turn_time_left: float = 0.0
+var _turn_timer_sig: String = ""
+var _turn_timer_sync_accum: float = 0.0
+var _draw_anim_until_ms: int = 0
+var _draw_counter_gen: int = 0
 
 var active_table_3d: Node3D = null
 var direction_ring_3d: Node3D = null
@@ -232,14 +244,14 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 
 	var top_right := get_node_or_null("HudLayer/TopRightControls") as Control
 	var top_left := get_node_or_null("HudLayer/TopLeftBar") as Control
-	var right_w := 316.0 if is_compact else 390.0
+	var right_w := 352.0 if is_compact else 446.0
 	if rules_btn != null:
-		rules_btn.custom_minimum_size = Vector2(82.0 if is_compact else 96.0, 38.0)
+		rules_btn.custom_minimum_size = Vector2(98.0 if is_compact else 118.0, 38.0)
 	if view_mode_quick_btn != null:
-		view_mode_quick_btn.custom_minimum_size = Vector2(106.0 if is_compact else 130.0, 38.0)
+		view_mode_quick_btn.custom_minimum_size = Vector2(126.0 if is_compact else 160.0, 38.0)
 	var settings_btn := get_node_or_null("HudLayer/TopRightControls/SettingsToggleBtn") as Control
 	if settings_btn != null:
-		settings_btn.custom_minimum_size = Vector2(92.0 if is_compact else 112.0, 38.0)
+		settings_btn.custom_minimum_size = Vector2(102.0 if is_compact else 124.0, 38.0)
 	if top_right != null:
 		top_right.offset_left = -(right_w + 16.0)
 		top_right.offset_right = -16.0
@@ -286,6 +298,26 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 		skip_overlay.offset_right = sk_w * 0.5
 		skip_overlay.offset_top = -110.0
 		skip_overlay.offset_bottom = 110.0
+
+	if draw_counter_panel != null:
+		draw_counter_panel.anchor_left = 0.5
+		draw_counter_panel.anchor_right = 0.5
+		draw_counter_panel.anchor_top = 0.0
+		draw_counter_panel.anchor_bottom = 0.0
+		draw_counter_panel.offset_left = -105.0
+		draw_counter_panel.offset_right = 105.0
+		draw_counter_panel.offset_top = 114.0
+		draw_counter_panel.offset_bottom = 160.0
+
+	if turn_timer_panel != null:
+		turn_timer_panel.anchor_left = 0.5
+		turn_timer_panel.anchor_right = 0.5
+		turn_timer_panel.anchor_top = 0.0
+		turn_timer_panel.anchor_bottom = 0.0
+		turn_timer_panel.offset_left = -92.0
+		turn_timer_panel.offset_right = 92.0
+		turn_timer_panel.offset_top = 64.0
+		turn_timer_panel.offset_bottom = 106.0
 
 func _init_ux_polish_overlays() -> void:
 	if hud_layer == null:
@@ -336,6 +368,53 @@ func _init_ux_polish_overlays() -> void:
 		turn_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		turn_hint_panel.add_child(turn_hint_label)
 		hud_layer.add_child(turn_hint_panel)
+
+	if draw_counter_panel == null:
+		draw_counter_panel = PanelContainer.new()
+		draw_counter_panel.name = "DrawCounterPanel"
+		draw_counter_panel.visible = false
+		draw_counter_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		draw_counter_panel.z_index = 45
+		draw_counter_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.24, 0.07, 0.09, 0.94), Color(1.0, 0.42, 0.30, 0.95), 999, 12))
+		draw_counter_label = Label.new()
+		draw_counter_label.name = "DrawCounterLabel"
+		draw_counter_label.text = "+1 / 2"
+		draw_counter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		draw_counter_label.add_theme_font_size_override("font_size", 20)
+		draw_counter_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55, 1.0))
+		draw_counter_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		draw_counter_panel.add_child(draw_counter_label)
+		hud_layer.add_child(draw_counter_panel)
+
+	if turn_timer_panel == null:
+		turn_timer_panel = PanelContainer.new()
+		turn_timer_panel.name = "TurnTimerPanel"
+		turn_timer_panel.visible = false
+		turn_timer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		turn_timer_panel.z_index = 30
+		turn_timer_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.06, 0.09, 0.15, 0.90), Color(0.35, 0.72, 1.0, 0.75), 999, 8))
+		var t_vbox := VBoxContainer.new()
+		t_vbox.add_theme_constant_override("separation", 3)
+		t_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		turn_timer_label = Label.new()
+		turn_timer_label.name = "TurnTimerLabel"
+		turn_timer_label.text = "⏱ 30s"
+		turn_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		turn_timer_label.add_theme_font_size_override("font_size", 13)
+		turn_timer_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
+		turn_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_vbox.add_child(turn_timer_label)
+		turn_timer_bar = ProgressBar.new()
+		turn_timer_bar.name = "TurnTimerBar"
+		turn_timer_bar.show_percentage = false
+		turn_timer_bar.min_value = 0.0
+		turn_timer_bar.max_value = 100.0
+		turn_timer_bar.value = 100.0
+		turn_timer_bar.custom_minimum_size = Vector2(140.0, 5.0)
+		turn_timer_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_vbox.add_child(turn_timer_bar)
+		turn_timer_panel.add_child(t_vbox)
+		hud_layer.add_child(turn_timer_panel)
 
 func _set_rel_text(rel_path: String, key: String, params: Dictionary = {}) -> void:
 	var n = get_node_or_null(rel_path)
@@ -438,6 +517,7 @@ func _process(delta: float) -> void:
 		direction_ring_3d.rotate_y(-float(_turn_direction) * delta * 0.95)
 	_animate_3d_player_hand_hover(delta)
 	_tick_reaction_timer(delta)
+	_tick_turn_timer(delta)
 	if _skip_banner_time_left > 0.0:
 		_skip_banner_time_left = maxf(0.0, _skip_banner_time_left - delta)
 		if _skip_banner_time_left <= 0.0:
@@ -655,6 +735,14 @@ func configure_match(options: Dictionary = {}) -> void:
 	_pending_jump_in_card = {}
 	_last_skipped_seat = -1
 	_skip_banner_time_left = 0.0
+	_draw_anim_until_ms = 0
+	_draw_counter_gen += 1
+	turn_time_limit_sec = maxf(0.0, float(options.get("turn_time_limit", rules.get("turn_time_limit", 0.0) if rules is Dictionary else 0.0)))
+	_turn_time_left = turn_time_limit_sec
+	_turn_timer_sig = ""
+	_turn_timer_sync_accum = 0.0
+	if draw_counter_panel != null:
+		draw_counter_panel.visible = false
 	if skip_banner_panel != null:
 		skip_banner_panel.visible = false
 	if skip_overlay != null:
@@ -1601,6 +1689,7 @@ func refresh_display() -> void:
 		challenge_p4_btn.visible = can_chal
 
 	_update_reaction_window(curtain_shown)
+	_sync_turn_timer_from_state(pub_state)
 	_check_round_over()
 	match_state_changed.emit(pub_state)
 
@@ -2235,29 +2324,172 @@ func _animate_staggered_draws_to_seat(seat_idx: int, count: int, face_up: bool, 
 	var dur: float = float(animator.get_flight_duration()) if animator != null else 0.0
 	if dur <= 0.0 or not is_inside_tree():
 		return
-	var stagger := 0.06 if active_bot_speed == "fast" else 0.11
+	var stagger := 0.12 if active_bot_speed == "fast" else 0.24
+	var total_span := float(maxi(0, draw_n - 1)) * stagger + dur + 0.25
+	_draw_anim_until_ms = maxi(_draw_anim_until_ms, Time.get_ticks_msec() + int(total_span * 1000.0))
+
+	_draw_counter_gen += 1
+	var c_gen := _draw_counter_gen
 	var gen := _match_gen_id
 	for i in range(draw_n):
 		var step_delay := float(i) * stagger
-		if step_delay <= 0.001:
+		var step_num := i + 1
+		var run_step := func() -> void:
+			if gen != _match_gen_id or not is_inside_tree():
+				return
+			if draw_n >= 2 and draw_counter_panel != null and draw_counter_label != null:
+				draw_counter_label.text = "+%d / %d" % [step_num, draw_n]
+				draw_counter_panel.visible = true
 			if sfx_player != null:
 				sfx_player.play_draw_pop()
 			_animate_draw_to_seat(seat_idx, face_up)
-		else:
-			get_tree().create_timer(step_delay).timeout.connect(func():
-				if gen == _match_gen_id and is_inside_tree():
-					if sfx_player != null:
-						sfx_player.play_draw_pop()
-					_animate_draw_to_seat(seat_idx, face_up)
-			)
 
-# --- Paced Bot Turn Sequencer ---
+		if step_delay <= 0.001:
+			run_step.call()
+		else:
+			get_tree().create_timer(step_delay).timeout.connect(run_step)
+
+	if draw_n >= 2 and draw_counter_panel != null:
+		var hide_delay := float(draw_n - 1) * stagger + dur + 0.35
+		get_tree().create_timer(hide_delay).timeout.connect(func():
+			if c_gen == _draw_counter_gen and is_instance_valid(draw_counter_panel):
+				draw_counter_panel.visible = false
+		)
+
+# --- Turn Time Limit & Paced Bot Turn Sequencer ---
+
+func _emit_turn_timer_sync(turn_seat: int) -> void:
+	if cartridge == null or cartridge.is_round_over():
+		match_event_occurred.emit({
+			"type": "TURN_TIMER_SYNC",
+			"limit": 0.0,
+			"remaining": 0.0,
+			"turn_seat": turn_seat
+		})
+		return
+	match_event_occurred.emit({
+		"type": "TURN_TIMER_SYNC",
+		"limit": turn_time_limit_sec,
+		"remaining": _turn_time_left,
+		"turn_seat": turn_seat
+	})
+
+func _update_turn_timer_visual() -> void:
+	if turn_timer_panel == null or turn_timer_label == null or turn_timer_bar == null:
+		return
+	if turn_time_limit_sec <= 0.0 or cartridge == null or cartridge.is_round_over():
+		turn_timer_panel.visible = false
+		return
+	var pub: Dictionary = cartridge.get_public_state()
+	var turn_s: int = int(pub.get("current_turn_seat", 0))
+	var act_p: Dictionary = cartridge.get_player_by_seat(turn_s)
+	var is_bot := bool(act_p.get("is_bot", false))
+	turn_timer_panel.visible = true
+	if is_bot:
+		turn_timer_label.text = "🤖 Bot am Zug"
+		turn_timer_bar.value = 100.0
+		turn_timer_label.add_theme_color_override("font_color", Color(0.75, 0.82, 0.92, 0.95))
+	else:
+		var secs := maxi(0, int(ceil(_turn_time_left)))
+		turn_timer_label.text = "⏱ %ds" % secs
+		turn_timer_bar.value = clampf((_turn_time_left / turn_time_limit_sec) * 100.0, 0.0, 100.0)
+		if secs <= 5:
+			turn_timer_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38, 1.0))
+		elif secs <= 10:
+			turn_timer_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.35, 1.0))
+		else:
+			turn_timer_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
+
+func _sync_turn_timer_from_state(pub_state: Dictionary) -> void:
+	if turn_time_limit_sec <= 0.0 or cartridge == null or cartridge.is_round_over():
+		_update_turn_timer_visual()
+		if not _turn_timer_sig.is_empty():
+			_turn_timer_sig = ""
+			_emit_turn_timer_sync(-1)
+		return
+	var turn_s := int(pub_state.get("current_turn_seat", 0))
+	var sig := "%d|%d" % [turn_s, cartridge.discard_pile.size()]
+	if sig != _turn_timer_sig:
+		_turn_timer_sig = sig
+		_turn_time_left = turn_time_limit_sec
+		_turn_timer_sync_accum = 0.0
+		_emit_turn_timer_sync(turn_s)
+	_update_turn_timer_visual()
+
+func _tick_turn_timer(delta: float) -> void:
+	if turn_time_limit_sec <= 0.0 or cartridge == null or cartridge.is_round_over():
+		return
+	if (curtain_overlay != null and curtain_overlay.visible) or (challenge_reveal_overlay != null and challenge_reveal_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible):
+		return
+	var pub: Dictionary = cartridge.get_public_state()
+	var turn_s: int = int(pub.get("current_turn_seat", 0))
+	var act_p: Dictionary = cartridge.get_player_by_seat(turn_s)
+	if bool(act_p.get("is_bot", false)):
+		return
+	_turn_time_left = maxf(0.0, _turn_time_left - delta)
+	_turn_timer_sync_accum += delta
+	_update_turn_timer_visual()
+	if _turn_timer_sync_accum >= 1.0:
+		_turn_timer_sync_accum = 0.0
+		_emit_turn_timer_sync(turn_s)
+	if _turn_time_left <= 0.0:
+		_on_turn_time_expired()
+
+func _on_turn_time_expired() -> void:
+	if cartridge == null or cartridge.is_round_over():
+		return
+	if color_wheel != null and color_wheel.visible:
+		color_wheel.close_wheel()
+		pending_wild_card_id = ""
+		_pending_throw_vector = {}
+
+	var pub_before: Dictionary = cartridge.get_public_state()
+	var from_seat: int = int(pub_before.get("current_turn_seat", 0))
+	var res: Dictionary = cartridge.handle_turn_timeout_random()
+	_turn_time_left = turn_time_limit_sec
+	_turn_timer_sig = ""
+	if res.get("success", false):
+		_show_status_toast("⏰ Zeit abgelaufen — automatischer Zug!")
+		if str(res.get("auto_action", "")) == "draw":
+			var draw_cnt := _count_drawn_cards_from_events(res.get("events", []))
+			_animate_staggered_draws_to_seat(from_seat, draw_cnt, from_seat == 0)
+		else:
+			_trigger_action_feedback(res.get("events", []), from_seat, res.get("card", cartridge.get_top_discard()), true)
+		_post_human_turn()
+	refresh_display()
+
+func _has_any_human_reaction_opportunity() -> bool:
+	if cartridge == null or cartridge.is_round_over():
+		return false
+	if not cartridge.get_catchable_uno_players("").is_empty():
+		return true
+	for p in cartridge.players:
+		if not (p is Dictionary) or bool(p.get("is_bot", false)):
+			continue
+		var pid := str(p.get("player_id", ""))
+		if pid.is_empty():
+			continue
+		if cartridge.can_challenge_plus_four(pid):
+			return true
+		if cartridge.has_method("get_jump_in_cards") and not cartridge.get_jump_in_cards(pid).is_empty():
+			return true
+	return false
+
+func _compute_next_bot_delay() -> float:
+	var bot_delay: float = float(animator.get_bot_delay()) if animator != null else 0.0
+	if bot_delay <= 0.0:
+		return 0.0
+	var rem_draw := maxf(0.0, float(_draw_anim_until_ms - Time.get_ticks_msec()) / 1000.0)
+	var reaction_open := (center_reaction_panel != null and center_reaction_panel.visible) or (_skip_banner_time_left > 0.0)
+	var need_pause := reaction_open or _has_any_human_reaction_opportunity()
+	var base := maxf(bot_delay, 2.8) if need_pause else bot_delay
+	return maxf(base, rem_draw + 0.35)
 
 func _post_human_turn() -> void:
 	if cartridge == null or cartridge.is_round_over():
 		return
 
-	var bot_delay = animator.get_bot_delay() if animator != null else 0.0
+	var bot_delay := _compute_next_bot_delay()
 	if bot_delay <= 0.0 or not is_inside_tree() or _bot_turn_timer == null:
 		_run_bot_turns_sync()
 		_finish_turn_cycle()
@@ -2325,12 +2557,10 @@ func _on_bot_turn_timer_timeout() -> void:
 	var next_pub = cartridge.get_public_state()
 	var next_seat = int(next_pub.get("current_turn_seat", 0))
 	var next_p = cartridge.get_player_by_seat(next_seat)
-	var bot_delay = animator.get_bot_delay() if animator != null else 0.0
+	var next_delay := _compute_next_bot_delay()
 	if bool(next_p.get("is_bot", false)):
-		if bot_delay > 0.0:
-			var reaction_open := (center_reaction_panel != null and center_reaction_panel.visible) or (_skip_banner_time_left > 0.0)
-			var need_pause = (not cartridge.get_catchable_uno_players("").is_empty()) or _has_local_challenge_opportunity() or reaction_open
-			_bot_turn_timer.start(maxf(bot_delay, 2.2) if need_pause else bot_delay)
+		if next_delay > 0.0:
+			_bot_turn_timer.start(next_delay)
 		else:
 			_run_bot_turns_sync()
 			_bot_sequence_running = false
@@ -2488,8 +2718,9 @@ func execute_remote_player_action(player_id: String, action_type: String, payloa
 	var turn_before = int(pub_before.get("current_turn_seat", 0))
 	var res = cartridge.handle_action(player_id, act)
 	if res.get("success", false):
-		if action_type == "ACTION_PLAY_CARD":
-			_trigger_action_feedback(res.get("events", []), turn_before, cartridge.get_top_discard(), true)
+		if action_type == "ACTION_PLAY_CARD" or action_type == "ACTION_JUMP_IN":
+			var actor_seat := int(cartridge.player_map.get(player_id, {}).get("seat", turn_before))
+			_trigger_action_feedback(res.get("events", []), actor_seat, cartridge.get_top_discard(), true)
 		elif action_type == "ACTION_DRAW_CARD":
 			var r_cnt := _count_drawn_cards_from_events(res.get("events", []))
 			_animate_staggered_draws_to_seat(turn_before, r_cnt, false)

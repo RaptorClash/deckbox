@@ -596,29 +596,31 @@ html, body {
 .color-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 14px;
 }
 
 .btn-color-pick {
-  height: 54px;
-  border: none;
-  border-radius: 8px;
-  font-weight: 800;
-  font-size: 1rem;
+  height: 74px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 16px;
+  font-weight: 900;
+  font-size: 1.08rem;
+  letter-spacing: 0.3px;
   color: #ffffff;
   cursor: pointer;
-  transition: transform 0.1s ease;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.25), 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .btn-color-pick:active { transform: scale(0.95); }
-.color-pick--red { background: #e53935; }
-.color-pick--blue { background: #1e88e5; }
-.color-pick--green { background: #43a047; }
-.color-pick--yellow { background: #fbc02d; color: #212529; }
-.color-pick--pink { background: #ec407a; }
-.color-pick--teal { background: #00897b; }
-.color-pick--purple { background: #8e24aa; }
-.color-pick--orange { background: #fb8c00; }
+.color-pick--red { background: linear-gradient(155deg, #ef5350, #b71c1c); }
+.color-pick--blue { background: linear-gradient(155deg, #42a5f5, #0d47a1); }
+.color-pick--green { background: linear-gradient(155deg, #66bb6a, #1b5e20); }
+.color-pick--yellow { background: linear-gradient(155deg, #ffee58, #f57f17); color: #1f242c; }
+.color-pick--pink { background: linear-gradient(155deg, #f48fb1, #ad1457); }
+.color-pick--teal { background: linear-gradient(155deg, #26a69a, #004d40); }
+.color-pick--purple { background: linear-gradient(155deg, #ab47bc, #4a148c); }
+.color-pick--orange { background: linear-gradient(155deg, #ffa726, #e65100); }
 
 /* Rulebook & Flip Backs Modals */
 .modal-dialog--wide {
@@ -830,23 +832,106 @@ html, body {
 }
 
 .btn-react {
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.82rem;
-  font-weight: 800;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 0.92rem;
+  font-weight: 900;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
 .btn-react[hidden] {
   display: none;
 }
 
-.btn-react--jump { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.btn-react--jump {
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  color: #16181d;
+  border-color: #fef08a;
+  min-height: 50px;
+  padding: 12px 24px;
+  font-size: 1rem;
+  animation: jump-pulse 1s infinite alternate ease-in-out;
+}
 .btn-react--catch { background: linear-gradient(135deg, #ef4444, #b91c1c); }
 .btn-react--challenge { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+
+@keyframes jump-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 12px rgba(251, 191, 36, 0.5); }
+  100% { transform: scale(1.05); box-shadow: 0 0 24px rgba(251, 191, 36, 0.9); }
+}
+
+.turn-timer-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 22, 31, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #e0f2fe;
+}
+
+.turn-timer-pill--hidden {
+  display: none;
+}
+
+.turn-timer-pill--warn {
+  border-color: #fbbf24;
+  color: #fde68a;
+}
+
+.turn-timer-pill--danger {
+  border-color: #ef4444;
+  background: rgba(127, 29, 29, 0.88);
+  color: #fecaca;
+}
+
+.turn-timer-track {
+  width: 66px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.turn-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: currentColor;
+  transition: width 0.2s linear;
+}
+
+.table-center {
+  position: relative;
+}
+
+.draw-counter-badge {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(153, 27, 27, 0.95);
+  border: 2px solid #fca5a5;
+  color: #fef08a;
+  font-size: 0.92rem;
+  font-weight: 900;
+  padding: 4px 14px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.draw-counter-badge[hidden] {
+  display: none;
+}
 
 .mobile-toast {
   position: fixed;

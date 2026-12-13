@@ -235,6 +235,7 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 
 var _tabs_map: Dictionary = {}
 var _tab_buttons_map: Dictionary = {}
+var turn_time_limit_option: OptionButton = null
 
 func _ready() -> void:
 	_profile_svc = ProfileServiceScript.new()
@@ -1270,6 +1271,7 @@ func apply_language() -> void:
 		draw_match_check.text = I18nServiceScript.t("setup.draw_match")
 	if play_to_end_check != null:
 		play_to_end_check.text = I18nServiceScript.t("ui.setup.play_until_end")
+	_ensure_turn_time_limit_setup_row()
 	if launch_uno_btn != null:
 		launch_uno_btn.text = I18nServiceScript.t("setup.launch_btn")
 
@@ -2605,9 +2607,44 @@ func _build_rules_summary_list() -> Array[String]:
 		summary.append("7/0 Regel")
 	if draw_match_check != null and draw_match_check.button_pressed:
 		summary.append("Ziehen bis passt")
+	var t_lim := int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30
+	if t_lim > 0:
+		summary.append("⏱ %ds Zuglimit" % t_lim)
 	if summary.is_empty():
 		summary.append("Klassisch")
 	return summary
+
+func _ensure_turn_time_limit_setup_row() -> void:
+	if turn_time_limit_option != null:
+		return
+	var rules_grid := get_node_or_null("HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid") as VBoxContainer
+	if rules_grid == null:
+		return
+	var row := HBoxContainer.new()
+	row.name = "TurnTimerRow"
+	row.add_theme_constant_override("separation", 8)
+	var lbl := Label.new()
+	lbl.text = "⏱ Zug-Zeitlimit:"
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl)
+	turn_time_limit_option = OptionButton.new()
+	turn_time_limit_option.name = "TurnTimeLimitOption"
+	turn_time_limit_option.custom_minimum_size = Vector2(150, 32)
+	var presets := [
+		["Aus (Kein Limit)", 0],
+		["15 Sek.", 15],
+		["20 Sek.", 20],
+		["30 Sek.", 30],
+		["45 Sek.", 45],
+		["60 Sek.", 60]
+	]
+	for idx in range(presets.size()):
+		turn_time_limit_option.add_item(str(presets[idx][0]), idx)
+		turn_time_limit_option.set_item_metadata(idx, int(presets[idx][1]))
+	turn_time_limit_option.select(3)
+	turn_time_limit_option.item_selected.connect(func(_idx: int): _update_active_rules_summary())
+	row.add_child(turn_time_limit_option)
+	rules_grid.add_child(row)
 
 func build_lobby_state_payload() -> Dictionary:
 	var phase := "lobby"
@@ -2787,7 +2824,7 @@ func _on_ws_packet_received(peer_id: int, envelope: Dictionary) -> void:
 				cl["requested_role"] = req_r
 			_refresh_lobby_roster_ui()
 			_broadcast_lobby_state()
-	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE"]:
+	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_JUMP_IN", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE"]:
 		if _active_uno_view != null and _active_uno_view.has_method("execute_remote_player_action"):
 			var client: Dictionary = _connected_lobby_clients.get(peer_id, {})
 			var pid = str(client.get("player_id", str(envelope.get("sender", ""))))
@@ -2911,6 +2948,7 @@ func _gather_match_options() -> Dictionary:
 		"colorblind_mode": cb_mode,
 		"swipe_throw_enabled": swipe_on,
 		"deck_name": selected_deck_name,
+		"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
 		"rules": {
 			"stacking_draw_two": stack_d2_check.button_pressed if stack_d2_check != null else false,
 			"stacking_draw_four": stack_d4_check.button_pressed if stack_d4_check != null else false,
@@ -2918,6 +2956,7 @@ func _gather_match_options() -> Dictionary:
 			"seven_zero_passing": seven_zero_check.button_pressed if seven_zero_check != null else false,
 			"draw_to_match": draw_match_check.button_pressed if draw_match_check != null else false,
 			"play_until_end": play_to_end_check.button_pressed if play_to_end_check != null else false,
+			"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
 			"expansion_no_mercy": no_mercy_on,
 			"expansion_flip": flip_on,
 			"progressive_stacking": no_mercy_on,

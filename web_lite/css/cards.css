@@ -360,7 +360,7 @@
   height: 68px !important;
   z-index: 9500 !important;
   pointer-events: none !important;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease !important;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease !important;
 }
 
 @media (max-width: 480px) {

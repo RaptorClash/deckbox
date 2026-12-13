@@ -41,11 +41,16 @@
         <div class="arena-meta-row">
           <div class="turn-banner" id="turn-banner">Waiting for players...</div>
           <div id="active-color-pill" class="active-color-pill">Farbe: --</div>
+          <div id="turn-timer-pill" class="turn-timer-pill turn-timer-pill--hidden" aria-live="off">
+            <span id="turn-timer-text">⏱ 30s</span>
+            <div class="turn-timer-track"><div id="turn-timer-fill" class="turn-timer-fill"></div></div>
+          </div>
         </div>
         <div id="penalty-banner" class="penalty-banner penalty-banner--hidden" aria-live="polite"></div>
         <div class="table-center">
           <div id="draw-deck-container" class="deck-area"></div>
           <div id="discard-pile-container" class="discard-area"></div>
+          <div id="draw-counter-badge" class="draw-counter-badge" hidden></div>
         </div>
         <div class="direction-indicator" id="direction-indicator" aria-label="Direction">
           <span class="direction-arrow">↻</span>
@@ -147,7 +152,7 @@
     <!-- Wild Color Picker Modal -->
     <dialog id="color-picker-modal" class="modal-dialog">
       <div class="modal-content color-picker">
-        <h3 class="modal-title">Choose Color</h3>
+        <h3 class="modal-title">🎨 Farbe wählen</h3>
         <div class="color-grid">
           <button class="btn-color-pick color-pick--red" data-color="red" aria-label="Red (Triangle)">▲ Red</button>
           <button class="btn-color-pick color-pick--blue" data-color="blue" aria-label="Blue (Diamond)">◆ Blue</button>

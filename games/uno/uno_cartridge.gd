@@ -879,6 +879,35 @@ func handle_timeout() -> Dictionary:
 	events.append_array(res.get("events", []))
 	return { "success": true, "events": events }
 
+func handle_turn_timeout_random() -> Dictionary:
+	var active_id := get_active_player_id()
+	if active_id.is_empty():
+		return { "success": false, "error": "No active player" }
+	var hand: Array = player_hands.get(active_id, [])
+	var playable: Array[Dictionary] = []
+	for c in hand:
+		if c is Dictionary and is_card_playable(c):
+			playable.append(c)
+	if not playable.is_empty():
+		var pick: Dictionary = playable[rng.randi_range(0, playable.size() - 1)]
+		var cid := str(pick.get("id", pick.get("uid", "")))
+		var act: Dictionary = { "type": "ACTION_PLAY_CARD", "card_id": cid }
+		var chosen_col := ""
+		if str(pick.get("color", "")) in ["wild", "special", "colorless"]:
+			var cols := ["pink", "teal", "purple", "orange"] if active_side == "dark" else ["red", "blue", "green", "yellow"]
+			chosen_col = str(cols[rng.randi_range(0, cols.size() - 1)])
+			act["chosen_color"] = chosen_col
+		var res: Dictionary = handle_action(active_id, act)
+		res["auto_action"] = "play"
+		res["player_id"] = active_id
+		res["card"] = pick.duplicate(true)
+		res["chosen_color"] = chosen_col
+		return res
+	var d_res: Dictionary = handle_action(active_id, { "type": "ACTION_DRAW_CARD" })
+	d_res["auto_action"] = "draw"
+	d_res["player_id"] = active_id
+	return d_res
+
 func debug_set_state(state: Dictionary) -> void:
 	super.debug_set_state(state)
 	if state.has("draw_pile"):

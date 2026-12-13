@@ -124,6 +124,32 @@ window.addEventListener('DOMContentLoaded', async () => {
   let wakeLockSentinel = null;
   const prevCardCounts = new Map();
   const recentDrawAnimatedAt = new Map();
+  let drawBadgeTimer = null;
+  let turnTimerLimit = 0;
+  let turnTimerRemaining = 0;
+  let turnTimerLastSyncMs = 0;
+
+  function updateTurnTimerUI() {
+    const pill = document.getElementById('turn-timer-pill');
+    const txt = document.getElementById('turn-timer-text');
+    const fill = document.getElementById('turn-timer-fill');
+    if (!pill || !txt || !fill) return;
+    const state = stateStore.getState();
+    if (turnTimerLimit <= 0 || state.status !== 'in_progress') {
+      pill.classList.add('turn-timer-pill--hidden');
+      return;
+    }
+    pill.classList.remove('turn-timer-pill--hidden');
+    const elapsed = (Date.now() - turnTimerLastSyncMs) / 1000;
+    const rem = Math.max(0, turnTimerRemaining - elapsed);
+    const secs = Math.max(0, Math.ceil(rem));
+    const pct = Math.max(0, Math.min(100, (rem / turnTimerLimit) * 100));
+    txt.textContent = `⏱ ${secs}s`;
+    fill.style.width = `${pct.toFixed(1)}%`;
+    pill.classList.toggle('turn-timer-pill--warn', secs <= 10 && secs > 5);
+    pill.classList.toggle('turn-timer-pill--danger', secs <= 5);
+  }
+  setInterval(updateTurnTimerUI, 250);
 
   function showMobileToast(msg) {
     const toastEl = document.getElementById('mobile-toast');
@@ -306,9 +332,19 @@ window.addEventListener('DOMContentLoaded', async () => {
       setTimeout(() => targetEl.classList.remove('opponent-chip--draw-pulse'), 650);
     }
 
+    const badgeEl = doc.getElementById('draw-counter-badge');
     const total = Math.min(Math.max(1, Number(count) || 1), 10);
+    if (badgeEl && total >= 2) {
+      if (drawBadgeTimer) clearTimeout(drawBadgeTimer);
+      badgeEl.textContent = `+1 / ${total}`;
+      badgeEl.hidden = false;
+    }
+
     for (let i = 0; i < total; i++) {
       setTimeout(() => {
+        if (badgeEl && total >= 2) {
+          badgeEl.textContent = `+${i + 1} / ${total}`;
+        }
         const cardFly = doc.createElement('div');
         cardFly.className = 'card card--back flying-draw-card';
         cardFly.style.left = `${startX}px`;
@@ -323,13 +359,19 @@ window.addEventListener('DOMContentLoaded', async () => {
           const dx = endX - startX + (i - (total - 1) * 0.5) * 6;
           const dy = endY - startY;
           cardFly.style.transform = `translate(${dx}px, ${dy}px) scale(${isSelf ? 1.0 : 0.62}) rotate(${(i % 2 === 0 ? 1 : -1) * 8}deg)`;
-          cardFly.style.opacity = '0.18';
+          cardFly.style.opacity = '0.22';
         });
 
         setTimeout(() => {
           if (cardFly.parentNode) cardFly.parentNode.removeChild(cardFly);
-        }, 380);
-      }, i * 110);
+        }, 440);
+      }, i * 230);
+    }
+
+    if (badgeEl && total >= 2) {
+      drawBadgeTimer = setTimeout(() => {
+        badgeEl.hidden = true;
+      }, (total - 1) * 230 + 650);
     }
   }
 
@@ -617,6 +659,11 @@ window.addEventListener('DOMContentLoaded', async () => {
           showSkipOverlay(ev.skipped_name || 'Spieler');
         } else if (ev.type === 'PLUS_FOUR_CHALLENGE_REVEAL') {
           openChallengeRevealModal(ev);
+        } else if (ev.type === 'TURN_TIMER_SYNC') {
+          turnTimerLimit = Math.max(0, Number(ev.limit || 0));
+          turnTimerRemaining = Math.max(0, Number(ev.remaining || 0));
+          turnTimerLastSyncMs = Date.now();
+          updateTurnTimerUI();
         }
       } else {
         stateStore.applyMessage(message);
@@ -730,6 +777,14 @@ window.addEventListener('DOMContentLoaded', async () => {
 
       btnJumpIn.hidden = !jumpCard;
       btnJumpIn.dataset.cardId = jumpCard ? String(jumpCard.id) : '';
+      if (jumpCard) {
+        const jcInfo = COLOR_LABELS_DE[String(jumpCard.color || '').toLowerCase()];
+        const jcCol = jcInfo ? jcInfo.label : String(jumpCard.color || '').toUpperCase();
+        const jcVal = String(jumpCard.value || '').toUpperCase();
+        btnJumpIn.textContent = `⚡ Dazwischen! (${jcCol} ${jcVal})`;
+      } else {
+        btnJumpIn.textContent = '⚡ Dazwischen!';
+      }
       btnCatchUno.hidden = !catchTarget;
       btnCatchUno.dataset.targetId = catchTarget ? String(catchTarget.id || catchTarget.seat) : '';
       btnChallenge4.hidden = !canChallenge;

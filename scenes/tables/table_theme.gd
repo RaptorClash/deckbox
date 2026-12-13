@@ -80,8 +80,9 @@ func apply_quality_preset(preset: String) -> void:
 			if world_env and world_env.environment:
 				var env := world_env.environment
 				env.glow_enabled = true
-				env.glow_intensity = 0.45
-				env.glow_bloom = 0.08
+				env.glow_hdr_threshold = 1.35
+				env.glow_intensity = 0.18
+				env.glow_bloom = 0.02
 				env.ssao_enabled = false
 				env.fog_enabled = true
 				env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -94,11 +95,12 @@ func apply_quality_preset(preset: String) -> void:
 			if world_env and world_env.environment:
 				var env := world_env.environment
 				env.glow_enabled = true
-				env.glow_intensity = 0.95
-				env.glow_bloom = 0.22
+				env.glow_hdr_threshold = 1.35
+				env.glow_intensity = 0.30
+				env.glow_bloom = 0.04
 				env.ssao_enabled = true
-				env.ssao_radius = 0.9
-				env.ssao_intensity = 1.6
+				env.ssao_radius = 0.8
+				env.ssao_intensity = 1.35
 				env.fog_enabled = true
 				env.tonemap_mode = Environment.TONE_MAPPER_ACES
 

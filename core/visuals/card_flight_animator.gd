@@ -21,14 +21,14 @@ func get_speed_mode() -> String:
 func get_flight_duration() -> float:
 	match _speed_mode:
 		"instant": return 0.0
-		"fast": return 0.14
-		_: return 0.28
+		"fast": return 0.18
+		_: return 0.38
 
 func get_bot_delay() -> float:
 	match _speed_mode:
 		"instant": return 0.0
-		"fast": return 0.24
-		_: return 0.65
+		"fast": return 0.40
+		_: return 1.15
 
 func animate_3d_card_arc(
 	parent_3d: Node3D,
