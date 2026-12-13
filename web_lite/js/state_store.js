@@ -17,6 +17,7 @@ export class StateStore {
       activeColor: null,
       activeSide: 'light',
       pendingPenaltyDraws: 0,
+      canChallengePlusFour: false,
       rulesBook: null,
       drawPileCount: 0,
       direction: 1, // 1 (clockwise) or -1 (counter-clockwise)
@@ -211,57 +212,19 @@ export class StateStore {
 
     if (payload.my_player_id !== undefined) this._state.myPlayerId = payload.my_player_id;
     if (payload.my_seat !== undefined) this._state.mySeat = payload.my_seat;
-    if (Array.isArray(payload.my_hand)) {
-      this._state.myHand = payload.my_hand.filter(Boolean).map(card => {
-        const isPlayable = this._isCardPlayable(card);
-        return {
-          ...card,
-          playable: card.playable !== undefined ? card.playable : isPlayable
-        };
-      });
-    }
+    this._state.canChallengePlusFour = Boolean(payload.can_challenge_plus_four);
 
     this._computeIsMyTurn();
-  }
 
-  _applyLobbyStateUpdate(payload, seq) {
-    this._state.seq = seq;
-    const prev = this._state.lobbyState || {};
-    const phase = typeof payload.phase === 'string' ? payload.phase : (prev.phase || 'lobby');
-    this._state.lobbyState = {
-      phase,
-      gameId: payload.game_id ?? prev.gameId ?? 'uno',
-      gameName: payload.game_name ?? prev.gameName ?? 'Alle Ablegen!',
-      deckName: payload.deck_name ?? prev.deckName ?? 'Standard 108',
-      mode: payload.mode ?? prev.mode ?? '',
-      rulesSummary: Array.isArray(payload.rules_summary)
-        ? payload.rules_summary.map(String)
-        : (prev.rulesSummary || []),
-      roster: Array.isArray(payload.roster)
-        ? payload.roster.filter(Boolean).map(r => ({
-            client_id: String(r.client_id ?? ''),
-            name: String(r.name ?? 'Gast'),
-            role: String(r.role ?? 'player'),
-            requested_role: String(r.requested_role ?? r.role ?? 'player'),
-            status: String(r.status ?? 'connected')
-          }))
-        : (prev.roster || []),
-      roundResults: Array.isArray(payload.round_results)
-        ? payload.round_results.filter(Boolean).map(res => ({
-            seat: res.seat ?? 0,
-            name: String(res.name ?? ''),
-            score: Number(res.score ?? 0),
-            total_score: Number(res.total_score ?? 0),
-            won: Boolean(res.won)
-          }))
-        : (prev.roundResults || [])
-    };
-    if (phase === 'lobby') {
-      this._state.status = 'waiting';
-    } else if (phase === 'round_over') {
-      this._state.status = 'round_over';
-    } else if (phase === 'in_progress' && (this._state.status === 'idle' || this._state.status === 'waiting' || this._state.status === 'round_over')) {
-      this._state.status = 'in_progress';
+    if (Array.isArray(payload.my_hand)) {
+      const canPlayTurn = Boolean(this._state.isMyTurn && this._state.status !== 'round_over' && this._state.status !== 'match_over');
+      this._state.myHand = payload.my_hand.filter(Boolean).map(card => {
+        const matchPlayable = card.playable !== undefined ? Boolean(card.playable) : this._isCardPlayable(card);
+        return {
+          ...card,
+          playable: canPlayTurn ? matchPlayable : false
+        };
+      });
     }
   }
 

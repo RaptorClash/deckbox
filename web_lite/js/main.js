@@ -117,9 +117,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   let sortModeIndex = 0;
   let swipeThrowEnabled = localStorage.getItem('deckbox_swipe_throw') !== 'false';
   let vibrateEnabled = localStorage.getItem('deckbox_vibrate') !== 'false';
+  let handGridMode = localStorage.getItem('deckbox_hand_grid') === 'true';
   let prevIsMyTurn = false;
   let toastTimer = null;
+  let skipOverlayTimer = null;
   let wakeLockSentinel = null;
+  const prevCardCounts = new Map();
+  const recentDrawAnimatedAt = new Map();
 
   function showMobileToast(msg) {
     const toastEl = document.getElementById('mobile-toast');
@@ -201,6 +205,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     for (const p of players) {
       const chip = document.createElement('div');
       chip.className = 'opponent-chip';
+      chip.setAttribute('data-seat', String(p.seat));
       if (p.seat === state.turnSeat) chip.classList.add('opponent-chip--active');
       if (state.mySeat !== null && p.seat === state.mySeat) chip.classList.add('opponent-chip--self');
 
@@ -260,6 +265,120 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  function showSkipOverlay(playerName) {
+    const overlay = document.getElementById('skip-overlay');
+    const nameEl = document.getElementById('skip-overlay-name');
+    if (!overlay || !nameEl) return;
+    nameEl.textContent = `${playerName || 'Spieler'} setzt aus!`;
+    overlay.hidden = false;
+    overlay.classList.remove('skip-overlay--animate');
+    void overlay.offsetWidth;
+    overlay.classList.add('skip-overlay--animate');
+    if (skipOverlayTimer) clearTimeout(skipOverlayTimer);
+    skipOverlayTimer = setTimeout(() => {
+      overlay.hidden = true;
+      overlay.classList.remove('skip-overlay--animate');
+    }, 2200);
+  }
+
+  function animateStaggeredDraws(seat, count, state) {
+    const doc = globalThis.document;
+    const body = doc && doc.body;
+    const deckEl = doc && doc.getElementById('draw-deck-container');
+    if (!body || !deckEl || typeof deckEl.getBoundingClientRect !== 'function') return;
+
+    const isSelf = (state && state.mySeat !== null && state.mySeat !== undefined && Number(seat) === Number(state.mySeat));
+    const targetEl = isSelf
+      ? doc.getElementById('hand-container')
+      : (doc.querySelector(`.opponent-chip[data-seat="${seat}"]`) || doc.getElementById('opponents-strip'));
+    if (!targetEl || typeof targetEl.getBoundingClientRect !== 'function') return;
+
+    recentDrawAnimatedAt.set(Number(seat), Date.now());
+    const fromRect = deckEl.getBoundingClientRect();
+    const toRect = targetEl.getBoundingClientRect();
+    const startX = fromRect.left + fromRect.width * 0.5 - 24;
+    const startY = fromRect.top + fromRect.height * 0.5 - 34;
+    const endX = toRect.left + toRect.width * 0.5 - 24;
+    const endY = toRect.top + toRect.height * 0.5 - 34;
+
+    if (!isSelf && targetEl.classList) {
+      targetEl.classList.add('opponent-chip--draw-pulse');
+      setTimeout(() => targetEl.classList.remove('opponent-chip--draw-pulse'), 650);
+    }
+
+    const total = Math.min(Math.max(1, Number(count) || 1), 10);
+    for (let i = 0; i < total; i++) {
+      setTimeout(() => {
+        const cardFly = doc.createElement('div');
+        cardFly.className = 'card card--back flying-draw-card';
+        cardFly.style.left = `${startX}px`;
+        cardFly.style.top = `${startY}px`;
+        const logo = doc.createElement('span');
+        logo.className = 'card__back-logo';
+        logo.textContent = 'DeckBox';
+        cardFly.appendChild(logo);
+        body.appendChild(cardFly);
+
+        requestAnimationFrame(() => {
+          const dx = endX - startX + (i - (total - 1) * 0.5) * 6;
+          const dy = endY - startY;
+          cardFly.style.transform = `translate(${dx}px, ${dy}px) scale(${isSelf ? 1.0 : 0.62}) rotate(${(i % 2 === 0 ? 1 : -1) * 8}deg)`;
+          cardFly.style.opacity = '0.18';
+        });
+
+        setTimeout(() => {
+          if (cardFly.parentNode) cardFly.parentNode.removeChild(cardFly);
+        }, 380);
+      }, i * 110);
+    }
+  }
+
+  function openChallengeRevealModal(ev) {
+    const modal = document.getElementById('challenge-reveal-modal');
+    const titleEl = document.getElementById('challenge-reveal-title');
+    const subEl = document.getElementById('challenge-reveal-subtitle');
+    const cardsEl = document.getElementById('challenge-reveal-cards');
+    if (!modal || !cardsEl) return;
+
+    const won = Boolean(ev.challenge_won);
+    const offender = String(ev.offender_name || ev.offender_id || 'Spieler');
+    const challenger = String(ev.challenger_name || ev.challenger_id || 'Herausforderer');
+    const pen = Number(ev.penalty_applied || 4);
+
+    if (titleEl) {
+      titleEl.textContent = won
+        ? `🕵️ Bluff entlarvt! ${offender} zieht +${pen}`
+        : `❌ Kein Bluff! ${challenger} zieht +${pen}`;
+    }
+    if (subEl) {
+      subEl.textContent = `Aufgedeckte Hand von ${offender} (spielbare Alternativen sind gold markiert):`;
+    }
+
+    cardsEl.replaceChildren();
+    const hand = Array.isArray(ev.offender_hand) ? ev.offender_hand : [];
+    for (const cData of hand) {
+      if (!cData || typeof cData !== 'object') continue;
+      const guilty = Boolean(cData.could_have_played);
+      const slot = document.createElement('div');
+      slot.className = 'challenge-card-slot';
+      if (guilty) slot.classList.add('challenge-card-slot--guilty');
+      else slot.classList.add('challenge-card-slot--innocent');
+
+      const cardEl = cardRenderer.renderCard(cData, { isPlayable: guilty });
+      slot.appendChild(cardEl);
+
+      if (guilty) {
+        const badge = document.createElement('span');
+        badge.className = 'challenge-guilty-badge';
+        badge.textContent = '✓ Spielbar!';
+        slot.appendChild(badge);
+      }
+      cardsEl.appendChild(slot);
+    }
+
+    openDialog(modal);
+  }
+
   function playCardWithThrow(card, state, throwVector = null) {
     if (!card) return;
     if (!canActOnCard(state, card)) {
@@ -285,6 +404,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   function attachSwipeHandlers(handContainer, cardsToRender, state) {
     if (!swipeThrowEnabled) return;
     const cardEls = handContainer.querySelectorAll('.card--playable');
+    const discardEl = document.getElementById('discard-pile-container');
+
     cardEls.forEach((el) => {
       const cid = el.getAttribute('data-card-id');
       const cardObj = cardsToRender.find((c) => c && String(c.id) === cid);
@@ -295,6 +416,16 @@ window.addEventListener('DOMContentLoaded', async () => {
       let startTime = 0;
       let activePointerId = null;
       let dragging = false;
+      let dragPortal = null;
+
+      const cleanupDrag = () => {
+        el.classList.remove('card--dragging', 'card--drag-origin');
+        if (discardEl) discardEl.classList.remove('discard--drop-active');
+        if (dragPortal && dragPortal.parentNode) {
+          dragPortal.parentNode.removeChild(dragPortal);
+        }
+        dragPortal = null;
+      };
 
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0) return;
@@ -312,34 +443,71 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (activePointerId === null || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
         const dxPx = e.clientX - startX;
         const dyPx = e.clientY - startY;
-        if (!dragging && Math.hypot(dxPx, dyPx) > 10) {
+        if (!dragging && Math.hypot(dxPx, dyPx) > 10 && (dyPx < -5 || Math.abs(dyPx) >= Math.abs(dxPx) * 0.65)) {
           dragging = true;
-          el.classList.add('card--dragging');
+          const rect = el.getBoundingClientRect();
+          dragPortal = el.cloneNode(true);
+          dragPortal.classList.remove('card--drag-origin');
+          dragPortal.classList.add('card--drag-portal');
+          dragPortal.style.left = `${rect.left}px`;
+          dragPortal.style.top = `${rect.top}px`;
+          dragPortal.style.width = `${rect.width}px`;
+          dragPortal.style.height = `${rect.height}px`;
+          document.body.appendChild(dragPortal);
+          el.classList.add('card--drag-origin');
+          if (discardEl) discardEl.classList.add('discard--drop-active');
         }
-        if (dragging) {
+        if (dragging && dragPortal) {
           const tilt = Math.max(-22, Math.min(22, dxPx * 0.1));
-          el.style.transform = `translate(${dxPx}px, ${dyPx}px) rotate(${tilt}deg) scale(1.06)`;
+          dragPortal.style.transform = `translate(${dxPx}px, ${dyPx}px) rotate(${tilt}deg) scale(1.08)`;
         }
       });
 
       const finishPointer = (e, cancelled = false) => {
         if (activePointerId === null || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
-        const dxPx = (e.clientX ?? startX) - startX;
-        const dyPx = (e.clientY ?? startY) - startY;
+        const clientX = e.clientX ?? startX;
+        const clientY = e.clientY ?? startY;
+        const dxPx = clientX - startX;
+        const dyPx = clientY - startY;
         const dt = Math.max(0.04, (performance.now() - startTime) / 1000);
         const wasDragging = dragging;
+        const portalRef = dragPortal;
 
         activePointerId = null;
         dragging = false;
-        el.classList.remove('card--dragging');
-        el.style.transform = '';
+        dragPortal = null;
+        el.classList.remove('card--dragging', 'card--drag-origin');
+        if (discardEl) discardEl.classList.remove('discard--drop-active');
 
-        if (cancelled) return;
+        if (cancelled || !wasDragging) {
+          if (portalRef && portalRef.parentNode) portalRef.parentNode.removeChild(portalRef);
+          return;
+        }
 
         const vel = Math.hypot(dxPx, dyPx) / dt;
-        const isUpwardSwipe = wasDragging && (dyPx <= -34 || (dyPx <= -18 && vel >= 420));
+        let overDiscard = false;
+        if (discardEl && typeof discardEl.getBoundingClientRect === 'function') {
+          const dRect = discardEl.getBoundingClientRect();
+          overDiscard = clientY <= dRect.bottom + 48;
+        }
+        const isUpwardSwipe = (dyPx <= -40 || (dyPx <= -18 && vel >= 420) || (overDiscard && dyPx <= -16));
         if (isUpwardSwipe) {
           el.dataset.swipeHandled = '1';
+          if (portalRef && discardEl && typeof discardEl.getBoundingClientRect === 'function') {
+            const pRect = portalRef.getBoundingClientRect();
+            const dRect = discardEl.getBoundingClientRect();
+            const flyDx = (dRect.left + dRect.width * 0.5) - (pRect.left + pRect.width * 0.5);
+            const flyDy = (dRect.top + dRect.height * 0.5) - (pRect.top + pRect.height * 0.5);
+            portalRef.classList.add('card--drag-portal-fly');
+            portalRef.style.transform = `translate(${dxPx + flyDx}px, ${dyPx + flyDy}px) rotate(${Math.max(-14, Math.min(14, dxPx * 0.06))}deg) scale(0.92)`;
+            portalRef.style.opacity = '0.2';
+            setTimeout(() => {
+              if (portalRef.parentNode) portalRef.parentNode.removeChild(portalRef);
+            }, 220);
+          } else if (portalRef && portalRef.parentNode) {
+            portalRef.parentNode.removeChild(portalRef);
+          }
+
           const throwVec = {
             dx: Math.max(-1, Math.min(1, dxPx / 160)),
             dy: Math.max(0, Math.min(1, -dyPx / 220)),
@@ -348,6 +516,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             is_swipe: true
           };
           playCardWithThrow(cardObj, state, throwVec);
+        } else {
+          cleanupDrag();
+          if (portalRef && portalRef.parentNode) portalRef.parentNode.removeChild(portalRef);
         }
       };
 
@@ -361,6 +532,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!handContainer || roleController.getRole() !== 'player') return;
     const mode = SORT_MODES[sortModeIndex] || 'original';
     const cardsToRender = sortHand(state.myHand, mode, (c) => Boolean(c && c.playable));
+
+    handContainer.classList.toggle('hand-tray--waiting', !state.isMyTurn);
+    handContainer.classList.toggle('hand-tray--grid', handGridMode);
+    handContainer.classList.toggle('hand-tray--compact', !handGridMode && cardsToRender.length >= 8);
 
     cardRenderer.renderHand(cardsToRender, handContainer, {
       onClick: (card, e) => {
@@ -434,6 +609,15 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
       } else if (message.type === 'LOBBY_PREFS_REJECTED') {
         showMobileToast('Rollenänderung im laufenden Zug gesperrt.');
+      } else if (message.type === 'MATCH_EVENT') {
+        const ev = message.payload || {};
+        if (ev.type === 'CARD_DRAWN_EVENT') {
+          animateStaggeredDraws(ev.seat, ev.count, stateStore.getState());
+        } else if (ev.type === 'PLAYER_SKIPPED_EVENT') {
+          showSkipOverlay(ev.skipped_name || 'Spieler');
+        } else if (ev.type === 'PLUS_FOUR_CHALLENGE_REVEAL') {
+          openChallengeRevealModal(ev);
+        }
       } else {
         stateStore.applyMessage(message);
       }
@@ -539,7 +723,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         ? (state.myHand || []).find(c => c && c.color !== 'wild' && c.color === top.color && c.value === top.value)
         : null;
       const catchTarget = (state.players || []).find(p => p && p.seat !== state.mySeat && p.cardCount === 1 && !p.calledUno);
-      const canChallenge = Boolean(state.isMyTurn && Number(state.pendingPenaltyDraws || 0) >= 4 && top && top.value === 'wild_draw_four');
+      const canChallenge = Boolean(
+        state.canChallengePlusFour ||
+        (state.isMyTurn && Number(state.pendingPenaltyDraws || 0) >= 4 && top && String(top.value || '').includes('draw_four'))
+      );
 
       btnJumpIn.hidden = !jumpCard;
       btnJumpIn.dataset.cardId = jumpCard ? String(jumpCard.id) : '';
@@ -583,13 +770,59 @@ window.addEventListener('DOMContentLoaded', async () => {
     const penaltyBannerEl = document.getElementById('penalty-banner');
     if (penaltyBannerEl) {
       const draws = Number(state.pendingPenaltyDraws || 0);
-      if (draws > 0) {
-        penaltyBannerEl.textContent = `⚠️ Zieh-Strafe aktiv: +${draws} Karten`;
+      if (state.isMyTurn && draws > 0) {
+        penaltyBannerEl.textContent = `⚠️ Strafe für dich: +${draws} Karten`;
         penaltyBannerEl.classList.remove('penalty-banner--hidden');
       } else {
         penaltyBannerEl.textContent = '';
         penaltyBannerEl.classList.add('penalty-banner--hidden');
       }
+    }
+
+    // Detect card-count draws if no dedicated MATCH_EVENT already triggered
+    if (Array.isArray(state.players) && state.status === 'in_progress') {
+      const now = Date.now();
+      for (const p of state.players) {
+        const seatNum = Number(p.seat);
+        const curCnt = Number(p.cardCount ?? 0);
+        if (prevCardCounts.has(seatNum)) {
+          const prevCnt = prevCardCounts.get(seatNum);
+          const lastAnim = recentDrawAnimatedAt.get(seatNum) || 0;
+          if (curCnt > prevCnt && (now - lastAnim) > 450) {
+            animateStaggeredDraws(seatNum, curCnt - prevCnt, state);
+          }
+        }
+        prevCardCounts.set(seatNum, curCnt);
+      }
+    }
+
+    // Cannot-play / Waiting status indicator + draw pile emphasis
+    const hintEl = document.getElementById('hand-status-hint');
+    const btnDrawEl = document.getElementById('btn-draw');
+    const playableCount = Array.isArray(state.myHand)
+      ? state.myHand.filter(c => Boolean(c && c.playable)).length
+      : 0;
+    const drawsForHint = Number(state.pendingPenaltyDraws || 0);
+    if (hintEl) {
+      if (roleController.getRole() !== 'player' || state.status !== 'in_progress') {
+        hintEl.textContent = '';
+        hintEl.className = 'hand-status-hint hand-status-hint--hidden';
+      } else if (!state.isMyTurn) {
+        hintEl.textContent = '⏳ Warte auf deinen Zug...';
+        hintEl.className = 'hand-status-hint hand-status-hint--waiting';
+      } else if (playableCount === 0 && drawsForHint > 0) {
+        hintEl.textContent = `⚠️ Keine Konterkarte — bitte Strafe (+${drawsForHint}) ziehen!`;
+        hintEl.className = 'hand-status-hint hand-status-hint--danger';
+      } else if (playableCount === 0) {
+        hintEl.textContent = '🚫 Keine passende Karte — bitte Karte ziehen!';
+        hintEl.className = 'hand-status-hint hand-status-hint--warn';
+      } else {
+        hintEl.textContent = '';
+        hintEl.className = 'hand-status-hint hand-status-hint--hidden';
+      }
+    }
+    if (btnDrawEl) {
+      btnDrawEl.classList.toggle('btn--draw-highlight', Boolean(state.isMyTurn && playableCount === 0 && state.status === 'in_progress'));
     }
 
     // 2. Discard Pile (Layered Organic Stack using Synced Placement)
@@ -653,6 +886,26 @@ window.addEventListener('DOMContentLoaded', async () => {
       btnSortPlayable.classList.toggle('btn--sort-active', mode !== 'original');
       renderMyHand(stateStore.getState());
     });
+  }
+
+  const btnHandLayout = document.getElementById('btn-hand-layout');
+  if (btnHandLayout) {
+    const syncLayoutBtn = () => {
+      btnHandLayout.textContent = handGridMode ? '📏 Reihe' : '▦ Raster';
+      btnHandLayout.classList.toggle('btn--sort-active', handGridMode);
+    };
+    syncLayoutBtn();
+    btnHandLayout.addEventListener('click', () => {
+      handGridMode = !handGridMode;
+      localStorage.setItem('deckbox_hand_grid', handGridMode ? 'true' : 'false');
+      syncLayoutBtn();
+      renderMyHand(stateStore.getState());
+    });
+  }
+
+  const btnCloseChallengeReveal = document.getElementById('btn-close-challenge-reveal');
+  if (btnCloseChallengeReveal) {
+    btnCloseChallengeReveal.addEventListener('click', () => closeDialog(document.getElementById('challenge-reveal-modal')));
   }
 
   const lobbyPrefsForm = document.getElementById('lobby-prefs-form');

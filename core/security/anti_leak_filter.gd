@@ -171,7 +171,13 @@ static func filter_player_view(game: Object, player_id: String) -> Dictionary:
 			if p is Dictionary and str(p.get("player_id", "")) == player_id:
 				my_seat = int(p.get("seat", -1))
 				break
+	var turn_seat_i := int(view.get("turn_seat", -1))
 	view["my_seat"] = my_seat
+	view["is_my_turn"] = (my_seat >= 0 and my_seat == turn_seat_i)
+	if game.has_method("can_challenge_plus_four"):
+		view["can_challenge_plus_four"] = bool(game.can_challenge_plus_four(player_id))
+	else:
+		view["can_challenge_plus_four"] = false
 
 	var raw_hand: Array = []
 	if game.has_method("get_player_hand"):

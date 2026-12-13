@@ -63,14 +63,18 @@
       <!-- Spectator Overlay (Visible only in Spectator role) -->
       <div id="spectator-overlay" class="spectator-watermark" aria-live="polite">Spectator Mode (Read-Only)</div>
 
+      <!-- Turn / Cannot-Play Status Hint (Visible in Player role) -->
+      <div id="hand-status-hint" class="hand-status-hint hand-status-hint--hidden" aria-live="polite"></div>
+
       <!-- Player Hand Container (Visible only in Player role) -->
       <section id="hand-container" class="hand-tray" aria-label="Your Hand"></section>
 
       <!-- Player Action Bar (Visible only in Player role) -->
       <nav id="player-actions" class="action-bar" aria-label="Player Actions">
         <button id="btn-sort-playable" class="btn btn--sort" type="button">✨ Spielbare</button>
+        <button id="btn-hand-layout" class="btn btn--sort" type="button" title="Hand-Ansicht wechseln">▦ Ansicht</button>
         <button id="btn-draw" class="btn btn--action btn--draw" disabled>Karte ziehen</button>
-        <button id="btn-uno" class="btn btn--action btn--uno">LETZTE!</button>
+        <button id="btn-uno" class="btn btn--action btn--uno" disabled>LETZTE!</button>
       </nav>
     </main>
 
@@ -123,6 +127,22 @@
     </section>
 
     <div id="mobile-toast" class="mobile-toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Centered Big Skip Overlay (replaces small snackbox for skips) -->
+    <div id="skip-overlay" class="skip-overlay" role="status" aria-live="polite" hidden>
+      <div class="skip-overlay__icon" aria-hidden="true">🚫</div>
+      <div id="skip-overlay-name" class="skip-overlay__name"></div>
+    </div>
+
+    <!-- +4 Challenge Reveal Modal -->
+    <dialog id="challenge-reveal-modal" class="modal-dialog modal-dialog--wide">
+      <div class="modal-header-row">
+        <h3 id="challenge-reveal-title" class="modal-title">+4 Anzweiflung</h3>
+        <button id="btn-close-challenge-reveal" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <p id="challenge-reveal-subtitle" class="challenge-reveal-subtitle"></p>
+      <div id="challenge-reveal-cards" class="modal-scroll-body challenge-reveal-grid"></div>
+    </dialog>
 
     <!-- Wild Color Picker Modal -->
     <dialog id="color-picker-modal" class="modal-dialog">

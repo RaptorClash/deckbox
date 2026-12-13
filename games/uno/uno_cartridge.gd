@@ -552,6 +552,7 @@ func _apply_card_action_effects(player_id: String, card: Dictionary, action: Dic
 					"penalty": pen,
 					"card_ids": drawn_ids
 				}
+				out_events.append({ "type": "PENALTY_DRAWN", "player_id": next_pid, "seat": next_s, "count": pen, "immediate": true })
 				_emit_skip_event(next_s, out_events)
 				_advance_turn(2)
 
@@ -745,7 +746,8 @@ func _handle_draw_card(player_id: String, _action: Dictionary) -> Dictionary:
 				player_hands[player_id].append(drawn)
 		if player_hands.get(player_id, []).size() > 1:
 			player_map[player_id]["called_uno"] = false
-		events.append({ "type": "PENALTY_DRAWN", "count": drawn_total, "player_id": player_id })
+		var pen_seat := int(player_map.get(player_id, {}).get("seat", current_turn_seat))
+		events.append({ "type": "PENALTY_DRAWN", "count": drawn_total, "player_id": player_id, "seat": pen_seat })
 		pending_penalty_draws = 0
 		last_penalty_step = 0
 		var elim_evs = _check_mercy_elimination()
@@ -754,15 +756,16 @@ func _handle_draw_card(player_id: String, _action: Dictionary) -> Dictionary:
 			_advance_turn(1)
 		return { "success": true, "events": events }
 
-	if house_rules.draw_to_match:
+	elif house_rules.draw_to_match:
 		var events: Array[Dictionary] = []
 		var found_playable = false
+		var draw_seat := int(player_map.get(player_id, {}).get("seat", current_turn_seat))
 		for _i in range(20):
 			var drawn = _draw_card()
 			if drawn == null:
 				break
 			player_hands[player_id].append(drawn)
-			events.append({ "type": "CARD_DRAWN", "player_id": player_id })
+			events.append({ "type": "CARD_DRAWN", "player_id": player_id, "seat": draw_seat })
 			if uno_rules.is_card_matching(drawn, get_top_discard(), active_color):
 				found_playable = true
 				break
@@ -777,9 +780,10 @@ func _handle_draw_card(player_id: String, _action: Dictionary) -> Dictionary:
 	# Standard single card draw
 	var drawn = _draw_card()
 	var events: Array[Dictionary] = []
+	var std_seat := int(player_map.get(player_id, {}).get("seat", current_turn_seat))
 	if drawn != null:
 		player_hands[player_id].append(drawn)
-		events.append({ "type": "CARD_DRAWN", "player_id": player_id })
+		events.append({ "type": "CARD_DRAWN", "player_id": player_id, "seat": std_seat })
 	if player_hands.get(player_id, []).size() > 1:
 		player_map[player_id]["called_uno"] = false
 

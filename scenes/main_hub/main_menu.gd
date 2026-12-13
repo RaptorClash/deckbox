@@ -2720,6 +2720,13 @@ func _on_active_match_state_changed(_pub_state: Dictionary) -> void:
 		_refresh_lobby_roster_ui()
 		_broadcast_lobby_state()
 
+func _on_active_match_event_occurred(event_data: Dictionary) -> void:
+	if _ws_host == null or not _is_hosting:
+		return
+	if event_data.is_empty():
+		return
+	_ws_host.broadcast(_ws_host.build_envelope("MATCH_EVENT", event_data))
+
 func _broadcast_match_state_to_ws_clients() -> void:
 	if _ws_host == null or _active_uno_view == null or _active_uno_view.cartridge == null:
 		return
@@ -2945,6 +2952,8 @@ func start_uno_match(custom_options: Dictionary = {}) -> bool:
 		_active_uno_view.back_requested.connect(_on_match_back_requested)
 	if _active_uno_view.has_signal("match_state_changed"):
 		_active_uno_view.match_state_changed.connect(_on_active_match_state_changed)
+	if _active_uno_view.has_signal("match_event_occurred"):
+		_active_uno_view.match_event_occurred.connect(_on_active_match_event_occurred)
 	if _active_uno_view.has_method("configure_match"):
 		_active_uno_view.configure_match(opts)
 

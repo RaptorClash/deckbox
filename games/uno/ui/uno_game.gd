@@ -5,6 +5,7 @@ extends Control
 
 signal back_requested
 signal match_state_changed(pub_state: Dictionary)
+signal match_event_occurred(event_data: Dictionary)
 
 const UnoCartridgeScript = preload("res://games/uno/uno_cartridge.gd")
 const UnoRulesScript = preload("res://games/uno/uno_rules.gd")
@@ -43,6 +44,7 @@ const CARD_COLORS: Dictionary = {
 }
 
 const VALID_VIEW_MODES: Array[String] = ["full_3d", "hybrid_25d", "clean_25d", "table_role"]
+const IN_GAME_VIEW_MODES: Array[String] = ["full_3d", "hybrid_25d", "clean_25d"]
 const VIEW_MODE_LABELS: Dictionary = {
 	"full_3d": "Full 3D",
 	"hybrid_25d": "Hybrid 2.5D",
@@ -84,6 +86,11 @@ var _expired_reaction_signatures: Dictionary = {}
 var _pending_jump_in_card: Dictionary = {}
 var _last_skipped_seat: int = -1
 var _skip_banner_time_left: float = 0.0
+var _explicit_match_started: bool = false
+var skip_overlay: PanelContainer = null
+var skip_overlay_name_label: Label = null
+var turn_hint_panel: PanelContainer = null
+var turn_hint_label: Label = null
 
 var active_table_3d: Node3D = null
 var direction_ring_3d: Node3D = null
@@ -207,8 +214,10 @@ func _ready() -> void:
 	_bot_turn_timer.timeout.connect(_on_bot_turn_timer_timeout)
 	add_child(_bot_turn_timer)
 
+	_init_ux_polish_overlays()
 	_init_drawer_controls()
 	configure_match({ "mode": "solo", "theme": active_theme_id, "quality": active_quality_preset, "location_id": active_location_id, "jukebox_mode": active_jukebox_mode })
+	_explicit_match_started = false
 	apply_language()
 	resized.connect(apply_responsive_hud)
 	apply_responsive_hud()
@@ -254,6 +263,79 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 	if hand_fan_root != null:
 		var show_br := bottom_right_actions != null and bottom_right_actions.visible
 		hand_fan_root.offset_right = -(br_w + 26.0) if show_br else 0.0
+
+	if turn_hint_panel != null:
+		var hint_w := minf(420.0, vp.x - 40.0)
+		var hint_bottom := -210.0 if (hand_fan_root != null and hand_fan_root.visible) else -170.0
+		turn_hint_panel.anchor_left = 0.5
+		turn_hint_panel.anchor_right = 0.5
+		turn_hint_panel.anchor_top = 1.0
+		turn_hint_panel.anchor_bottom = 1.0
+		turn_hint_panel.offset_left = -hint_w * 0.5
+		turn_hint_panel.offset_right = hint_w * 0.5
+		turn_hint_panel.offset_top = hint_bottom - 38.0
+		turn_hint_panel.offset_bottom = hint_bottom
+
+	if skip_overlay != null:
+		var sk_w := minf(380.0, vp.x - 48.0)
+		skip_overlay.anchor_left = 0.5
+		skip_overlay.anchor_right = 0.5
+		skip_overlay.anchor_top = 0.5
+		skip_overlay.anchor_bottom = 0.5
+		skip_overlay.offset_left = -sk_w * 0.5
+		skip_overlay.offset_right = sk_w * 0.5
+		skip_overlay.offset_top = -110.0
+		skip_overlay.offset_bottom = 110.0
+
+func _init_ux_polish_overlays() -> void:
+	if hud_layer == null:
+		return
+	if skip_overlay == null:
+		skip_overlay = PanelContainer.new()
+		skip_overlay.name = "SkipOverlay"
+		skip_overlay.visible = false
+		skip_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		skip_overlay.z_index = 60
+		skip_overlay.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.18, 0.05, 0.07, 0.94), Color(1.0, 0.36, 0.30, 0.96), 24, 22))
+		var sk_vbox := VBoxContainer.new()
+		sk_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		sk_vbox.add_theme_constant_override("separation", 6)
+		sk_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var icon_lbl := Label.new()
+		icon_lbl.name = "SkipOverlayIconLabel"
+		icon_lbl.text = "🚫"
+		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon_lbl.add_theme_font_size_override("font_size", 84)
+		icon_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32, 1.0))
+		icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sk_vbox.add_child(icon_lbl)
+		skip_overlay_name_label = Label.new()
+		skip_overlay_name_label.name = "SkipOverlayNameLabel"
+		skip_overlay_name_label.text = ""
+		skip_overlay_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		skip_overlay_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		skip_overlay_name_label.add_theme_font_size_override("font_size", 26)
+		skip_overlay_name_label.add_theme_color_override("font_color", Color.WHITE)
+		skip_overlay_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sk_vbox.add_child(skip_overlay_name_label)
+		skip_overlay.add_child(sk_vbox)
+		hud_layer.add_child(skip_overlay)
+
+	if turn_hint_panel == null:
+		turn_hint_panel = PanelContainer.new()
+		turn_hint_panel.name = "TurnHintPanel"
+		turn_hint_panel.visible = false
+		turn_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		turn_hint_panel.z_index = 25
+		turn_hint_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.08, 0.11, 0.17, 0.90), Color(1.0, 0.72, 0.25, 0.85), 999, 10))
+		turn_hint_label = Label.new()
+		turn_hint_label.name = "TurnHintLabel"
+		turn_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		turn_hint_label.add_theme_font_size_override("font_size", 14)
+		turn_hint_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.55, 1.0))
+		turn_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		turn_hint_panel.add_child(turn_hint_label)
+		hud_layer.add_child(turn_hint_panel)
 
 func _set_rel_text(rel_path: String, key: String, params: Dictionary = {}) -> void:
 	var n = get_node_or_null(rel_path)
@@ -358,8 +440,11 @@ func _process(delta: float) -> void:
 	_tick_reaction_timer(delta)
 	if _skip_banner_time_left > 0.0:
 		_skip_banner_time_left = maxf(0.0, _skip_banner_time_left - delta)
-		if _skip_banner_time_left <= 0.0 and skip_banner_panel != null:
-			skip_banner_panel.visible = false
+		if _skip_banner_time_left <= 0.0:
+			if skip_banner_panel != null:
+				skip_banner_panel.visible = false
+			if skip_overlay != null:
+				skip_overlay.visible = false
 			_last_skipped_seat = -1
 
 func _animate_3d_player_hand_hover(delta: float) -> void:
@@ -403,8 +488,6 @@ func _init_drawer_controls() -> void:
 		view_mode_option.set_item_metadata(1, "hybrid_25d")
 		view_mode_option.add_item("Clean 2.5D (Low-Spec)", 2)
 		view_mode_option.set_item_metadata(2, "clean_25d")
-		view_mode_option.add_item("TV-Tisch-Modus", 3)
-		view_mode_option.set_item_metadata(3, "table_role")
 
 	if skin_option != null:
 		skin_option.clear()
@@ -574,6 +657,8 @@ func configure_match(options: Dictionary = {}) -> void:
 	_skip_banner_time_left = 0.0
 	if skip_banner_panel != null:
 		skip_banner_panel.visible = false
+	if skip_overlay != null:
+		skip_overlay.visible = false
 	if center_reaction_panel != null:
 		center_reaction_panel.visible = false
 	_round_recorded = false
@@ -598,9 +683,11 @@ func configure_match(options: Dictionary = {}) -> void:
 	active_card_skin = CardTextureGenScript.normalize_skin(skin_m)
 	_sync_option_by_meta(skin_option, active_card_skin)
 	active_view_mode = view_m if view_m in VALID_VIEW_MODES else "full_3d"
+	_explicit_match_started = false
 	set_table_theme(theme_id)
 	set_quality_preset(quality)
-	set_view_mode(active_view_mode)
+	set_view_mode(active_view_mode, true)
+	_explicit_match_started = true
 	if rules_btn != null:
 		rules_btn.visible = not _get_active_rules_book().is_empty()
 	if sfx_player != null:
@@ -623,10 +710,14 @@ func _update_table_qr_badge(options: Dictionary) -> void:
 		if table_qr_pin != null:
 			table_qr_pin.text = "TV-Tisch-Ansicht"
 
-func set_view_mode(mode: String) -> void:
+func set_view_mode(mode: String, allow_table_role: bool = false) -> void:
 	var m = mode.to_lower().strip_edges()
 	if not (m in VALID_VIEW_MODES):
 		m = "full_3d"
+	if m == "table_role" and not allow_table_role and _explicit_match_started and active_view_mode != "table_role":
+		_sync_option_by_meta(view_mode_option, active_view_mode)
+		_show_status_toast("TV-Tisch-Modus kann im laufenden Spiel nicht gewählt werden.")
+		return
 	active_view_mode = m
 
 	_sync_option_by_meta(view_mode_option, active_view_mode)
@@ -709,12 +800,30 @@ func set_table_theme(theme_id: String) -> void:
 					_sync_3d_table_state(cartridge.get_public_state(), cartridge.get_player_view(current_player_id))
 
 func set_quality_preset(preset: String) -> void:
-	active_quality_preset = preset.to_lower()
+	var p := preset.to_lower().strip_edges()
+	if not (p in ["low", "medium", "high"]):
+		p = "high"
+	active_quality_preset = p
 	_sync_option_by_meta(quality_option, active_quality_preset)
 	if active_table_3d != null and active_table_3d.has_method("apply_quality_preset"):
 		active_table_3d.apply_quality_preset(active_quality_preset)
 	if table_viewport != null:
-		table_viewport.msaa_3d = Viewport.MSAA_4X if active_quality_preset == "high" else (Viewport.MSAA_2X if active_quality_preset == "medium" else Viewport.MSAA_DISABLED)
+		match active_quality_preset:
+			"low":
+				table_viewport.msaa_3d = Viewport.MSAA_DISABLED
+				table_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+				table_viewport.scaling_3d_scale = 0.72
+				table_viewport.positional_shadow_atlas_size = 512
+			"medium":
+				table_viewport.msaa_3d = Viewport.MSAA_2X
+				table_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+				table_viewport.scaling_3d_scale = 0.90
+				table_viewport.positional_shadow_atlas_size = 2048
+			_:
+				table_viewport.msaa_3d = Viewport.MSAA_4X
+				table_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+				table_viewport.scaling_3d_scale = 1.0
+				table_viewport.positional_shadow_atlas_size = 4096
 
 func _sync_option_by_meta(opt: OptionButton, meta_val: String) -> void:
 	if opt == null:
@@ -990,6 +1099,7 @@ func _rebuild_player_hand_3d(my_view: Dictionary, total_players: int, my_seat: i
 	var spacing = minf(0.102 * hand_cam_scale, max_span / float(maxi(1, hand_len)))
 	var card_scale_val = clampf(2.25 - float(maxi(0, hand_len - 10)) * 0.045, 1.45, 2.25) * hand_cam_scale
 
+	var is_my_turn := bool(my_view.get("is_my_turn", false))
 	for idx in range(hand_len):
 		var c_data = hand_cards[idx]
 		if not (c_data is Dictionary):
@@ -1000,7 +1110,7 @@ func _rebuild_player_hand_3d(my_view: Dictionary, total_players: int, my_seat: i
 
 		var off = float(idx) - float(hand_len - 1) * 0.5
 		var is_masked = bool(c_data.get("masked", false))
-		var playable = bool(c_data.get("playable", false)) and not is_masked
+		var playable = is_my_turn and bool(c_data.get("playable", false)) and not is_masked
 		var arch_y = -absf(off) * 0.0045
 		var shingle_z = float(idx) * 0.0024 + (0.014 if playable else -0.006)
 		var base_pos = seat0_pos + Vector3(off * spacing, 0.14 * hand_cam_scale + arch_y + (0.016 if playable else 0.0), 0.14 + shingle_z)
@@ -1404,23 +1514,42 @@ func refresh_display() -> void:
 	if color_wheel != null and color_wheel.has_method("set_dark_side"):
 		color_wheel.set_dark_side(cur_side == "dark")
 
+	var my_seat: int = int(my_view.get("my_seat", -1))
+	var turn_s: int = int(pub_state.get("current_turn_seat", 0))
+	var is_local_turn: bool = (not curtain_shown) and (active_view_mode != "table_role") and (not bool(cartridge.is_round_over())) and (my_seat >= 0) and (turn_s == my_seat)
+	my_view["is_my_turn"] = is_local_turn
+
 	if color_dot != null:
 		color_dot.color = CARD_COLORS.get(display_col, CARD_COLORS["wild"])
 	if active_color_label != null:
 		var side_tag = I18nServiceScript.t("hud.dark_tag") if cur_side == "dark" else ""
 		active_color_label.text = I18nServiceScript.t("hud.deck_status", {"color": display_col.to_upper(), "sym": sym, "count": draw_cnt, "side": side_tag})
 	if penalty_label != null:
-		penalty_label.visible = pen > 0
+		penalty_label.visible = (pen > 0 and is_local_turn)
 		penalty_label.text = I18nServiceScript.t("hud.penalty_label", {"count": pen})
 
 	if turn_label != null:
-		var turn_s = int(pub_state.get("current_turn_seat", 0))
 		var active_p = cartridge.get_player_by_seat(turn_s)
 		var dir_text = "↻" if int(pub_state.get("direction", 1)) == 1 else "↺"
 		turn_label.text = I18nServiceScript.t("hud.turn_label", {"player": str(active_p.get("name", "Player")), "dir": dir_text})
 
+	# Count playable cards only when it is local player's turn
+	var playable_count := 0
+	var my_hand_arr: Array = my_view.get("hand", [])
+	if is_local_turn:
+		for hc in my_hand_arr:
+			if hc is Dictionary and bool(hc.get("playable", false)) and not bool(hc.get("masked", false)):
+				playable_count += 1
+
 	if draw_pile_btn != null:
-		draw_pile_btn.text = I18nServiceScript.t("hud.draw_penalty_btn", {"count": pen}) if pen > 0 else I18nServiceScript.t("hud.draw_btn", {"count": draw_cnt})
+		draw_pile_btn.disabled = not is_local_turn
+		draw_pile_btn.text = I18nServiceScript.t("hud.draw_penalty_btn", {"count": pen}) if (is_local_turn and pen > 0) else I18nServiceScript.t("hud.draw_btn", {"count": draw_cnt})
+		if not is_local_turn:
+			draw_pile_btn.modulate = Color(0.55, 0.58, 0.65, 0.62)
+		elif playable_count == 0:
+			draw_pile_btn.modulate = Color(1.22, 1.05, 0.65, 1.0)
+		else:
+			draw_pile_btn.modulate = Color.WHITE
 
 	# 3. 3D Table Update
 	_update_3d_discard_tint(display_col)
@@ -1433,10 +1562,35 @@ func refresh_display() -> void:
 	_rebuild_opponent_badges(pub_state, my_view)
 	_rebuild_host_roster_strip(pub_state, my_view)
 
-	# 6. Highlight UNO button & update Challenge / Hand Tools visibility
+	# 6. Highlight/Disable UNO button, Turn Hint & Challenge / Hand Tools visibility
 	if uno_call_btn != null:
-		var my_len = my_view.get("hand", []).size()
-		uno_call_btn.modulate = Color(1.15, 1.15, 1.15) if my_len <= 2 else Color(0.92, 0.92, 0.96, 0.85)
+		var my_len = my_hand_arr.size()
+		uno_call_btn.disabled = not is_local_turn
+		if not is_local_turn:
+			uno_call_btn.modulate = Color(0.55, 0.58, 0.65, 0.55)
+		else:
+			uno_call_btn.modulate = Color(1.15, 1.15, 1.15) if my_len <= 2 else Color(0.96, 0.96, 1.0, 0.92)
+
+	if turn_hint_panel != null and turn_hint_label != null:
+		if curtain_shown or active_view_mode == "table_role" or cartridge.is_round_over():
+			turn_hint_panel.visible = false
+		elif not is_local_turn:
+			turn_hint_panel.visible = true
+			turn_hint_label.text = "⏳ Warte auf deinen Zug..."
+			turn_hint_label.add_theme_color_override("font_color", Color(0.75, 0.80, 0.90, 0.95))
+			turn_hint_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.08, 0.11, 0.17, 0.86), Color(0.45, 0.52, 0.65, 0.55), 999, 8))
+		elif playable_count == 0 and pen > 0:
+			turn_hint_panel.visible = true
+			turn_hint_label.text = "⚠️ Keine Konterkarte — bitte Strafe (+%d) ziehen!" % pen
+			turn_hint_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.68, 1.0))
+			turn_hint_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.28, 0.08, 0.10, 0.92), Color(1.0, 0.35, 0.32, 0.92), 999, 8))
+		elif playable_count == 0:
+			turn_hint_panel.visible = true
+			turn_hint_label.text = "🚫 Keine passende Karte — bitte ziehen!"
+			turn_hint_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45, 1.0))
+			turn_hint_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.18, 0.13, 0.05, 0.92), Color(1.0, 0.72, 0.22, 0.92), 999, 8))
+		else:
+			turn_hint_panel.visible = false
 
 	if catch_uno_btn != null:
 		var can_catch = (not curtain_shown) and (active_view_mode != "table_role") and (not cartridge.is_round_over()) and (not cartridge.get_catchable_uno_players(current_player_id).is_empty())
@@ -1564,12 +1718,13 @@ func _rebuild_25d_hand_fan(my_view: Dictionary) -> void:
 	var total_span = float(count - 1) * step_x + card_w
 	var start_x = maxf(16.0, (layer_w - total_span) * 0.5)
 
+	var is_my_turn := bool(my_view.get("is_my_turn", false))
 	for idx in range(count):
 		var card = hand[idx]
 		if not (card is Dictionary):
 			continue
 		var is_masked = bool(card.get("masked", false))
-		var playable = bool(card.get("playable", false)) and not is_masked
+		var playable = is_my_turn and bool(card.get("playable", false)) and not is_masked
 		var c_id = str(card.get("id", ""))
 
 		var card_btn = TextureButton.new()
@@ -1892,9 +2047,8 @@ func _on_draw_pile_btn_pressed() -> void:
 	var from_seat = int(pub_before.get("current_turn_seat", 0))
 	var res = cartridge.handle_action(current_player_id, { "type": "ACTION_DRAW_CARD" })
 	if res.get("success", false):
-		if sfx_player != null:
-			sfx_player.play_draw_pop()
-		_animate_draw_to_seat(from_seat, true)
+		var draw_cnt := _count_drawn_cards_from_events(res.get("events", []))
+		_animate_staggered_draws_to_seat(from_seat, draw_cnt, true)
 		_post_human_turn()
 	else:
 		_show_status_toast(str(res.get("error", I18nServiceScript.t("hud.draw_blocked_toast"))))
@@ -1952,8 +2106,18 @@ func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dicti
 					animator.animate_special_callout(hud_layer, "+%d STAPEL!" % int(ev.get("penalty", 2)), Color(1.0, 0.42, 0.16))
 			elif ev_type == "PENALTY_DRAWN":
 				is_special = true
+				var p_cnt := maxi(1, int(ev.get("count", 2)))
 				if animator != null:
-					animator.animate_special_callout(hud_layer, "+%d KARTEN!" % int(ev.get("count", 2)), Color(1.0, 0.30, 0.25))
+					animator.animate_special_callout(hud_layer, "+%d KARTEN!" % p_cnt, Color(1.0, 0.30, 0.25))
+				if bool(ev.get("immediate", false)) and ev.has("seat"):
+					_animate_staggered_draws_to_seat(int(ev.get("seat", 0)), p_cnt, false)
+			elif ev_type == "COLOR_ROULETTE_DRAWN":
+				is_special = true
+				var cr_pid := str(ev.get("player_id", ""))
+				var cr_cnt := maxi(1, int(ev.get("count", 1)))
+				var cr_seat := int(cartridge.player_map.get(cr_pid, {}).get("seat", -1)) if cartridge != null else -1
+				if cr_seat >= 0:
+					_animate_staggered_draws_to_seat(cr_seat, cr_cnt, false)
 			elif ev_type == "DECK_FLIPPED":
 				is_special = true
 				if animator != null:
@@ -1980,9 +2144,7 @@ func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dicti
 				_last_skipped_seat = int(ev.get("skipped_seat", -1))
 				_skip_banner_time_left = 2.4
 				var sk_name := str(ev.get("skipped_name", "Player"))
-				if skip_banner_panel != null and skip_banner_label != null:
-					skip_banner_label.text = I18nServiceScript.t("ui.game.skip_banner", { "player": sk_name })
-					skip_banner_panel.visible = true
+				_show_skip_overlay(sk_name, _last_skipped_seat)
 			elif ev_type == "PLAYER_FINISHED":
 				is_special = true
 				_show_status_toast(I18nServiceScript.t("ui.game.player_finished_toast", {
@@ -1995,7 +2157,6 @@ func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dicti
 		is_special = true
 		if animator != null:
 			match val_str:
-				"skip": animator.animate_special_callout(hud_layer, "AUSSETZEN ⊘", Color(0.95, 0.35, 0.35))
 				"reverse": animator.animate_special_callout(hud_layer, "RICHTUNGSWECHSEL ⇄", Color(0.28, 0.80, 1.0))
 				"draw_two": animator.animate_special_callout(hud_layer, "+2 ZIEHEN!", Color(1.0, 0.65, 0.15))
 				"draw_four", "wild_reverse_draw_four": animator.animate_special_callout(hud_layer, "+4 BRUTAL!", Color(1.0, 0.40, 0.16))
@@ -2023,6 +2184,38 @@ func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dicti
 		var to_rot = Vector3(0.0, land_yaw, 0.0)
 		animator.animate_3d_card_arc(active_table_3d, CardMeshScene, played_card, from_pos, to_pos, to_rot, Vector3.ONE * 2.15, active_card_skin, colorblind_mode, face_up, Callable(), card_placement)
 
+func _show_skip_overlay(sk_name: String, skipped_seat: int = -1) -> void:
+	if skip_banner_panel != null:
+		skip_banner_panel.visible = false
+	if skip_overlay != null and skip_overlay_name_label != null:
+		skip_overlay_name_label.text = "%s setzt aus!" % sk_name
+		skip_overlay.visible = true
+		if is_inside_tree() and animator != null and animator.get_flight_duration() > 0.0:
+			skip_overlay.pivot_offset = skip_overlay.size * 0.5
+			skip_overlay.scale = Vector2(0.72, 0.72)
+			skip_overlay.modulate.a = 0.0
+			var tw := create_tween()
+			tw.set_parallel(true)
+			tw.tween_property(skip_overlay, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(skip_overlay, "modulate:a", 1.0, 0.14)
+	match_event_occurred.emit({
+		"type": "PLAYER_SKIPPED_EVENT",
+		"skipped_name": sk_name,
+		"skipped_seat": skipped_seat
+	})
+
+func _count_drawn_cards_from_events(events: Array) -> int:
+	var total := 0
+	for ev in events:
+		if not (ev is Dictionary):
+			continue
+		var et := str(ev.get("type", ""))
+		if et == "PENALTY_DRAWN" or et == "COLOR_ROULETTE_DRAWN" or et == "UNO_CAUGHT":
+			total += maxi(1, int(ev.get("count", 1)))
+		elif et == "CARD_DRAWN":
+			total += 1
+	return maxi(1, total)
+
 func _animate_draw_to_seat(seat_idx: int, face_up: bool) -> void:
 	if animator == null or active_table_3d == null or draw_pile_3d_root == null:
 		return
@@ -2030,6 +2223,33 @@ func _animate_draw_to_seat(seat_idx: int, face_up: bool) -> void:
 	var from_pos = draw_pile_3d_root.global_position + Vector3(0.0, 0.03, 0.0)
 	var to_pos = _get_seat_3d_anchor(seat_idx, total_p, 0) + Vector3(0.0, 0.08, 0.0)
 	animator.animate_3d_card_arc(active_table_3d, CardMeshScene, { "masked": true }, from_pos, to_pos, Vector3(45.0, 0.0, 0.0 if face_up else 180.0), Vector3.ONE * 1.9, active_card_skin, colorblind_mode, false)
+
+func _animate_staggered_draws_to_seat(seat_idx: int, count: int, face_up: bool, emit_ws_event: bool = true) -> void:
+	var draw_n := clampi(count, 1, 10)
+	if emit_ws_event:
+		match_event_occurred.emit({
+			"type": "CARD_DRAWN_EVENT",
+			"seat": seat_idx,
+			"count": maxi(1, count)
+		})
+	var dur: float = float(animator.get_flight_duration()) if animator != null else 0.0
+	if dur <= 0.0 or not is_inside_tree():
+		return
+	var stagger := 0.06 if active_bot_speed == "fast" else 0.11
+	var gen := _match_gen_id
+	for i in range(draw_n):
+		var step_delay := float(i) * stagger
+		if step_delay <= 0.001:
+			if sfx_player != null:
+				sfx_player.play_draw_pop()
+			_animate_draw_to_seat(seat_idx, face_up)
+		else:
+			get_tree().create_timer(step_delay).timeout.connect(func():
+				if gen == _match_gen_id and is_inside_tree():
+					if sfx_player != null:
+						sfx_player.play_draw_pop()
+					_animate_draw_to_seat(seat_idx, face_up)
+			)
 
 # --- Paced Bot Turn Sequencer ---
 
@@ -2092,9 +2312,8 @@ func _on_bot_turn_timer_timeout() -> void:
 	var res = cartridge.handle_action(pid, bot_act)
 	if res.get("success", false):
 		if str(bot_act.get("type", "")) == "ACTION_DRAW_CARD":
-			if sfx_player != null:
-				sfx_player.play_draw_pop()
-			_animate_draw_to_seat(turn_seat, false)
+			var draw_cnt := _count_drawn_cards_from_events(res.get("events", []))
+			_animate_staggered_draws_to_seat(turn_seat, draw_cnt, false)
 		else:
 			_trigger_action_feedback(res.get("events", []), turn_seat, cartridge.get_top_discard(), true)
 	refresh_display()
@@ -2158,9 +2377,38 @@ func _on_catch_uno_btn_pressed() -> void:
 	var res = cartridge.handle_action(current_player_id, { "type": "ACTION_CATCH_UNO", "target_player_id": target_id })
 	if res.get("success", false):
 		_show_status_toast(I18nServiceScript.t("hud.uno_caught_toast", { "target": target_name, "count": 2 }))
+		_animate_staggered_draws_to_seat(int(candidates[0].get("seat", 0)), 2, false)
 		if sfx_player != null:
 			sfx_player.play_special_impact()
 	refresh_display()
+
+func _emit_challenge_reveal_event(res: Dictionary) -> void:
+	if not res.get("success", false):
+		return
+	var offender_id := str(res.get("offender_id", ""))
+	var offender_name := str(res.get("offender_name", offender_id))
+	var challenger_id := str(res.get("challenger_id", current_player_id))
+	var challenger_p = cartridge.player_map.get(challenger_id, {}) if cartridge != null else {}
+	var challenger_name := str(challenger_p.get("name", challenger_id))
+	var clean_hand: Array[Dictionary] = []
+	for c_dict in res.get("offender_hand", []):
+		if c_dict is Dictionary:
+			clean_hand.append({
+				"color": str(c_dict.get("color", "wild")),
+				"value": str(c_dict.get("value", "")),
+				"name": str(c_dict.get("name", "")),
+				"could_have_played": bool(c_dict.get("could_have_played", false))
+			})
+	match_event_occurred.emit({
+		"type": "PLUS_FOUR_CHALLENGE_REVEAL",
+		"challenge_won": bool(res.get("challenge_won", false)),
+		"offender_id": offender_id,
+		"offender_name": offender_name,
+		"challenger_id": challenger_id,
+		"challenger_name": challenger_name,
+		"penalty_applied": int(res.get("penalty_applied", 4)),
+		"offender_hand": clean_hand
+	})
 
 func _on_challenge_plus_four_btn_pressed() -> void:
 	if cartridge == null:
@@ -2168,6 +2416,7 @@ func _on_challenge_plus_four_btn_pressed() -> void:
 	var res = cartridge.handle_action(current_player_id, { "type": "ACTION_CHALLENGE_PLUS_FOUR" })
 	if res.get("success", false):
 		_show_challenge_reveal_overlay(res)
+		_emit_challenge_reveal_event(res)
 		_finish_turn_cycle()
 	else:
 		_show_status_toast(str(res.get("error", "")))
@@ -2242,14 +2491,22 @@ func execute_remote_player_action(player_id: String, action_type: String, payloa
 		if action_type == "ACTION_PLAY_CARD":
 			_trigger_action_feedback(res.get("events", []), turn_before, cartridge.get_top_discard(), true)
 		elif action_type == "ACTION_DRAW_CARD":
-			if sfx_player != null:
-				sfx_player.play_draw_pop()
-			_animate_draw_to_seat(turn_before, false)
+			var r_cnt := _count_drawn_cards_from_events(res.get("events", []))
+			_animate_staggered_draws_to_seat(turn_before, r_cnt, false)
 		elif action_type == "ACTION_CALL_UNO":
 			if sfx_player != null:
 				sfx_player.play_uno_fanfare()
-		elif action_type == "ACTION_CHALLENGE_PLUS_FOUR" and _local_human_ids.size() > 0:
-			_show_challenge_reveal_overlay(res)
+		elif action_type == "ACTION_CATCH_UNO":
+			var t_pid := str(res.get("target_player_id", ""))
+			var t_seat := int(cartridge.player_map.get(t_pid, {}).get("seat", -1))
+			if t_seat >= 0:
+				_animate_staggered_draws_to_seat(t_seat, 2, false)
+			if sfx_player != null:
+				sfx_player.play_special_impact()
+		elif action_type == "ACTION_CHALLENGE_PLUS_FOUR":
+			_emit_challenge_reveal_event(res)
+			if _local_human_ids.size() > 0:
+				_show_challenge_reveal_overlay(res)
 		_post_human_turn()
 	refresh_display()
 	return res
@@ -2382,9 +2639,11 @@ func _on_settings_toggle_pressed() -> void:
 		quick_drawer.visible = not quick_drawer.visible
 
 func _on_cycle_view_mode_pressed() -> void:
-	var idx = VALID_VIEW_MODES.find(active_view_mode)
-	var next_idx = (idx + 1) % VALID_VIEW_MODES.size()
-	set_view_mode(VALID_VIEW_MODES[next_idx])
+	if active_view_mode == "table_role":
+		return
+	var idx = IN_GAME_VIEW_MODES.find(active_view_mode)
+	var next_idx = (idx + 1) % IN_GAME_VIEW_MODES.size() if idx >= 0 else 0
+	set_view_mode(IN_GAME_VIEW_MODES[next_idx])
 
 func _on_view_mode_option_selected(index: int) -> void:
 	if view_mode_option != null:

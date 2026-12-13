@@ -331,6 +331,38 @@
   box-shadow: 0 20px 38px rgba(0, 0, 0, 0.68), 0 0 0 3px #ffd166 !important;
 }
 
+.card--drag-origin {
+  opacity: 0.24 !important;
+  transform: scale(0.95) !important;
+}
+
+.card--drag-portal {
+  position: fixed !important;
+  z-index: 9999 !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  transition: none !important;
+  box-shadow: 0 24px 44px rgba(0, 0, 0, 0.75), 0 0 0 3px #ffd166 !important;
+}
+
+.card--drag-portal-fly {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease !important;
+}
+
+.discard--drop-active {
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.85), 0 0 24px rgba(255, 209, 102, 0.45);
+}
+
+.flying-draw-card {
+  position: fixed !important;
+  width: 48px !important;
+  height: 68px !important;
+  z-index: 9500 !important;
+  pointer-events: none !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease !important;
+}
+
 @media (max-width: 480px) {
   .card {
     width: clamp(64px, 18vw, 84px);

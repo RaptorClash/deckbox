@@ -17,12 +17,15 @@ extends Node3D
 const LocationEnvBuilderScript = preload("res://core/visuals/location_environment_builder.gd")
 var active_location_id: String = "cozy_house"
 
+var _active_quality_preset: String = "high"
+
 func apply_location_environment(location_id: String) -> void:
 	var clean_id := location_id.strip_edges().to_lower()
 	if clean_id.is_empty():
 		clean_id = "cozy_house"
 	active_location_id = clean_id
 	LocationEnvBuilderScript.apply_to_table(self, active_location_id)
+	apply_quality_preset(_active_quality_preset)
 
 var _total_players: int = 4
 var _scale_xz: float = 1.0
@@ -41,28 +44,63 @@ func _hide_baked_center_rings() -> void:
 			node.visible = false
 
 func apply_quality_preset(preset: String) -> void:
-	var p = preset.to_lower()
+	var p = preset.to_lower().strip_edges()
+	if not (p in ["low", "medium", "high"]):
+		p = "high"
+	_active_quality_preset = p
+
+	var lighting_node := get_node_or_null("Lighting")
+	var backdrop_node := get_node_or_null("LocationBackdrop3D")
+	var toggle_extra_lights := func(root_n: Node, show_lights: bool, allow_shadows: bool) -> void:
+		if root_n == null:
+			return
+		for ch in root_n.get_children():
+			if ch is Light3D and ch != key_light:
+				ch.visible = show_lights
+				ch.shadow_enabled = allow_shadows and show_lights
+
 	match p:
 		"low":
 			if key_light:
 				key_light.shadow_enabled = false
+			toggle_extra_lights.call(lighting_node, false, false)
+			toggle_extra_lights.call(backdrop_node, false, false)
 			if world_env and world_env.environment:
-				world_env.environment.glow_enabled = false
-				world_env.environment.ssao_enabled = false
+				var env := world_env.environment
+				env.glow_enabled = false
+				env.ssao_enabled = false
+				env.fog_enabled = false
+				env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 		"medium":
 			if key_light:
 				key_light.shadow_enabled = true
-				key_light.shadow_blur = 1.4
+				key_light.shadow_blur = 1.2
+			toggle_extra_lights.call(lighting_node, true, false)
+			toggle_extra_lights.call(backdrop_node, true, false)
 			if world_env and world_env.environment:
-				world_env.environment.glow_enabled = (theme_id == "arcade_ps5")
-				world_env.environment.ssao_enabled = false
+				var env := world_env.environment
+				env.glow_enabled = true
+				env.glow_intensity = 0.45
+				env.glow_bloom = 0.08
+				env.ssao_enabled = false
+				env.fog_enabled = true
+				env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		"high", _:
 			if key_light:
 				key_light.shadow_enabled = true
-				key_light.shadow_blur = 1.8
+				key_light.shadow_blur = 2.2
+			toggle_extra_lights.call(lighting_node, true, false)
+			toggle_extra_lights.call(backdrop_node, true, false)
 			if world_env and world_env.environment:
-				world_env.environment.glow_enabled = (theme_id == "arcade_ps5")
-				world_env.environment.ssao_enabled = false
+				var env := world_env.environment
+				env.glow_enabled = true
+				env.glow_intensity = 0.95
+				env.glow_bloom = 0.22
+				env.ssao_enabled = true
+				env.ssao_radius = 0.9
+				env.ssao_intensity = 1.6
+				env.fog_enabled = true
+				env.tonemap_mode = Environment.TONE_MAPPER_ACES
 
 func configure_for_player_count(player_count: int, view_mode: String = "full_3d", is_table_role: bool = false) -> void:
 	_total_players = maxi(2, player_count)
