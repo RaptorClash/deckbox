@@ -18,6 +18,9 @@ export class StateStore {
       activeSide: 'light',
       pendingPenaltyDraws: 0,
       canChallengePlusFour: false,
+      canCallUno: false,
+      mustPlayAfterUno: false,
+      jumpInCardIds: null,
       rulesBook: null,
       drawPileCount: 0,
       direction: 1, // 1 (clockwise) or -1 (counter-clockwise)
@@ -149,6 +152,8 @@ export class StateStore {
         name: p.name,
         cardCount: p.card_count ?? p.cardCount ?? 0,
         calledUno: Boolean(p.called_uno ?? p.calledUno),
+        unoCatchable: p.uno_catchable !== undefined ? Boolean(p.uno_catchable) : (p.unoCatchable !== undefined ? Boolean(p.unoCatchable) : true),
+        isBot: Boolean(p.is_bot ?? p.isBot),
         id: p.id || null,
         visibleBacks: Array.isArray(p.visible_backs)
           ? p.visible_backs
@@ -213,6 +218,10 @@ export class StateStore {
     if (payload.my_player_id !== undefined) this._state.myPlayerId = payload.my_player_id;
     if (payload.my_seat !== undefined) this._state.mySeat = payload.my_seat;
     this._state.canChallengePlusFour = Boolean(payload.can_challenge_plus_four);
+    this._state.mustPlayAfterUno = Boolean(payload.must_play_after_uno);
+    this._state.jumpInCardIds = Array.isArray(payload.jump_in_card_ids)
+      ? payload.jump_in_card_ids.map(String)
+      : null;
 
     this._computeIsMyTurn();
 
@@ -225,6 +234,18 @@ export class StateStore {
           playable: canPlayTurn ? matchPlayable : false
         };
       });
+    }
+
+    if (payload.can_call_uno !== undefined) {
+      this._state.canCallUno = Boolean(payload.can_call_uno && this._state.isMyTurn && !this._state.mustPlayAfterUno);
+    } else {
+      this._state.canCallUno = Boolean(
+        this._state.isMyTurn &&
+        !this._state.mustPlayAfterUno &&
+        Array.isArray(this._state.myHand) &&
+        this._state.myHand.length === 2 &&
+        this._state.myHand.some(c => Boolean(c && c.playable))
+      );
     }
   }
 

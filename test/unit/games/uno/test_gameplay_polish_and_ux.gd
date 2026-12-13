@@ -129,11 +129,27 @@ func test_turn_gating_buttons_penalty_and_cannot_play_indicator() -> void:
 	game.refresh_display()
 
 	assert_false(game.draw_pile_btn.disabled, "Draw button must be enabled on player's turn")
-	assert_false(game.uno_call_btn.disabled, "LETZTE! button must be enabled on player's turn")
+	assert_true(game.uno_call_btn.disabled, "LETZTE! button must be disabled when holding 1 unplayable card")
 	assert_true(game.penalty_label.visible, "Penalty label must be visible when local player has to draw")
 	assert_true("+4" in game.draw_pile_btn.text, "Draw button must show +4 penalty when local player has to draw")
 	assert_not_null(game.turn_hint_panel, "Turn/cannot-play indicator panel must exist")
 	assert_true(game.turn_hint_panel.visible, "Cannot-play indicator must be visible when local player has no playable cards on their turn")
+
+	# On own turn with 2 cards & >=1 playable card -> LETZTE! button is enabled
+	game.cartridge.debug_set_state({
+		"top_discard": { "id": "top", "color": "red", "value": "5" },
+		"current_turn_seat": 0,
+		"pending_penalty_draws": 0,
+		"player_hands": {
+			"p0": [
+				{ "id": "p0_red", "uid": "p0_red", "color": "red", "value": "7" },
+				{ "id": "p0_blue", "uid": "p0_blue", "color": "blue", "value": "9" }
+			],
+			"p1": [{ "id": "p1_1", "uid": "p1_1", "color": "yellow", "value": "2" }]
+		}
+	})
+	game.refresh_display()
+	assert_false(game.uno_call_btn.disabled, "LETZTE! button must be enabled on player's turn with 2 cards and >=1 playable")
 
 # 3. Item 7: TV Table Mode must NOT be selectable once match has started
 func test_tv_table_mode_locked_after_match_started() -> void:

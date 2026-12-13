@@ -133,10 +133,21 @@ window.addEventListener('DOMContentLoaded', async () => {
     const pill = document.getElementById('turn-timer-pill');
     const txt = document.getElementById('turn-timer-text');
     const fill = document.getElementById('turn-timer-fill');
+    const turnBannerEl = document.getElementById('turn-banner');
+    const activeChipEl = document.querySelector('.opponent-chip--active');
     if (!pill || !txt || !fill) return;
     const state = stateStore.getState();
+    const isBotActive = Boolean(state.activePlayer && state.activePlayer.isBot);
     if (turnTimerLimit <= 0 || state.status !== 'in_progress') {
       pill.classList.add('turn-timer-pill--hidden');
+      if (turnBannerEl) {
+        turnBannerEl.classList.remove('turn-fuse--active');
+        turnBannerEl.style.removeProperty('--fuse-pct');
+      }
+      if (activeChipEl) {
+        activeChipEl.classList.remove('turn-fuse--active');
+        activeChipEl.style.removeProperty('--fuse-pct');
+      }
       return;
     }
     pill.classList.remove('turn-timer-pill--hidden');
@@ -148,6 +159,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     fill.style.width = `${pct.toFixed(1)}%`;
     pill.classList.toggle('turn-timer-pill--warn', secs <= 10 && secs > 5);
     pill.classList.toggle('turn-timer-pill--danger', secs <= 5);
+
+    const fuseCol = secs <= 5 ? '#ff4d4d' : (secs <= 10 ? '#ffd166' : '#38d399');
+    const fuseRatio = isBotActive ? 0 : pct;
+    for (const target of [turnBannerEl, activeChipEl]) {
+      if (!target) continue;
+      target.classList.toggle('turn-fuse--active', !isBotActive);
+      target.style.setProperty('--fuse-pct', `${fuseRatio.toFixed(1)}%`);
+      target.style.setProperty('--fuse-color', fuseCol);
+    }
   }
   setInterval(updateTurnTimerUI, 250);
 
@@ -767,13 +787,18 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (reactionBar && btnJumpIn && btnCatchUno && btnChallenge4) {
       const top = state.topDiscard;
       const jumpCard = (!state.isMyTurn && top && roleController.getRole() === 'player')
-        ? (state.myHand || []).find(c => c && c.color !== 'wild' && c.color === top.color && c.value === top.value)
+        ? (state.myHand || []).find(c => {
+            if (!c) return false;
+            if (Array.isArray(state.jumpInCardIds)) {
+              return state.jumpInCardIds.includes(String(c.id));
+            }
+            return c.color !== 'wild' && c.color === top.color && c.value === top.value;
+          })
         : null;
-      const catchTarget = (state.players || []).find(p => p && p.seat !== state.mySeat && p.cardCount === 1 && !p.calledUno);
-      const canChallenge = Boolean(
-        state.canChallengePlusFour ||
-        (state.isMyTurn && Number(state.pendingPenaltyDraws || 0) >= 4 && top && String(top.value || '').includes('draw_four'))
+      const catchTarget = (state.players || []).find(
+        p => p && p.seat !== state.mySeat && p.cardCount === 1 && !p.calledUno && (p.unoCatchable !== false)
       );
+      const canChallenge = Boolean(state.isMyTurn && state.canChallengePlusFour);
 
       btnJumpIn.hidden = !jumpCard;
       btnJumpIn.dataset.cardId = jumpCard ? String(jumpCard.id) : '';
@@ -865,6 +890,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       } else if (!state.isMyTurn) {
         hintEl.textContent = '⏳ Warte auf deinen Zug...';
         hintEl.className = 'hand-status-hint hand-status-hint--waiting';
+      } else if (state.mustPlayAfterUno) {
+        hintEl.textContent = '🔥 LETZTE! gerufen — bitte jetzt deine Karte legen!';
+        hintEl.className = 'hand-status-hint hand-status-hint--warn';
       } else if (playableCount === 0 && drawsForHint > 0) {
         hintEl.textContent = `⚠️ Keine Konterkarte — bitte Strafe (+${drawsForHint}) ziehen!`;
         hintEl.className = 'hand-status-hint hand-status-hint--danger';
@@ -892,7 +920,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         stackWrap.classList.add('discard-stack');
         stack.forEach((cData, idx) => {
           const isTop = idx === stack.length - 1;
-          const cardEl = cardRenderer.renderCard(cData, { isPlayable: false });
+          const cardEl = cardRenderer.renderCard(cData, {
+            isPlayable: false,
+            chosenColor: isTop ? (state.activeColor || '') : ''
+          });
           cardEl.classList.add('discard-stack__card', isTop ? 'discard-stack__card--top' : 'discard-stack__card--under');
           cardEl.style.zIndex = String(idx + 1);
           const pl = cData && cData.placement ? cData.placement : {};

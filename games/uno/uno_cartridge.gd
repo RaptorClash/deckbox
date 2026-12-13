@@ -205,6 +205,8 @@ func start_round() -> void:
 		p["finished"] = false
 		p["placement"] = 0
 		p["called_uno"] = false
+		p["uno_catchable"] = false
+		p["must_play_after_uno"] = false
 
 	var requested_decks = int(rules_config.get("deck_count", 0))
 	var deck_count = requested_decks if requested_decks > 0 else uno_rules.calculate_recommended_deck_count(players.size(), 7)
@@ -230,12 +232,35 @@ func start_round() -> void:
 		_add_to_discard(first_discard)
 		if str(first_discard.get("color", "")) in ["wild", "special", "colorless"]:
 			active_color = "red"
+			first_discard["chosen_color"] = active_color
 		else:
 			active_color = ""
 
 	current_turn_seat = 0
 	direction = 1
 	pending_penalty_draws = 0
+
+func _clear_other_players_uno_catchable(exclude_pid: String = "") -> void:
+	for p in players:
+		if p is Dictionary and str(p.get("player_id", "")) != exclude_pid:
+			p["uno_catchable"] = false
+
+func _has_playable_card(player_id: String) -> bool:
+	for c in player_hands.get(player_id, []):
+		if c is Dictionary and is_card_playable(c):
+			return true
+	return false
+
+func can_call_uno(player_id: String) -> bool:
+	if round_over or not player_map.has(player_id):
+		return false
+	var p: Dictionary = player_map[player_id]
+	if _is_player_out(p) or int(p.get("seat", -1)) != current_turn_seat:
+		return false
+	if bool(p.get("called_uno", false)):
+		return false
+	var hand: Array = player_hands.get(player_id, [])
+	return hand.size() == 2 and _has_playable_card(player_id)
 
 func is_card_playable(card: Dictionary) -> bool:
 	if pending_penalty_draws > 0:
@@ -262,7 +287,10 @@ func handle_action(player_id: String, action: Dictionary) -> Dictionary:
 		return _handle_jump_in(player_id, player_seat, action)
 
 	if action_type == "ACTION_CALL_UNO":
+		if not can_call_uno(player_id):
+			return { "success": false, "error": "LETZTE! nur am eigenen Zug mit 2 Karten und spielbarer Karte möglich" }
 		player["called_uno"] = true
+		player["must_play_after_uno"] = true
 		return { "success": true, "events": [{ "type": "CALLED_UNO", "player_id": player_id }] }
 
 	if action_type == "ACTION_SORT_HAND":
@@ -312,6 +340,10 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 	# If there is a pending penalty draw (+2, +4, +5, +6, +10, or Shield)
 	if pending_penalty_draws > 0:
 		if house_rules.can_stack(target_card, pending_penalty_draws, last_penalty_step):
+			last_plus_four_challenge = {}
+			_last_immediate_draw = {}
+			_clear_other_players_uno_catchable(player_id)
+			player_map[player_id]["must_play_after_uno"] = false
 			hand.remove_at(card_idx)
 			var stack_seat := int(player_map[player_id].get("seat", 0))
 			var stack_placement := _attach_placement(target_card, action, stack_seat)
@@ -321,11 +353,20 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 				active_color = str(action.get("chosen_color", default_c))
 				if active_color.is_empty():
 					active_color = default_c
+				target_card["chosen_color"] = active_color
 			elif action.has("chosen_color") and not str(action["chosen_color"]).is_empty():
 				active_color = str(action["chosen_color"])
 			else:
 				active_color = ""
 			_add_to_discard(target_card)
+
+			if hand.size() == 1:
+				var stack_uno := bool(player_map[player_id].get("called_uno", false)) or bool(action.get("called_uno", false))
+				player_map[player_id]["called_uno"] = stack_uno
+				player_map[player_id]["uno_catchable"] = not stack_uno
+			else:
+				player_map[player_id]["called_uno"] = false
+				player_map[player_id]["uno_catchable"] = false
 
 			if UnoHouseRulesScript.card_has_action(target_card, "negate_penalty"):
 				var cancelled = pending_penalty_draws
@@ -366,6 +407,8 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 	var prev_active_color: String = active_color
 	last_plus_four_challenge = {}
 	_last_immediate_draw = {}
+	_clear_other_players_uno_catchable(player_id)
+	player_map[player_id]["must_play_after_uno"] = false
 
 	# Legal play: remove from hand
 	hand.remove_at(card_idx)
@@ -376,6 +419,7 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 		var default_col = "pink" if active_side == "dark" else "red"
 		var chosen = str(action.get("chosen_color", default_col))
 		active_color = chosen if not chosen.is_empty() else default_col
+		target_card["chosen_color"] = active_color
 	else:
 		active_color = ""
 
@@ -398,9 +442,12 @@ func _handle_play_card(player_id: String, action: Dictionary) -> Dictionary:
 		return { "success": true, "events": extra_events }
 
 	if current_hand.size() == 1:
-		player_map[player_id]["called_uno"] = bool(player_map[player_id].get("called_uno", false)) or bool(action.get("called_uno", false))
-	elif current_hand.size() > 1:
+		var said_uno := bool(player_map[player_id].get("called_uno", false)) or bool(action.get("called_uno", false))
+		player_map[player_id]["called_uno"] = said_uno
+		player_map[player_id]["uno_catchable"] = not said_uno
+	else:
 		player_map[player_id]["called_uno"] = false
+		player_map[player_id]["uno_catchable"] = false
 	if current_hand.size() == 0:
 		var fin_evs: Array[Dictionary] = _handle_player_emptied_hand(player_id, player_seat, target_card, extra_events)
 		if round_over:
@@ -736,7 +783,11 @@ func _check_mercy_elimination() -> Array[Dictionary]:
 	return events
 
 func _handle_draw_card(player_id: String, _action: Dictionary) -> Dictionary:
+	if bool(player_map.get(player_id, {}).get("must_play_after_uno", false)):
+		return { "success": false, "error": "Nach LETZTE!-Ruf musst du eine Karte legen!" }
 	last_plus_four_challenge = {}
+	_clear_other_players_uno_catchable(player_id)
+	player_map[player_id]["uno_catchable"] = false
 	if pending_penalty_draws > 0:
 		var events: Array[Dictionary] = []
 		var drawn_total = pending_penalty_draws
@@ -794,6 +845,8 @@ func _handle_draw_card(player_id: String, _action: Dictionary) -> Dictionary:
 	return { "success": true, "events": events }
 
 func _handle_jump_in(player_id: String, player_seat: int, action: Dictionary) -> Dictionary:
+	if player_seat == current_turn_seat:
+		return { "success": false, "error": "Dazwischenwerfen nur außerhalb des eigenen Zugs möglich" }
 	var top = get_top_discard()
 	var card_id = str(action.get("card_id", action.get("uid", "")))
 	var hand = player_hands.get(player_id, [])
@@ -814,6 +867,10 @@ func _handle_jump_in(player_id: String, player_seat: int, action: Dictionary) ->
 		return { "success": false, "error": "Invalid Jump-In: card must be identical in color and value" }
 
 	# Successful Jump-In!
+	last_plus_four_challenge = {}
+	_last_immediate_draw = {}
+	_clear_other_players_uno_catchable(player_id)
+	player_map[player_id]["must_play_after_uno"] = false
 	hand.remove_at(card_idx)
 	var ji_placement := _attach_placement(target_card, action, player_seat)
 	_add_to_discard(target_card)
@@ -821,11 +878,17 @@ func _handle_jump_in(player_id: String, player_seat: int, action: Dictionary) ->
 	current_turn_seat = _get_next_alive_seat(player_seat, direction)
 
 	if hand.size() == 0:
+		player_map[player_id]["uno_catchable"] = false
 		var fin_evs := _handle_player_emptied_hand(player_id, player_seat, target_card, [{ "type": "JUMP_IN", "player_id": player_id, "card_id": card_id, "placement": ji_placement }])
 		return { "success": true, "events": fin_evs }
 
 	if hand.size() == 1:
-		player_map[player_id]["called_uno"] = bool(action.get("called_uno", false))
+		var said_uno_ji := bool(action.get("called_uno", false))
+		player_map[player_id]["called_uno"] = said_uno_ji
+		player_map[player_id]["uno_catchable"] = not said_uno_ji
+	else:
+		player_map[player_id]["called_uno"] = false
+		player_map[player_id]["uno_catchable"] = false
 
 	return {
 		"success": true,
@@ -837,7 +900,7 @@ func get_jump_in_cards(player_id: String) -> Array[Dictionary]:
 	if not house_rules.jump_in or round_over:
 		return out
 	var p_dict: Dictionary = player_map.get(player_id, {})
-	if _is_player_out(p_dict):
+	if _is_player_out(p_dict) or int(p_dict.get("seat", -1)) == current_turn_seat:
 		return out
 	var top := get_top_discard()
 	if top.is_empty():
@@ -903,6 +966,8 @@ func handle_turn_timeout_random() -> Dictionary:
 		res["card"] = pick.duplicate(true)
 		res["chosen_color"] = chosen_col
 		return res
+	if player_map.has(active_id):
+		player_map[active_id]["must_play_after_uno"] = false
 	var d_res: Dictionary = handle_action(active_id, { "type": "ACTION_DRAW_CARD" })
 	d_res["auto_action"] = "draw"
 	d_res["player_id"] = active_id
@@ -930,6 +995,11 @@ func debug_set_state(state: Dictionary) -> void:
 	if state.has("mercy_hand_limit"):
 		mercy_hand_limit = int(state["mercy_hand_limit"])
 		house_rules.mercy_hand_limit = mercy_hand_limit
+	for p in players:
+		if p is Dictionary:
+			var pid := str(p.get("player_id", ""))
+			p["must_play_after_uno"] = false
+			p["uno_catchable"] = (get_player_card_count(pid) == 1 and not bool(p.get("called_uno", false)))
 
 func sort_player_hand(player_id: String, mode: String = "auto") -> bool:
 	if not player_hands.has(player_id):
@@ -995,7 +1065,7 @@ func get_catchable_uno_players(exclude_player_id: String = "") -> Array[Dictiona
 		var pid = str(p.get("player_id", ""))
 		if pid.is_empty() or pid == exclude_player_id:
 			continue
-		if get_player_card_count(pid) == 1 and not bool(p.get("called_uno", false)):
+		if get_player_card_count(pid) == 1 and not bool(p.get("called_uno", false)) and bool(p.get("uno_catchable", false)):
 			result.append(p.duplicate(true))
 	return result
 
@@ -1005,7 +1075,13 @@ func can_challenge_plus_four(player_id: String = "") -> bool:
 	if player_id.is_empty():
 		return true
 	var victim = str(last_plus_four_challenge.get("victim_id", ""))
-	return player_id == victim
+	if player_id != victim:
+		return false
+	if not bool(last_plus_four_challenge.get("was_already_drawn", false)):
+		var vp: Dictionary = player_map.get(player_id, {})
+		if vp.is_empty() or int(vp.get("seat", -1)) != current_turn_seat or pending_penalty_draws <= 0:
+			return false
+	return true
 
 func get_plus_four_challenge_info() -> Dictionary:
 	return last_plus_four_challenge.duplicate(true)
@@ -1063,14 +1139,15 @@ func _handle_catch_uno(challenger_id: String, action: Dictionary) -> Dictionary:
 	var target_p = player_map[target_id]
 	if bool(target_p.get("eliminated", false)):
 		return { "success": false, "error": "Target eliminated" }
-	if get_player_card_count(target_id) != 1 or bool(target_p.get("called_uno", false)):
-		return { "success": false, "error": "Target already called LETZTE! or does not have 1 card" }
+	if get_player_card_count(target_id) != 1 or bool(target_p.get("called_uno", false)) or not bool(target_p.get("uno_catchable", false)):
+		return { "success": false, "error": "Target already called LETZTE!, already got away, or does not have 1 card" }
 
 	for _i in range(2):
 		var c = _draw_card()
 		if c != null:
 			player_hands[target_id].append(c)
 	target_p["called_uno"] = false
+	target_p["uno_catchable"] = false
 	var elim_evs = _check_mercy_elimination()
 	var evs: Array[Dictionary] = [{
 		"type": "UNO_CAUGHT",

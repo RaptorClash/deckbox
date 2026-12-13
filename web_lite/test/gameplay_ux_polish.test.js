@@ -101,9 +101,13 @@ describe('Web-Lite Gameplay Polish & UX Contracts', () => {
         turn_seat: 0,
         pending_penalty_draws: 4,
         can_challenge_plus_four: true,
-        my_hand: [{ id: 'c1', color: 'blue', value: '3' }],
+        can_call_uno: true,
+        my_hand: [
+          { id: 'c1', color: 'blue', value: '3', playable: true },
+          { id: 'c2', color: 'red', value: '7', playable: false }
+        ],
         players: [
-          { seat: 0, name: 'Ich', card_count: 1 },
+          { seat: 0, name: 'Ich', card_count: 2 },
           { seat: 1, name: 'Bot', card_count: 2 }
         ]
       }

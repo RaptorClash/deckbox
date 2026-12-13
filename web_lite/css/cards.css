@@ -72,6 +72,19 @@
   color: #ffffff;
 }
 
+.card--wild-chosen {
+  border: 3px solid rgba(255, 255, 255, 0.92);
+}
+
+.card--wild-chosen.card--chosen-red { background: linear-gradient(145deg, #e53935, #b71c1c); }
+.card--wild-chosen.card--chosen-blue { background: linear-gradient(145deg, #1e88e5, #0d47a1); }
+.card--wild-chosen.card--chosen-green { background: linear-gradient(145deg, #43a047, #1b5e20); }
+.card--wild-chosen.card--chosen-yellow { background: linear-gradient(145deg, #fdd835, #f57f17); color: #212529; }
+.card--wild-chosen.card--chosen-pink { background: linear-gradient(145deg, #ec407a, #ad1457); }
+.card--wild-chosen.card--chosen-teal { background: linear-gradient(145deg, #26a69a, #00695c); }
+.card--wild-chosen.card--chosen-purple { background: linear-gradient(145deg, #8e24aa, #4a148c); }
+.card--wild-chosen.card--chosen-orange { background: linear-gradient(145deg, #fb8c00, #e65100); }
+
 .card--unknown {
   background: #37474f;
   color: #ffffff;

@@ -68,14 +68,20 @@ export class CardRenderer {
     }
 
     const color = String(card.color || 'wild').toLowerCase();
+    const rawChosen = String(card.chosen_color || renderOptions.chosenColor || '').toLowerCase();
+    const chosenColor = (color === 'wild' && rawChosen && rawChosen !== 'wild' && COLOR_SYMBOLS[rawChosen]) ? rawChosen : '';
     const rawValue = String(card.value ?? 'unknown');
     // Sanitize value to prevent HTML injection
     const sanitizedValue = rawValue.replace(/[<>"'&]/g, '');
     const displayLabel = VALUE_LABELS[sanitizedValue] || sanitizedValue;
-    const symbolInfo = COLOR_SYMBOLS[color] || COLOR_SYMBOLS.wild;
+    const symbolInfo = COLOR_SYMBOLS[chosenColor || color] || COLOR_SYMBOLS.wild;
 
     // Visual classes
     cardEl.classList.add(`card--${color}`);
+    if (chosenColor) {
+      cardEl.classList.add('card--wild-chosen', `card--chosen-${chosenColor}`);
+      cardEl.setAttribute('data-chosen-color', chosenColor);
+    }
     cardEl.classList.add(`card--val-${sanitizedValue}`);
 
     // Data attributes

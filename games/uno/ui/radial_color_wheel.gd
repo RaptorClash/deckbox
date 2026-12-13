@@ -131,8 +131,8 @@ func _draw() -> void:
 			hovered_col = col_top
 			hovered_name = str(q.get("name", qid.to_upper()))
 
-		var a0 := float(q["start"]) + 0.055
-		var a1 := float(q["end"]) - 0.055
+		var a0 := float(q["start"])
+		var a1 := float(q["end"])
 		var segs := 32
 		var pts := PackedVector2Array()
 		var vcols := PackedColorArray()
@@ -147,6 +147,8 @@ func _draw() -> void:
 
 		draw_polygon(pts, vcols)
 		draw_arc(center, r_out - 2.0, a0, a1, 24, Color(1.0, 1.0, 1.0, 0.45 if is_hov else 0.22), 2.5 if is_hov else 1.5, true)
+		var sep_dir := Vector2(cos(a0), sin(a0))
+		draw_line(center + sep_dir * r_in, center + sep_dir * outer_base, Color(0.06, 0.08, 0.13, 0.78), 2.0, true)
 		if is_hov:
 			draw_polyline(pts, Color(1.0, 1.0, 1.0, 0.92), 2.8, true)
 

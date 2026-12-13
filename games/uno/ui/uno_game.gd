@@ -21,6 +21,7 @@ const I18nServiceScript = preload("res://core/i18n/i18n_service.gd")
 const KeybindServiceScript = preload("res://core/input/keybind_service.gd")
 const ProfileServiceScript = preload("res://core/profile/profile_service.gd")
 const RulesBookDialogScript = preload("res://scenes/components/rules_book_dialog.gd")
+const TurnFuseBorderScript = preload("res://games/uno/ui/turn_fuse_border.gd")
 const CardMeshScene = preload("res://assets/3d/card_rounded.glb")
 
 const REACTION_WINDOW_SEC: float = 4.0
@@ -103,6 +104,10 @@ var _turn_timer_sig: String = ""
 var _turn_timer_sync_accum: float = 0.0
 var _draw_anim_until_ms: int = 0
 var _draw_counter_gen: int = 0
+var _turn_pill_fuse: Control = null
+var _active_roster_fuse: Control = null
+var _active_badge_fuse: Control = null
+var _quick_timer_option: OptionButton = null
 
 var active_table_3d: Node3D = null
 var direction_ring_3d: Node3D = null
@@ -266,7 +271,7 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 		var drawer_w := minf(320.0, vp.x - 32.0)
 		quick_drawer.offset_left = -(drawer_w + 16.0)
 		quick_drawer.offset_right = -16.0
-		quick_drawer.offset_bottom = minf(410.0, vp.y - 20.0)
+		quick_drawer.offset_bottom = minf(455.0, vp.y - 20.0)
 
 	var br_w := 180.0 if is_compact else 202.0
 	if bottom_right_actions != null:
@@ -415,6 +420,42 @@ func _init_ux_polish_overlays() -> void:
 		t_vbox.add_child(turn_timer_bar)
 		turn_timer_panel.add_child(t_vbox)
 		hud_layer.add_child(turn_timer_panel)
+
+	var turn_pill := get_node_or_null("HudLayer/TopLeftBar/TurnPill") as PanelContainer
+	if turn_pill != null and _turn_pill_fuse == null:
+		_turn_pill_fuse = TurnFuseBorderScript.new()
+		_turn_pill_fuse.corner_radius = 18.0
+		_turn_pill_fuse.line_width = 3.2
+		turn_pill.add_child(_turn_pill_fuse)
+
+	var drawer_box := get_node_or_null("HudLayer/QuickSettingsDrawer/DrawerBox") as VBoxContainer
+	if drawer_box != null and _quick_timer_option == null:
+		var t_row := HBoxContainer.new()
+		t_row.name = "TurnTimerRow"
+		t_row.add_theme_constant_override("separation", 8)
+		var t_lbl := Label.new()
+		t_lbl.text = "⏱ Zug-Limit"
+		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t_row.add_child(t_lbl)
+		_quick_timer_option = OptionButton.new()
+		_quick_timer_option.name = "TurnTimerOption"
+		_quick_timer_option.custom_minimum_size = Vector2(130, 28)
+		var timer_presets := [["Aus", "0"], ["15s", "15"], ["20s", "20"], ["30s", "30"], ["45s", "45"], ["60s", "60"]]
+		for ti in range(timer_presets.size()):
+			_quick_timer_option.add_item(str(timer_presets[ti][0]), ti)
+			_quick_timer_option.set_item_metadata(ti, str(timer_presets[ti][1]))
+		_quick_timer_option.item_selected.connect(func(sel_i: int):
+			var lim := float(str(_quick_timer_option.get_item_metadata(sel_i)))
+			turn_time_limit_sec = maxf(0.0, lim)
+			_turn_time_left = turn_time_limit_sec
+			_turn_timer_sig = ""
+			if cartridge != null:
+				var p_st: Dictionary = cartridge.get_public_state()
+				_emit_turn_timer_sync(int(p_st.get("current_turn_seat", 0)) if turn_time_limit_sec > 0.0 else -1)
+			_update_turn_timer_visual()
+		)
+		t_row.add_child(_quick_timer_option)
+		drawer_box.add_child(t_row)
 
 func _set_rel_text(rel_path: String, key: String, params: Dictionary = {}) -> void:
 	var n = get_node_or_null(rel_path)
@@ -741,6 +782,7 @@ func configure_match(options: Dictionary = {}) -> void:
 	_turn_time_left = turn_time_limit_sec
 	_turn_timer_sig = ""
 	_turn_timer_sync_accum = 0.0
+	_sync_option_by_meta(_quick_timer_option, str(int(turn_time_limit_sec)))
 	if draw_counter_panel != null:
 		draw_counter_panel.visible = false
 	if skip_banner_panel != null:
@@ -1092,8 +1134,13 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				card_3d.position = Vector3(off_x, 0.004 + float(layer_i) * 0.0032, off_z)
 				card_3d.rotation_degrees = Vector3(0.0, yaw_ang, 0.0)
 				card_3d.scale = Vector3.ONE * 2.15
+				var eff_col_3d := str(pub_state.get("active_color", "")).to_lower()
+				var card_for_tex: Dictionary = c_data
+				if idx == pile.size() - 1 and str(c_data.get("color", "")) in ["wild", "special", "colorless"] and not eff_col_3d.is_empty():
+					card_for_tex = c_data.duplicate(true)
+					card_for_tex["chosen_color"] = eff_col_3d
 				var opp_discard = UnoRulesScript.get_opposite_side_card(c_data, cur_side) if is_flip else {}
-				CardTextureGenScript.apply_card_materials_to_mesh(card_3d, c_data, active_card_skin, colorblind_mode, true, opp_discard)
+				CardTextureGenScript.apply_card_materials_to_mesh(card_3d, card_for_tex, active_card_skin, colorblind_mode, true, opp_discard)
 				discard_pile_3d_root.add_child(card_3d)
 				layer_i += 1
 
@@ -1629,10 +1676,13 @@ func refresh_display() -> void:
 			if hc is Dictionary and bool(hc.get("playable", false)) and not bool(hc.get("masked", false)):
 				playable_count += 1
 
+	var must_play_uno: bool = bool(my_view.get("must_play_after_uno", false))
+	var can_call_uno_now: bool = is_local_turn and bool(my_view.get("can_call_uno", false))
+
 	if draw_pile_btn != null:
-		draw_pile_btn.disabled = not is_local_turn
+		draw_pile_btn.disabled = (not is_local_turn) or must_play_uno
 		draw_pile_btn.text = I18nServiceScript.t("hud.draw_penalty_btn", {"count": pen}) if (is_local_turn and pen > 0) else I18nServiceScript.t("hud.draw_btn", {"count": draw_cnt})
-		if not is_local_turn:
+		if not is_local_turn or must_play_uno:
 			draw_pile_btn.modulate = Color(0.55, 0.58, 0.65, 0.62)
 		elif playable_count == 0:
 			draw_pile_btn.modulate = Color(1.22, 1.05, 0.65, 1.0)
@@ -1652,12 +1702,12 @@ func refresh_display() -> void:
 
 	# 6. Highlight/Disable UNO button, Turn Hint & Challenge / Hand Tools visibility
 	if uno_call_btn != null:
-		var my_len = my_hand_arr.size()
-		uno_call_btn.disabled = not is_local_turn
-		if not is_local_turn:
+		uno_call_btn.disabled = not can_call_uno_now
+		uno_call_btn.text = "✓ %s" % I18nServiceScript.t("hud.call_last") if must_play_uno else I18nServiceScript.t("hud.call_last")
+		if not can_call_uno_now:
 			uno_call_btn.modulate = Color(0.55, 0.58, 0.65, 0.55)
 		else:
-			uno_call_btn.modulate = Color(1.15, 1.15, 1.15) if my_len <= 2 else Color(0.96, 0.96, 1.0, 0.92)
+			uno_call_btn.modulate = Color(1.18, 1.18, 1.18)
 
 	if turn_hint_panel != null and turn_hint_label != null:
 		if curtain_shown or active_view_mode == "table_role" or cartridge.is_round_over():
@@ -1667,6 +1717,11 @@ func refresh_display() -> void:
 			turn_hint_label.text = "⏳ Warte auf deinen Zug..."
 			turn_hint_label.add_theme_color_override("font_color", Color(0.75, 0.80, 0.90, 0.95))
 			turn_hint_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.08, 0.11, 0.17, 0.86), Color(0.45, 0.52, 0.65, 0.55), 999, 8))
+		elif must_play_uno:
+			turn_hint_panel.visible = true
+			turn_hint_label.text = "🔥 LETZTE! gerufen — bitte jetzt deine Karte legen!"
+			turn_hint_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45, 1.0))
+			turn_hint_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.24, 0.14, 0.04, 0.92), Color(1.0, 0.72, 0.22, 0.95), 999, 8))
 		elif playable_count == 0 and pen > 0:
 			turn_hint_panel.visible = true
 			turn_hint_label.text = "⚠️ Keine Konterkarte — bitte Strafe (+%d) ziehen!" % pen
@@ -1685,15 +1740,15 @@ func refresh_display() -> void:
 		catch_uno_btn.visible = can_catch
 
 	if challenge_p4_btn != null:
-		var can_chal = (not curtain_shown) and (active_view_mode != "table_role") and (not cartridge.is_round_over()) and cartridge.can_challenge_plus_four(current_player_id)
+		var can_chal: bool = is_local_turn and (not curtain_shown) and (active_view_mode != "table_role") and (not bool(cartridge.is_round_over())) and bool(my_view.get("can_challenge_plus_four", false))
 		challenge_p4_btn.visible = can_chal
 
-	_update_reaction_window(curtain_shown)
+	_update_reaction_window(curtain_shown, is_local_turn)
 	_sync_turn_timer_from_state(pub_state)
 	_check_round_over()
 	match_state_changed.emit(pub_state)
 
-func _update_reaction_window(curtain_shown: bool) -> void:
+func _update_reaction_window(curtain_shown: bool, is_local_turn: bool = false) -> void:
 	if center_reaction_panel == null or cartridge == null:
 		return
 	var blocked: bool = curtain_shown or (active_view_mode == "table_role") or bool(cartridge.is_round_over())
@@ -1703,7 +1758,7 @@ func _update_reaction_window(curtain_shown: bool) -> void:
 
 	var catch_list: Array = cartridge.get_catchable_uno_players(current_player_id)
 	var jump_list: Array = cartridge.get_jump_in_cards(current_player_id)
-	var can_chal: bool = cartridge.can_challenge_plus_four(current_player_id)
+	var can_chal: bool = is_local_turn and bool(cartridge.can_challenge_plus_four(current_player_id))
 
 	var has_catch := not catch_list.is_empty()
 	var has_jump := not jump_list.is_empty()
@@ -1904,6 +1959,7 @@ func _rebuild_25d_hand_fan(my_view: Dictionary) -> void:
 func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> void:
 	if opponent_badges_root == null:
 		return
+	_active_badge_fuse = null
 	for child in opponent_badges_root.get_children():
 		opponent_badges_root.remove_child(child)
 		child.queue_free()
@@ -1960,6 +2016,12 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 			hbox.add_child(backs_btn)
 
 		badge.add_child(hbox)
+		if is_active and not is_elim and not is_fin and turn_time_limit_sec > 0.0 and not bool(p.get("is_bot", false)):
+			var bfuse: Control = TurnFuseBorderScript.new()
+			bfuse.corner_radius = 12.0
+			bfuse.line_width = 2.8
+			badge.add_child(bfuse)
+			_active_badge_fuse = bfuse
 		opponent_badges_root.add_child(badge)
 
 		# Position badge outside the stadium table rim via Camera3D projection
@@ -1984,6 +2046,7 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 func _rebuild_host_roster_strip(pub_state: Dictionary, my_view: Dictionary) -> void:
 	if host_roster_panel == null or host_roster_flow == null:
 		return
+	_active_roster_fuse = null
 	for ch in host_roster_flow.get_children():
 		host_roster_flow.remove_child(ch)
 		ch.queue_free()
@@ -2025,6 +2088,12 @@ func _rebuild_host_roster_strip(pub_state: Dictionary, my_view: Dictionary) -> v
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42) if is_active else Color(0.88, 0.93, 1.0))
 		lbl.text = "%s %s · %d%s" % [icon, p_name, int(p.get("card_count", 0)), status_tag]
 		chip.add_child(lbl)
+		if is_active and not is_elim and not is_fin and turn_time_limit_sec > 0.0 and not is_bot:
+			var rfuse: Control = TurnFuseBorderScript.new()
+			rfuse.corner_radius = 14.0
+			rfuse.line_width = 2.6
+			chip.add_child(rfuse)
+			_active_roster_fuse = rfuse
 		host_roster_flow.add_child(chip)
 
 # --- Card Play, Wild Wheel & Animations ---
@@ -2144,13 +2213,16 @@ func _on_draw_pile_btn_pressed() -> void:
 	refresh_display()
 
 func _on_call_uno_button_pressed() -> void:
-	cartridge.handle_action(current_player_id, { "type": "ACTION_CALL_UNO" })
-	if sfx_player != null:
-		sfx_player.play_uno_fanfare()
-	var call_txt = I18nServiceScript.t("hud.call_last")
-	if animator != null:
-		animator.animate_special_callout(hud_layer, call_txt, Color(1.0, 0.35, 0.20))
-	_on_emote_pressed(call_txt)
+	var res: Dictionary = cartridge.handle_action(current_player_id, { "type": "ACTION_CALL_UNO" })
+	if bool(res.get("success", false)):
+		if sfx_player != null:
+			sfx_player.play_uno_fanfare()
+		var call_txt = I18nServiceScript.t("hud.call_last")
+		if animator != null:
+			animator.animate_special_callout(hud_layer, call_txt, Color(1.0, 0.35, 0.20))
+		_on_emote_pressed(call_txt)
+	else:
+		_show_status_toast(str(res.get("error", "")))
 	refresh_display()
 
 func _show_status_toast(msg: String) -> void:
@@ -2375,15 +2447,23 @@ func _emit_turn_timer_sync(turn_seat: int) -> void:
 	})
 
 func _update_turn_timer_visual() -> void:
-	if turn_timer_panel == null or turn_timer_label == null or turn_timer_bar == null:
-		return
 	if turn_time_limit_sec <= 0.0 or cartridge == null or cartridge.is_round_over():
-		turn_timer_panel.visible = false
+		if turn_timer_panel != null:
+			turn_timer_panel.visible = false
+		for fc in [_turn_pill_fuse, _active_roster_fuse, _active_badge_fuse]:
+			if fc != null and is_instance_valid(fc):
+				fc.set_fuse_progress(0.0, false)
 		return
 	var pub: Dictionary = cartridge.get_public_state()
 	var turn_s: int = int(pub.get("current_turn_seat", 0))
 	var act_p: Dictionary = cartridge.get_player_by_seat(turn_s)
 	var is_bot := bool(act_p.get("is_bot", false))
+	var prog := 0.0 if is_bot else clampf(_turn_time_left / turn_time_limit_sec, 0.0, 1.0)
+	for fc in [_turn_pill_fuse, _active_roster_fuse, _active_badge_fuse]:
+		if fc != null and is_instance_valid(fc):
+			fc.set_fuse_progress(prog, not is_bot)
+	if turn_timer_panel == null or turn_timer_label == null or turn_timer_bar == null:
+		return
 	turn_timer_panel.visible = true
 	if is_bot:
 		turn_timer_label.text = "🤖 Bot am Zug"
@@ -2392,7 +2472,7 @@ func _update_turn_timer_visual() -> void:
 	else:
 		var secs := maxi(0, int(ceil(_turn_time_left)))
 		turn_timer_label.text = "⏱ %ds" % secs
-		turn_timer_bar.value = clampf((_turn_time_left / turn_time_limit_sec) * 100.0, 0.0, 100.0)
+		turn_timer_bar.value = prog * 100.0
 		if secs <= 5:
 			turn_timer_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38, 1.0))
 		elif secs <= 10:
@@ -2503,6 +2583,29 @@ func _post_human_turn() -> void:
 		else:
 			_finish_turn_cycle()
 
+func _try_bot_catch_uno(bot_pid: String, animate: bool) -> void:
+	if cartridge == null or cartridge.is_round_over() or cartridge.bot_ai == null:
+		return
+	var candidates: Array = cartridge.get_catchable_uno_players(bot_pid)
+	if candidates.is_empty():
+		return
+	if not cartridge.bot_ai.should_catch_uno(active_bot_difficulty, cartridge.rng):
+		return
+	var target: Dictionary = candidates[0]
+	var target_pid := str(target.get("player_id", ""))
+	if target_pid.is_empty():
+		return
+	var res: Dictionary = cartridge.handle_action(bot_pid, { "type": "ACTION_CATCH_UNO", "target_player_id": target_pid })
+	if bool(res.get("success", false)) and animate:
+		var bot_name := str(cartridge.player_map.get(bot_pid, {}).get("name", bot_pid))
+		var target_name := str(target.get("name", target_pid))
+		var t_seat := int(target.get("seat", -1))
+		_show_status_toast("🚨 %s hat %s ohne LETZTE! erwischt (+2)!" % [bot_name, target_name])
+		if sfx_player != null:
+			sfx_player.play_special_impact()
+		if t_seat >= 0:
+			_animate_staggered_draws_to_seat(t_seat, 2, target_pid == current_player_id)
+
 func _run_bot_turns_sync() -> void:
 	for _i in range(64):
 		if cartridge.is_round_over():
@@ -2512,6 +2615,9 @@ func _run_bot_turns_sync() -> void:
 		var active_player = cartridge.get_player_by_seat(turn_seat)
 		if bool(active_player.get("is_bot", false)):
 			var pid = str(active_player.get("player_id", ""))
+			_try_bot_catch_uno(pid, false)
+			if cartridge.is_round_over():
+				break
 			var bot_act = cartridge.get_bot_action(pid, active_bot_difficulty)
 			cartridge.handle_action(pid, bot_act)
 		else:
@@ -2540,6 +2646,11 @@ func _on_bot_turn_timer_timeout() -> void:
 		return
 
 	var pid = str(active_player.get("player_id", ""))
+	_try_bot_catch_uno(pid, true)
+	if cartridge.is_round_over():
+		_bot_sequence_running = false
+		refresh_display()
+		return
 	var bot_act = cartridge.get_bot_action(pid, active_bot_difficulty)
 	var res = cartridge.handle_action(pid, bot_act)
 	if res.get("success", false):

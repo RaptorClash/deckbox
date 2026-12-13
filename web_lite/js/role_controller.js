@@ -159,12 +159,15 @@ export class RoleController {
       const btnUno = this.rootElement.querySelector('#btn-uno');
       const turnBlocked = !state.isMyTurn || state.status === 'round_over' || state.status === 'match_over';
       const draws = Number(state.pendingPenaltyDraws || 0);
+      const mustPlay = Boolean(state.mustPlayAfterUno);
+      const canUno = !turnBlocked && Boolean(state.canCallUno);
       if (btnDraw) {
-        btnDraw.disabled = turnBlocked;
+        btnDraw.disabled = turnBlocked || mustPlay;
         btnDraw.textContent = (!turnBlocked && draws > 0) ? `Strafe ziehen (+${draws})` : 'Karte ziehen';
       }
       if (btnUno) {
-        btnUno.disabled = turnBlocked;
+        btnUno.disabled = !canUno;
+        btnUno.textContent = mustPlay ? '✓ LETZTE!' : 'LETZTE!';
       }
     }
 

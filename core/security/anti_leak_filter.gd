@@ -111,6 +111,7 @@ static func filter_public_state(game: Object) -> Dictionary:
 					"name": str(p.get("name", "")),
 					"card_count": int(card_count),
 					"called_uno": bool(p.get("called_uno", false)),
+					"uno_catchable": bool(p.get("uno_catchable", false)),
 					"is_bot": bool(p.get("is_bot", false)),
 					"eliminated": bool(p.get("eliminated", false))
 				}
@@ -178,6 +179,25 @@ static func filter_player_view(game: Object, player_id: String) -> Dictionary:
 		view["can_challenge_plus_four"] = bool(game.can_challenge_plus_four(player_id))
 	else:
 		view["can_challenge_plus_four"] = false
+	if game.has_method("can_call_uno"):
+		view["can_call_uno"] = bool(game.can_call_uno(player_id))
+	else:
+		view["can_call_uno"] = false
+	var my_p_dict: Dictionary = {}
+	if "players" in game and game.players is Array:
+		for p in game.players:
+			if p is Dictionary and str(p.get("player_id", "")) == player_id:
+				my_p_dict = p
+				break
+	view["must_play_after_uno"] = bool(my_p_dict.get("must_play_after_uno", false))
+	var ji_ids: Array[String] = []
+	if game.has_method("get_jump_in_cards"):
+		for jc in game.get_jump_in_cards(player_id):
+			if jc is Dictionary:
+				var jid := str(jc.get("id", jc.get("uid", "")))
+				if not jid.is_empty():
+					ji_ids.append(jid)
+	view["jump_in_card_ids"] = ji_ids
 
 	var raw_hand: Array = []
 	if game.has_method("get_player_hand"):
