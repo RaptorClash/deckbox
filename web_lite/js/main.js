@@ -624,6 +624,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const drawDeckContainer = document.getElementById('draw-deck-container');
     if (drawDeckContainer) {
       cardRenderer.renderDeck(state.drawPileCount, drawDeckContainer);
+      drawDeckContainer.classList.toggle('deck-area--can-draw', Boolean(state.isMyTurn && roleController.getRole() === 'player'));
     }
 
     // 4. Direction Indicator
@@ -705,6 +706,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (btnCloseFlipBacks) {
     btnCloseFlipBacks.addEventListener('click', () => closeDialog(document.getElementById('flip-backs-modal')));
   }
+  const drawDeckEl = document.getElementById('draw-deck-container');
+  if (drawDeckEl) {
+    drawDeckEl.addEventListener('click', () => {
+      if (roleController.getRole() !== 'player') return;
+      const curState = stateStore.getState();
+      if (curState.isMyTurn) {
+        actionDispatcher.dispatchDrawCard();
+      } else {
+        showMobileToast('Du bist nicht am Zug.');
+      }
+    });
+  }
+
   const btnDraw = document.getElementById('btn-draw');
   if (btnDraw) {
     btnDraw.addEventListener('click', () => {

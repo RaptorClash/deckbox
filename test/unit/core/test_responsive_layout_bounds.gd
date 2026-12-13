@@ -199,3 +199,97 @@ func test_adversarial_tiny_viewport_and_language_switch_stability() -> void:
 		var tab_node: Control = menu._tabs_map[tab_id]
 		assert_lte(tab_node.get_combined_minimum_size().x, content_stack.size.x + 2.0)
 	I18N_SCRIPT.set_language("de")
+
+func test_match_setup_view_fits_without_clipping_hides_topbar_actions_and_shows_host_roster() -> void:
+	var menu = load(MAIN_MENU_PATH).instantiate()
+	add_child_autofree(menu)
+	await get_tree().process_frame
+
+	assert_true(menu.select_game("uno"), "Selecting uno must open MatchSetupView")
+	await get_tree().process_frame
+
+	assert_false(menu.topbar_actions.visible, "TopBarActions (Spiel beitreten / Externes Modul) must be hidden in MatchSetupView")
+
+	var content_stack: Control = menu.get_node("HubShell/WorkspaceVBox/ContentMargin/ContentStack")
+	var setup_topbar: Control = menu.match_setup_view.get_node("SetupTopBar")
+	var back_btn: Button = menu.match_setup_view.get_node("SetupTopBar/BarRow/BackToGamesBtn")
+
+	for vp in [Vector2(900, 620), Vector2(1280, 720)]:
+		await _resize_ctrl(menu, vp)
+		var avail_w := content_stack.size.x
+		assert_lte(
+			menu.match_setup_view.get_combined_minimum_size().x,
+			avail_w + 2.0,
+			"MatchSetupView min width must fit ContentStack at %s" % vp
+		)
+		assert_lte(
+			setup_topbar.get_combined_minimum_size().x,
+			avail_w + 2.0,
+			"SetupTopBar min width must fit ContentStack at %s" % vp
+		)
+		assert_true(back_btn.visible, "BackToGamesBtn must be visible at %s" % vp)
+		assert_gte(back_btn.size.x, 70.0, "BackToGamesBtn must have usable width at %s" % vp)
+		assert_gte(
+			back_btn.global_position.x,
+			content_stack.global_position.x - 1.0,
+			"BackToGamesBtn must not clip off the left side at %s" % vp
+		)
+
+	assert_true(menu.has_method("select_match_setup_subtab"), "MatchSetupView must support select_match_setup_subtab()")
+	var modes_split: Control = menu.match_setup_view.get_node("Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit")
+	var roster_box: Control = menu.match_setup_view.get_node("Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox")
+	assert_false(modes_split.visible, "ModesRulesSplit must be hidden in default 'general' subtab to avoid clutter")
+	assert_true(menu.select_match_setup_subtab("rules"))
+	assert_true(modes_split.visible, "ModesRulesSplit must be visible in 'rules' subtab")
+	assert_false(menu.wizard_box.visible, "WizardBox must be hidden in 'rules' subtab")
+	assert_false(roster_box.visible, "RosterConfigBox must be hidden in 'rules' subtab")
+	assert_true(menu.select_match_setup_subtab("general"))
+	assert_false(modes_split.visible, "Switching back to 'general' must hide ModesRulesSplit again")
+	assert_true(roster_box.visible, "Switching back to 'general' must show RosterConfigBox again")
+
+	# Host roster shows active local/bot players even before remote clients join, and includes connected phones
+	assert_gte(menu.lobby_clients_list.get_child_count(), 2, "Host roster must list active participants (Host + Bots) even before remote clients join")
+	menu.register_lobby_client(42, "HandyMax", "player")
+	var found_remote := false
+	for child in menu.lobby_clients_list.get_children():
+		var lbl := child.find_child("*", true, false) as Label
+		if lbl != null and "HandyMax" in lbl.text:
+			found_remote = true
+			break
+		if child is Label and "HandyMax" in child.text:
+			found_remote = true
+			break
+	assert_true(found_remote, "Host roster must show newly registered remote player HandyMax")
+
+	menu.show_game_selector()
+	await get_tree().process_frame
+	assert_true(menu.topbar_actions.visible, "TopBarActions must become visible again in GameSelectorView")
+
+func test_uno_game_host_roster_strip_shows_all_current_players() -> void:
+	var game = load(UNO_GAME_PATH).instantiate()
+	add_child_autofree(game)
+	game.configure_match({
+		"mode": "lan_host",
+		"view_mode": "clean_25d",
+		"players_roster": [
+			{ "player_id": "p0", "seat": 0, "name": "HostMarvin", "is_bot": false, "is_remote": false },
+			{ "player_id": "ws_1", "seat": 1, "name": "HandyLisa", "is_bot": false, "is_remote": true },
+			{ "player_id": "bot_1", "seat": 2, "name": "Bot 1", "is_bot": true, "is_remote": false }
+		]
+	})
+
+	for vp in [Vector2(900, 620), Vector2(1280, 720)]:
+		await _resize_ctrl(game, vp)
+		var roster_panel := game.get_node_or_null("HudLayer/HostRosterPanel") as Control
+		assert_not_null(roster_panel, "UnoGame must expose HudLayer/HostRosterPanel for the Host")
+		assert_true(roster_panel.visible, "HostRosterPanel must be visible during active match at %s" % vp)
+		var flow := roster_panel.find_child("HostRosterFlow", true, false)
+		assert_not_null(flow, "HostRosterPanel must contain HostRosterFlow")
+		var joined_text := ""
+		for chip in flow.get_children():
+			for sub in chip.find_children("*", "Label", true, false):
+				joined_text += " " + (sub as Label).text
+		assert_true("HostMarvin" in joined_text, "HostRosterPanel must show HostMarvin")
+		assert_true("HandyLisa" in joined_text, "HostRosterPanel must show HandyLisa")
+		assert_true("Bot 1" in joined_text, "HostRosterPanel must show Bot 1")
+		assert_lte(roster_panel.position.x + roster_panel.size.x, vp.x + 2.0, "HostRosterPanel must stay inside viewport %s" % vp)

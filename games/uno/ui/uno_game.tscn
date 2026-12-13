@@ -107,6 +107,20 @@ theme_override_colors/font_color = Color(1, 0.45, 0.2, 1)
 theme_override_font_sizes/font_size = 15
 text = "+4 STAPEL!"
 
+[node name="HostRosterPanel" type="PanelContainer" parent="HudLayer"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 66.0
+offset_right = 560.0
+offset_bottom = 104.0
+mouse_filter = 2
+
+[node name="HostRosterFlow" type="HFlowContainer" parent="HudLayer/HostRosterPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
 [node name="TopRightControls" type="HBoxContainer" parent="HudLayer"]
 layout_mode = 1
 anchors_preset = 1

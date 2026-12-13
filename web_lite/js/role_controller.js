@@ -129,22 +129,22 @@ export class RoleController {
     const specEl = this.rootElement.querySelector('#spectator-overlay');
 
     if (role === 'player') {
-      if (handEl) handEl.style.display = 'block';
-      if (actionsEl) actionsEl.style.display = 'block';
-      if (playmatEl) playmatEl.style.display = 'block';
+      if (handEl) handEl.style.display = 'flex';
+      if (actionsEl) actionsEl.style.display = 'flex';
+      if (playmatEl) playmatEl.style.display = 'flex';
       if (scoreEl) scoreEl.style.display = 'none';
       if (specEl) specEl.style.display = 'none';
     } else if (role === 'table') {
       if (handEl) handEl.style.display = 'none';
       if (actionsEl) actionsEl.style.display = 'none';
-      if (playmatEl) playmatEl.style.display = 'block';
-      if (scoreEl) scoreEl.style.display = 'block';
+      if (playmatEl) playmatEl.style.display = 'flex';
+      if (scoreEl) scoreEl.style.display = 'grid';
       if (specEl) specEl.style.display = 'none';
     } else if (role === 'spectator') {
       if (handEl) handEl.style.display = 'none';
       if (actionsEl) actionsEl.style.display = 'none';
-      if (playmatEl) playmatEl.style.display = 'block';
-      if (scoreEl) scoreEl.style.display = 'block';
+      if (playmatEl) playmatEl.style.display = 'flex';
+      if (scoreEl) scoreEl.style.display = 'grid';
       if (specEl) specEl.style.display = 'block';
     }
   }

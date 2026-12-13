@@ -677,31 +677,39 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="BackToGamesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+custom_minimum_size = Vector2(96, 34)
 layout_mode = 2
-text = "← Zurück zu Spiele"
-clip_text = true
+text = "← Zurück"
 
 [node name="GameHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Alle Ablegen! — Match einrichten"
+theme_override_font_sizes/font_size = 16
+text = "Alle Ablegen!"
 clip_text = true
 
 [node name="WizardModeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+custom_minimum_size = Vector2(94, 34)
 layout_mode = 2
+clip_text = true
 text = "🧭 Assistent"
 
 [node name="ManualModeBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+custom_minimum_size = Vector2(88, 34)
 layout_mode = 2
+clip_text = true
 text = "🎛 Manuell"
 
 [node name="MatchRulesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+custom_minimum_size = Vector2(82, 34)
 layout_mode = 2
+clip_text = true
 text = "? Regeln"
 
 [node name="OpenSettingsShortcutBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow"]
+custom_minimum_size = Vector2(104, 34)
 layout_mode = 2
+clip_text = true
 text = "⚙ Tisch & Grafik"
 
 [node name="Columns" type="BoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView"]
@@ -712,11 +720,29 @@ theme_override_constants/separation = 16
 [node name="SetupPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.35
+size_flags_stretch_ratio = 1.25
 
 [node name="SetupOuter" type="VBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
+
+[node name="SetupSubtabsRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SetupTabGeneralBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupSubtabsRow"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "⚡ Spiel & Spieler"
+
+[node name="SetupTabRulesBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupSubtabsRow"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text = "📜 Regeln & Modi"
 
 [node name="SetupScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
 layout_mode = 2
@@ -736,32 +762,37 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Wo sind deine Mitspieler?"
+autowrap_mode = 3
 
-[node name="WizardWhereRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
+[node name="WizardWhereRow" type="BoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="WhereLocalBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 text = "🛋 An diesem Gerät"
 
 [node name="WhereLanBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 text = "📶 Im selben WLAN"
 
 [node name="WhereOnlineBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow"]
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 text = "🌍 Über das Internet"
 
 [node name="ProHelpBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
 visible = false
 layout_mode = 2
+clip_text = true
 text = "🛠 Verbindungsprobleme? / Für Profis"
 
 [node name="ProHelpLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox"]
@@ -770,20 +801,23 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
-[node name="ManualRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+[node name="ManualRow" type="BoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="ModeLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
+clip_text = true
 text = "Modus:"
 
 [node name="ModeOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="PlayerCountLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
+clip_text = true
 text = "Plätze:"
 
 [node name="PlayerCountSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
@@ -794,6 +828,7 @@ value = 4.0
 
 [node name="UnlimitedLanCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow"]
 layout_mode = 2
+clip_text = true
 text = "Unbegrenzt (LAN)"
 
 [node name="DeckRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
@@ -802,7 +837,8 @@ theme_override_constants/separation = 10
 
 [node name="DeckLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow"]
 layout_mode = 2
-text = "Deck-Auswahl:"
+clip_text = true
+text = "Deck:"
 
 [node name="DeckOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow"]
 layout_mode = 2
@@ -821,16 +857,21 @@ columns = 3
 
 [node name="HumansLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "Menschen vor Ort"
 
 [node name="BotsLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "KI-Bots"
 
 [node name="BotDifficultyLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "KI-Schwierigkeit"
+clip_text = true
+text = "KI-Stärke"
 
 [node name="HumanCountSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
@@ -847,6 +888,7 @@ value = 3.0
 [node name="BotDifficultyOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="HumanNamesGrid" type="GridContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox"]
 visible = false
@@ -854,6 +896,13 @@ layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 columns = 2
+
+[node name="ActiveRulesSummaryBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+alignment = 0
+clip_text = true
+text = "📜 Aktive Regeln: +2 Stapeln · +4 Stapeln · Jump-In  — Anpassen →"
 
 [node name="ModesRulesSplit" type="BoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox"]
 layout_mode = 2
@@ -870,10 +919,13 @@ theme_override_constants/separation = 6
 [node name="ExpansionsHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
+clip_text = true
 text = "Spielmodi (Kombinierbar)"
 
 [node name="NoMercyCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "🔥 Gnadenlos (+6 / +10 / Alle ablegen)"
 
 [node name="MercyLimitRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
@@ -882,6 +934,7 @@ layout_mode = 2
 [node name="MercyLbl" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/MercyLimitRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 text = "KO-Kartenlimit:"
 
 [node name="MercyLimitSpin" type="SpinBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/MercyLimitRow"]
@@ -892,10 +945,14 @@ value = 0.0
 
 [node name="FlipModeCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "🔄 Flip! (Hell & Dunkel)"
 
 [node name="IncludeCustomCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "🃏 Eigene Editor-Karten"
 
 [node name="RulesCard" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit"]
@@ -909,39 +966,53 @@ theme_override_constants/separation = 6
 [node name="RulesHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
+clip_text = true
 text = "Hausregeln"
 
 [node name="StackD2Check" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
 button_pressed = true
+clip_text = true
 text = "+2 Stapeln"
 
 [node name="StackD4Check" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
 button_pressed = true
+clip_text = true
 text = "+4 Stapeln"
 
 [node name="JumpInCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
 button_pressed = true
+clip_text = true
 text = "⚡ Zwischenwerfen (Jump-In)"
 
 [node name="SevenZeroCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "7-Tausch & 0-Rotation"
 
 [node name="DrawMatchCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "Ziehen bis es passt"
 
 [node name="PlayToEndCheck" type="CheckBox" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
 button_pressed = true
+clip_text = true
 text = "🏁 Bis zum Ende spielen"
 
 [node name="LaunchUnoBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter"]
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+clip_text = true
 text = "▶ Alle Ablegen! starten"
 
 [node name="LobbyPanel" type="PanelContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns"]
@@ -964,6 +1035,7 @@ theme_override_constants/separation = 10
 [node name="LobbyHeader" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
+clip_text = true
 text = "WLAN-Tisch & QR-Code"
 
 [node name="HostControlsRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
@@ -999,8 +1071,10 @@ text = "Kurz-Link erscheint nach Host-Start"
 clip_text = true
 
 [node name="CopyJoinUrlBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/JoinUrlRow"]
+custom_minimum_size = Vector2(96, 30)
 layout_mode = 2
-text = "📋 Link kopieren"
+clip_text = true
+text = "📋 Kopieren"
 
 [node name="TableUrlLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
 layout_mode = 2
@@ -1008,13 +1082,21 @@ theme_override_font_sizes/font_size = 11
 text = ""
 clip_text = true
 
+[node name="OnlineTunnelToggleBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
+layout_mode = 2
+alignment = 0
+clip_text = true
+text = "🌐 Internet-Tunnel & Online (Optional) ▸"
+
 [node name="StunLabel" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
+visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "Automatische Direktverbindung aktiv"
 autowrap_mode = 3
 
 [node name="TunnelRow" type="HBoxContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 6
 
@@ -1025,10 +1107,13 @@ text = "🌐 Internet-Tunnel starten"
 clip_text = true
 
 [node name="TunnelDownloadBtn" type="Button" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow"]
+custom_minimum_size = Vector2(96, 30)
 layout_mode = 2
+clip_text = true
 text = "⬇ cloudflared"
 
 [node name="TunnelUrlEdit" type="LineEdit" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox"]
+visible = false
 layout_mode = 2
 placeholder_text = "Oder externe Tunnel-URL einfügen (https://...trycloudflare.com)"
 
@@ -1063,14 +1148,15 @@ theme_override_constants/separation = 8
 [node name="LobbyRosterTitle" type="Label" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-text = "Verbundene Geräte & Plätze"
+clip_text = true
+text = "Aktuelle Spieler am Tisch"
 
 [node name="HostRoleOption" type="OptionButton" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
 layout_mode = 2
 clip_text = true
 
 [node name="LobbyClientsScroll" type="ScrollContainer" parent="HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox"]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0

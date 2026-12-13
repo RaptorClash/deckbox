@@ -82,8 +82,11 @@ describe('RoleController (Role-Based View Management)', () => {
       const actionsEl = root.querySelector('#player-actions');
       assert.notEqual(handEl, null);
       assert.notEqual(actionsEl, null);
-      assert.equal(handEl.style.display, 'block');
-      assert.equal(actionsEl.style.display, 'block');
+      assert.equal(handEl.style.display, 'flex');
+      assert.equal(actionsEl.style.display, 'flex');
+      assert.equal(root.querySelector('#table-playmat').style.display, 'flex');
+      assert.equal(root.querySelector('#scoreboard').style.display, 'none');
+      assert.equal(root.querySelector('#spectator-overlay').style.display, 'none');
     });
 
     it('3. Switches to "table" role: hides player hand and shows big-screen playmat and scoreboard', () => {
@@ -101,8 +104,9 @@ describe('RoleController (Role-Based View Management)', () => {
 
       assert.equal(handEl.style.display, 'none');
       assert.equal(actionsEl.style.display, 'none');
-      assert.equal(scoreEl.style.display, 'block');
-      assert.equal(playmatEl.style.display, 'block');
+      assert.equal(scoreEl.style.display, 'grid');
+      assert.equal(playmatEl.style.display, 'flex');
+      assert.equal(root.querySelector('#spectator-overlay').style.display, 'none');
     });
 
     it('4. Switches to "spectator" role: hides hand, disables action controls, shows spectator overlay', () => {
@@ -114,12 +118,15 @@ describe('RoleController (Role-Based View Management)', () => {
       assert.equal(root.classList.contains('role--spectator'), true);
 
       const handEl = root.querySelector('#hand-container');
+      const actionsEl = root.querySelector('#player-actions');
       const specEl = root.querySelector('#spectator-overlay');
       const scoreEl = root.querySelector('#scoreboard');
 
       assert.equal(handEl.style.display, 'none');
+      assert.equal(actionsEl.style.display, 'none');
+      assert.equal(root.querySelector('#table-playmat').style.display, 'flex');
       assert.equal(specEl.style.display, 'block');
-      assert.equal(scoreEl.style.display, 'block');
+      assert.equal(scoreEl.style.display, 'grid');
     });
 
     it('5. Toggles root CSS classes cleanly on role switch without lingering classes', () => {

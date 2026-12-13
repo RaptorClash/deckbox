@@ -73,6 +73,8 @@ var _rules_dialog: Control = null
 var _wizard_mode: bool = true
 var _wizard_where: String = "local"
 var _active_settings_subtab: String = "design"
+var _active_match_setup_subtab: String = "general"
+var _online_tunnel_expanded: bool = false
 var _hero_game_id: String = "uno"
 
 const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
@@ -132,23 +134,32 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 
 # Step 2: Match Setup (Rules & Lobby ONLY)
 @onready var match_setup_view: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView
+@onready var back_to_games_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/BackToGamesBtn
+@onready var open_settings_shortcut_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/OpenSettingsShortcutBtn
 @onready var match_rules_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/MatchRulesBtn
 @onready var wizard_mode_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/WizardModeBtn
 @onready var manual_mode_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/ManualModeBtn
+@onready var setup_tab_general_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupSubtabsRow/SetupTabGeneralBtn
+@onready var setup_tab_rules_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupSubtabsRow/SetupTabRulesBtn
 @onready var wizard_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox
 @onready var where_local_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereLocalBtn
 @onready var where_lan_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereLanBtn
 @onready var where_online_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereOnlineBtn
 @onready var pro_help_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/ProHelpBtn
 @onready var pro_help_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/ProHelpLabel
+@onready var manual_row_box: BoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow
 @onready var mode_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow/ModeOption
 @onready var player_count_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow/PlayerCountSpin
 @onready var unlimited_lan_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow/UnlimitedLanCheck
+@onready var deck_row_box: HBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow
 @onready var deck_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow/DeckOption
+@onready var roster_config_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox
 @onready var human_count_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid/HumanCountSpin
 @onready var bot_count_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid/BotCountSpin
 @onready var bot_difficulty_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid/BotDifficultyOption
 @onready var human_names_grid: GridContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumanNamesGrid
+@onready var active_rules_summary_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ActiveRulesSummaryBtn
+@onready var modes_rules_split_box: BoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit
 @onready var no_mercy_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/NoMercyCheck
 @onready var flip_mode_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/FlipModeCheck
 @onready var include_custom_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/IncludeCustomCheck
@@ -169,6 +180,8 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 @onready var copy_join_url_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/JoinUrlRow/CopyJoinUrlBtn
 @onready var table_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TableUrlLabel
 @onready var stun_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/StunLabel
+@onready var online_tunnel_toggle_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/OnlineTunnelToggleBtn
+@onready var tunnel_row: HBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow
 @onready var tunnel_toggle_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow/TunnelToggleBtn
 @onready var tunnel_download_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow/TunnelDownloadBtn
 @onready var tunnel_url_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelUrlEdit
@@ -176,6 +189,7 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 @onready var qr_backplate: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/QrCenter/QrBackplate
 @onready var qr_texture_rect: TextureRect = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/QrCenter/QrBackplate/QRTextureRect
 @onready var lobby_roster_panel: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel
+@onready var lobby_roster_title: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyRosterTitle
 @onready var host_role_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/HostRoleOption
 @onready var lobby_clients_list: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll/LobbyClientsList
 
@@ -297,7 +311,11 @@ func _ready() -> void:
 		_update_games_grid_columns()
 	_wire_embedded_screens()
 	set_ui_style(active_ui_style, false)
+	select_match_setup_subtab("general")
 	_set_setup_wizard_mode(true)
+	_set_online_tunnel_expanded(false)
+	_update_active_rules_summary()
+	_refresh_lobby_roster_ui()
 	_refresh_friends_ui()
 	_update_3d_preview()
 	_update_jukebox_music()
@@ -424,6 +442,16 @@ func _wire_mockup_signals() -> void:
 		wizard_mode_btn.pressed.connect(func(): _set_setup_wizard_mode(true))
 	if manual_mode_btn != null:
 		manual_mode_btn.pressed.connect(func(): _set_setup_wizard_mode(false))
+	if setup_tab_general_btn != null:
+		setup_tab_general_btn.pressed.connect(func(): select_match_setup_subtab("general"))
+	if setup_tab_rules_btn != null:
+		setup_tab_rules_btn.pressed.connect(func(): select_match_setup_subtab("rules"))
+	if active_rules_summary_btn != null:
+		active_rules_summary_btn.pressed.connect(func(): select_match_setup_subtab("rules"))
+	if online_tunnel_toggle_btn != null:
+		online_tunnel_toggle_btn.pressed.connect(func(): _set_online_tunnel_expanded(not _online_tunnel_expanded))
+	if host_role_option != null:
+		host_role_option.item_selected.connect(func(_idx: int): _refresh_lobby_roster_ui())
 	if where_local_btn != null:
 		where_local_btn.pressed.connect(func(): _select_wizard_where("local"))
 	if where_lan_btn != null:
@@ -444,6 +472,9 @@ func _wire_mockup_signals() -> void:
 		bot_count_spin.value_changed.connect(_on_roster_counts_changed)
 	if no_mercy_check != null:
 		no_mercy_check.toggled.connect(_on_no_mercy_toggled)
+	for rule_chk in [no_mercy_check, flip_mode_check, include_custom_check, stack_d2_check, stack_d4_check, jump_in_check, seven_zero_check, draw_match_check, play_to_end_check]:
+		if rule_chk != null:
+			rule_chk.toggled.connect(func(_v: bool): _update_active_rules_summary())
 	if launch_uno_btn != null:
 		launch_uno_btn.pressed.connect(func(): start_uno_match())
 	if host_lan_btn != null:
@@ -574,7 +605,11 @@ func select_game(game_id: String) -> bool:
 		match_setup_view.visible = true
 	if match_rules_btn != null:
 		match_rules_btn.visible = not _get_rules_book_for_game(_selected_game_id).is_empty()
+	select_match_setup_subtab("general")
+	_update_active_rules_summary()
+	_refresh_lobby_roster_ui()
 	select_tab("play")
+	apply_responsive_layout()
 	return true
 
 func get_hero_game_id() -> String:
@@ -651,6 +686,7 @@ func show_game_selector() -> void:
 		game_selector_view.visible = true
 	if match_setup_view != null:
 		match_setup_view.visible = false
+	_update_topbar_context()
 
 func _get_rules_book_for_game(game_id: String) -> Dictionary:
 	var gid := game_id.to_lower().strip_edges()
@@ -855,10 +891,64 @@ func _on_ui_style_selected(index: int) -> void:
 	if not sid.is_empty():
 		set_ui_style(sid, true)
 
+func select_match_setup_subtab(sub_id: String) -> bool:
+	var key := sub_id.to_lower().strip_edges()
+	if not (key in ["general", "rules"]):
+		return false
+	_active_match_setup_subtab = key
+	var show_general := (key == "general")
+	if wizard_box != null:
+		wizard_box.visible = show_general and _wizard_mode
+	if manual_row_box != null:
+		manual_row_box.visible = show_general and not _wizard_mode
+	if deck_row_box != null:
+		deck_row_box.visible = show_general
+	if roster_config_box != null:
+		roster_config_box.visible = show_general
+	if active_rules_summary_btn != null:
+		active_rules_summary_btn.visible = show_general
+	if modes_rules_split_box != null:
+		modes_rules_split_box.visible = (key == "rules")
+	if setup_tab_general_btn != null:
+		if show_general:
+			UIThemeScript.apply_primary_button(setup_tab_general_btn, active_ui_style)
+		else:
+			UIThemeScript.apply_secondary_button(setup_tab_general_btn, active_ui_style)
+	if setup_tab_rules_btn != null:
+		if not show_general:
+			UIThemeScript.apply_primary_button(setup_tab_rules_btn, active_ui_style)
+		else:
+			UIThemeScript.apply_secondary_button(setup_tab_rules_btn, active_ui_style)
+	_update_active_rules_summary()
+	return true
+
+func _update_active_rules_summary() -> void:
+	if active_rules_summary_btn == null:
+		return
+	var items := _build_rules_summary_list()
+	var is_de := I18nServiceScript.get_active_language().begins_with("de")
+	if is_de:
+		active_rules_summary_btn.text = "📜 Regeln & Modi: %s  — Anpassen →" % " · ".join(items)
+	else:
+		active_rules_summary_btn.text = "📜 Rules & Modes: %s  — Customize →" % " · ".join(items)
+
+func _set_online_tunnel_expanded(expanded: bool) -> void:
+	_online_tunnel_expanded = expanded
+	if stun_label != null:
+		stun_label.visible = expanded
+	if tunnel_row != null:
+		tunnel_row.visible = expanded
+	if tunnel_url_edit != null:
+		tunnel_url_edit.visible = expanded
+	if online_tunnel_toggle_btn != null:
+		online_tunnel_toggle_btn.text = ("🌐 Internet-Tunnel & Online ▾" if expanded else "🌐 Internet-Tunnel & Online (Optional) ▸")
+
 func _set_setup_wizard_mode(wizard_on: bool) -> void:
 	_wizard_mode = wizard_on
 	if wizard_box != null:
-		wizard_box.visible = wizard_on
+		wizard_box.visible = wizard_on and (_active_match_setup_subtab == "general")
+	if manual_row_box != null:
+		manual_row_box.visible = (not wizard_on) and (_active_match_setup_subtab == "general")
 	if wizard_mode_btn != null:
 		wizard_mode_btn.disabled = wizard_on
 	if manual_mode_btn != null:
@@ -872,6 +962,7 @@ func _select_wizard_where(where_id: String) -> void:
 		where_lan_btn.disabled = (where_id == "lan")
 	if where_online_btn != null:
 		where_online_btn.disabled = (where_id == "online")
+	_set_online_tunnel_expanded(where_id == "online")
 	if pro_help_btn != null:
 		pro_help_btn.visible = (where_id == "online" or where_id == "lan")
 	if pro_help_label != null and not pro_help_btn.visible:
@@ -883,6 +974,7 @@ func _select_wizard_where(where_id: String) -> void:
 		else:
 			_select_option_by_meta(mode_option, "lan_host")
 			_on_mode_option_selected(2)
+	_refresh_lobby_roster_ui()
 
 func _on_toggle_pro_help_pressed() -> void:
 	if pro_help_label == null:
@@ -1075,10 +1167,15 @@ func apply_language() -> void:
 		uno_rules_btn.text = I18nServiceScript.t("ui.rules.btn")
 	if match_rules_btn != null:
 		match_rules_btn.text = I18nServiceScript.t("ui.rules.btn")
+	var is_de := I18nServiceScript.get_active_language().begins_with("de")
 	if wizard_mode_btn != null:
-		wizard_mode_btn.text = I18nServiceScript.t("ui.setup.mode_wizard")
+		wizard_mode_btn.text = "🧭 Assistent" if is_de else "🧭 Wizard"
 	if manual_mode_btn != null:
-		manual_mode_btn.text = I18nServiceScript.t("ui.setup.mode_manual")
+		manual_mode_btn.text = "🎛 Manuell" if is_de else "🎛 Manual"
+	if setup_tab_general_btn != null:
+		setup_tab_general_btn.text = "⚡ Spiel & Spieler" if is_de else "⚡ Match & Players"
+	if setup_tab_rules_btn != null:
+		setup_tab_rules_btn.text = "📜 Regeln & Modi" if is_de else "📜 Rules & Modes"
 	_set_rel_text(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardTitle", "ui.setup.where_title")
 	if where_local_btn != null:
 		where_local_btn.text = I18nServiceScript.t("ui.setup.where_local")
@@ -1131,9 +1228,11 @@ func apply_language() -> void:
 
 	# Step 2: Match Setup
 	var ms := _CS_BASE + "/PlayTab/MatchSetupView/"
-	_set_rel_text(ms + "SetupTopBar/BarRow/BackToGamesBtn", "setup.back_btn")
+	if back_to_games_btn != null:
+		back_to_games_btn.text = "← Zurück" if is_de else "← Back"
 	_set_rel_text(ms + "SetupTopBar/BarRow/GameHeader", "setup.header")
-	_set_rel_text(ms + "SetupTopBar/BarRow/OpenSettingsShortcutBtn", "setup.settings_shortcut")
+	if open_settings_shortcut_btn != null:
+		open_settings_shortcut_btn.text = "⚙ Tisch & Grafik" if is_de else "⚙ Table & GFX"
 	var sb := ms + "Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/"
 	_set_rel_text(sb + "ManualRow/ModeLabel", "setup.mode_label")
 	if mode_option != null and mode_option.item_count >= 3:
@@ -1231,6 +1330,7 @@ func apply_language() -> void:
 	_refresh_friends_ui()
 	_refresh_lobby_roster_ui()
 	_rebuild_human_name_inputs()
+	_update_active_rules_summary()
 	_update_topbar_context()
 	if stats_tab != null and stats_tab.has_method("apply_language"):
 		stats_tab.apply_language()
@@ -1313,10 +1413,18 @@ func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
 		hero_row.vertical = is_compact
 	var setup_cols := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns") as BoxContainer
 	if setup_cols != null:
-		setup_cols.vertical = is_compact
+		setup_cols.vertical = vp_size.x < 1060.0
 	var modes_split := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit") as BoxContainer
 	if modes_split != null:
-		modes_split.vertical = is_narrow
+		modes_split.vertical = vp_size.x < 1160.0
+	var wizard_where_row := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow") as BoxContainer
+	if wizard_where_row != null:
+		wizard_where_row.vertical = vp_size.x < 1120.0
+	if manual_row_box != null:
+		manual_row_box.vertical = vp_size.x < 1160.0
+	var roster_grid := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid") as GridContainer
+	if roster_grid != null:
+		roster_grid.columns = 1 if is_compact else 3
 	var friends_cols := get_node_or_null(_CS_BASE + "/FriendsTab/FriendsColumns") as BoxContainer
 	if friends_cols != null:
 		friends_cols.vertical = is_compact
@@ -1338,7 +1446,7 @@ func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
 		opts_grid.columns = 1 if is_narrow else 2
 	var bar_row := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/SetupTopBar/BarRow") as BoxContainer
 	if bar_row != null:
-		bar_row.vertical = vp_size.x < 780.0
+		bar_row.vertical = vp_size.x < 860.0
 
 	var modal_w := clampf(vp_size.x - 48.0, 280.0, 560.0)
 	var join_card := get_node_or_null("JoinGameModal/Center/Card") as Control
@@ -1501,6 +1609,7 @@ func _on_mode_option_selected(_index: int) -> void:
 		player_count_spin.value = float(clampi(int(human_count_spin.value) + int(bot_count_spin.value), 2, 32))
 	_syncing_counts = false
 	_rebuild_human_name_inputs()
+	_refresh_lobby_roster_ui()
 
 func _on_player_count_spin_changed(val: float) -> void:
 	if _syncing_counts:
@@ -1517,6 +1626,7 @@ func _on_player_count_spin_changed(val: float) -> void:
 		bot_count_spin.value = float(total - h_cnt)
 	_syncing_counts = false
 	_rebuild_human_name_inputs()
+	_refresh_lobby_roster_ui()
 
 func _on_roster_counts_changed(_val: float) -> void:
 	if _syncing_counts:
@@ -1528,6 +1638,7 @@ func _on_roster_counts_changed(_val: float) -> void:
 		player_count_spin.value = float(clampi(h_cnt + b_cnt, 2, 32))
 	_syncing_counts = false
 	_rebuild_human_name_inputs()
+	_refresh_lobby_roster_ui()
 
 func _init_lan_ip_options() -> void:
 	if lan_ip_option == null or _http_host == null:
@@ -1968,6 +2079,7 @@ func _on_profile_saved(prof: Dictionary) -> void:
 	_apply_profile_to_settings_ui(prof)
 	_apply_mockup_styles()
 	_refresh_friends_ui()
+	_refresh_lobby_roster_ui()
 
 func _update_topbar_context() -> void:
 	var meta := {
@@ -1981,12 +2093,19 @@ func _update_topbar_context() -> void:
 		"updater": ["Updates & Versionen", "Prüfe neue DeckBox-Releases auf GitHub."]
 	}
 	var entry: Array = meta.get(_active_tab_id, ["DeckBox", ""])
-	if topbar_title != null:
-		topbar_title.text = str(entry[0])
-	if topbar_sub != null:
-		topbar_sub.text = str(entry[1])
+	var in_match_setup := (match_setup_view != null and match_setup_view.visible and (_active_tab_id == "play" or _active_tab_id == "lobby"))
+	if in_match_setup:
+		if topbar_title != null:
+			topbar_title.text = "%s — Match-Setup" % _get_selected_game_display_name()
+		if topbar_sub != null:
+			topbar_sub.text = "Richte Mitspieler, Hausregeln und WLAN-Lobby für deine Runde ein."
+	else:
+		if topbar_title != null:
+			topbar_title.text = str(entry[0])
+		if topbar_sub != null:
+			topbar_sub.text = str(entry[1])
 	if topbar_actions != null:
-		topbar_actions.visible = (_active_tab_id == "play" or _active_tab_id == "lobby")
+		topbar_actions.visible = ((_active_tab_id == "play" or _active_tab_id == "lobby") and not in_match_setup)
 
 func select_tab(tab_id: String) -> bool:
 	var key = tab_id.to_lower().strip_edges()
@@ -2377,13 +2496,28 @@ func _refresh_lobby_roster_ui() -> void:
 	for child in lobby_clients_list.get_children():
 		lobby_clients_list.remove_child(child)
 		child.queue_free()
-	if _connected_lobby_clients.is_empty():
-		var empty_lbl = Label.new()
-		empty_lbl.text = I18nServiceScript.t("lobby.no_clients_yet")
-		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty_lbl.add_theme_color_override("font_color", Color(0.68, 0.76, 0.88))
-		lobby_clients_list.add_child(empty_lbl)
-		return
+
+	var total_players := 0
+	var host_role := _get_selected_meta(host_role_option, "player")
+	var host_names := get_human_player_names()
+	for i in range(host_names.size()):
+		if host_role == "table" and i > 0:
+			continue
+		var h_row := HBoxContainer.new()
+		h_row.add_theme_constant_override("separation", 8)
+		var h_lbl := Label.new()
+		h_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		h_lbl.clip_text = true
+		if host_role == "table":
+			h_lbl.text = "🖥 %s (Tisch-Ansicht)" % host_names[i]
+			h_lbl.add_theme_color_override("font_color", Color(0.85, 0.88, 0.94))
+		else:
+			var tag := "Host" if i == 0 else "Lokal"
+			h_lbl.text = "👑 %s (%s)" % [host_names[i], tag]
+			h_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45) if i == 0 else Color(0.82, 0.92, 1.0))
+			total_players += 1
+		h_row.add_child(h_lbl)
+		lobby_clients_list.add_child(h_row)
 
 	var roles = ["player", "table", "spectator"]
 	var role_labels = [
@@ -2398,14 +2532,18 @@ func _refresh_lobby_roster_ui() -> void:
 		row.add_theme_constant_override("separation", 8)
 		var name_lbl = Label.new()
 		name_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
 		var req_role := str(client.get("requested_role", client.get("role", "player")))
 		var cur_role = str(client.get("role", "player"))
+		if cur_role == "player":
+			total_players += 1
 		var req_hint := (" (Wunsch: %s)" % req_role) if req_role != cur_role else ""
 		name_lbl.text = "📱 %s%s" % [str(client.get("name", "Player")), req_hint]
 		row.add_child(name_lbl)
 
 		var opt = OptionButton.new()
-		opt.custom_minimum_size = Vector2(145, 30)
+		opt.custom_minimum_size = Vector2(118, 28)
+		opt.clip_text = true
 		opt.disabled = roles_locked
 		var sel_idx = 0
 		for ri in range(roles.size()):
@@ -2420,6 +2558,26 @@ func _refresh_lobby_roster_ui() -> void:
 		)
 		row.add_child(opt)
 		lobby_clients_list.add_child(row)
+
+	var bot_c := maxi(0, int(bot_count_spin.value)) if bot_count_spin != null else 0
+	for bi in range(bot_c):
+		var b_lbl := Label.new()
+		b_lbl.clip_text = true
+		b_lbl.text = "🤖 Bot %d (KI-Spieler)" % (bi + 1)
+		b_lbl.add_theme_color_override("font_color", Color(0.68, 0.78, 0.90))
+		lobby_clients_list.add_child(b_lbl)
+		total_players += 1
+
+	if _connected_lobby_clients.is_empty():
+		var hint_lbl := Label.new()
+		hint_lbl.text = I18nServiceScript.t("lobby.no_clients_yet")
+		hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint_lbl.add_theme_font_size_override("font_size", 11)
+		hint_lbl.add_theme_color_override("font_color", Color(0.58, 0.66, 0.78))
+		lobby_clients_list.add_child(hint_lbl)
+
+	if lobby_roster_title != null:
+		lobby_roster_title.text = "Aktuelle Spieler am Tisch (%d)" % total_players
 
 func _get_selected_game_display_name() -> String:
 	var gid := _selected_game_id if not _selected_game_id.is_empty() else "uno"

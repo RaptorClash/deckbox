@@ -108,6 +108,10 @@
   animation: card-pulse-glow 1.8s infinite alternate ease-in-out;
 }
 
+.hand-tray .card--playable {
+  transform: translateY(-6px);
+}
+
 .card--playable:hover, .card--playable:focus-visible {
   transform: translateY(-16px) scale(1.08) rotateX(10deg);
   box-shadow: 0 0 0 3px #ffd166, 0 14px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(255, 209, 102, 0.7);

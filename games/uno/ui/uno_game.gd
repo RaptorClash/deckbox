@@ -118,6 +118,8 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 
 @onready var table_viewport: SubViewport = $TableViewportContainer/SubViewport
 @onready var hud_layer: Control = $HudLayer
+@onready var host_roster_panel: PanelContainer = $HudLayer/HostRosterPanel
+@onready var host_roster_flow: HFlowContainer = $HudLayer/HostRosterPanel/HostRosterFlow
 @onready var opponent_badges_root: Control = $HudLayer/OpponentsOverlay
 @onready var hand_fan_root: Control = $HudLayer/HandFanRoot
 @onready var hand_cards_layer: Control = $HudLayer/HandFanRoot/HandCardsLayer
@@ -235,6 +237,10 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 	if top_left != null:
 		top_left.offset_right = maxf(180.0, vp.x - right_w - 28.0)
 
+	if host_roster_panel != null:
+		host_roster_panel.offset_left = 16.0
+		host_roster_panel.offset_right = 16.0 + minf(vp.x - 32.0, maxf(260.0, vp.x - right_w - 28.0))
+
 	if quick_drawer != null:
 		var drawer_w := minf(320.0, vp.x - 32.0)
 		quick_drawer.offset_left = -(drawer_w + 16.0)
@@ -297,6 +303,7 @@ func _apply_hud_accent_styles() -> void:
 	for pill_path in [
 		"HudLayer/TopLeftBar/TurnPill",
 		"HudLayer/TopLeftBar/StatusPill",
+		"HudLayer/HostRosterPanel",
 		"HudLayer/EmoteToast",
 		"HudLayer/TableQrBadge"
 	]:
@@ -1422,8 +1429,9 @@ func refresh_display() -> void:
 	# 4. 2.5D Curved Hand Fan (Hybrid & Clean 2.5D)
 	_rebuild_25d_hand_fan(my_view)
 
-	# 5. Floating Opponent Badges
+	# 5. Floating Opponent Badges & Always-Visible Host Roster Strip
 	_rebuild_opponent_badges(pub_state, my_view)
+	_rebuild_host_roster_strip(pub_state, my_view)
 
 	# 6. Highlight UNO button & update Challenge / Hand Tools visibility
 	if uno_call_btn != null:
@@ -1728,6 +1736,52 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 		cy = clampf(cy, 68.0, vp_size.y - 185.0)
 		cx = clampf(cx, 78.0, vp_size.x - 140.0)
 		badge.position = Vector2(cx - 58.0, cy - 22.0)
+
+func _rebuild_host_roster_strip(pub_state: Dictionary, my_view: Dictionary) -> void:
+	if host_roster_panel == null or host_roster_flow == null:
+		return
+	for ch in host_roster_flow.get_children():
+		host_roster_flow.remove_child(ch)
+		ch.queue_free()
+
+	var players_list: Array = pub_state.get("players", [])
+	if players_list.is_empty():
+		host_roster_panel.visible = false
+		return
+	host_roster_panel.visible = true
+
+	var active_turn_seat := int(pub_state.get("current_turn_seat", 0))
+	var my_seat := int(my_view.get("my_seat", -1))
+
+	for p in players_list:
+		if not (p is Dictionary):
+			continue
+		var p_seat := int(p.get("seat", 0))
+		var p_name := str(p.get("name", "P%d" % p_seat))
+		var is_active := (p_seat == active_turn_seat)
+		var is_elim := bool(p.get("eliminated", false))
+		var is_fin := bool(p.get("finished", false))
+		var is_bot := bool(p.get("is_bot", false))
+		var is_remote := bool(p.get("is_remote", false))
+
+		var icon := "🤖" if is_bot else ("📱" if is_remote else ("👑" if p_seat == my_seat else "👤"))
+		var status_tag := " 💀" if is_elim else (" 🏁#%d" % int(p.get("placement", 1)) if is_fin else (" 🔥" if bool(p.get("called_uno", false)) or int(p.get("card_count", 0)) == 1 else ""))
+
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg := Color(0.24, 0.19, 0.08, 0.94) if is_active else Color(0.09, 0.12, 0.19, 0.85)
+		var border := Color(1.0, 0.82, 0.25, 0.95) if is_active else Color(1.0, 1.0, 1.0, 0.15)
+		chip.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(bg, border, 999, 6))
+		if is_elim or is_fin:
+			chip.modulate = Color(0.62, 0.62, 0.66, 0.82)
+
+		var lbl := Label.new()
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42) if is_active else Color(0.88, 0.93, 1.0))
+		lbl.text = "%s %s · %d%s" % [icon, p_name, int(p.get("card_count", 0)), status_tag]
+		chip.add_child(lbl)
+		host_roster_flow.add_child(chip)
 
 # --- Card Play, Wild Wheel & Animations ---
 

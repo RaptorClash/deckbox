@@ -32,4 +32,14 @@ test('Web-Lite Responsive Layout & Safe-Area Contracts', () => {
 
   // Cards CSS must also adapt in landscape mode
   assert.match(cardsCss, /orientation:\s*landscape/i, 'cards.css must adapt card dimensions in landscape');
+
+  // Fix ghost closed dialogs on mobile & enforce horizontal flex layout for hand & action bar
+  assert.match(styleCss, /\.modal-dialog:not\(\[open\]\)\s*\{[^}]*display:\s*none/, 'Closed modal dialogs must stay hidden');
+  assert.doesNotMatch(styleCss, /\.modal-dialog--wide\s*\{[^}]*display:\s*flex/, '.modal-dialog--wide must not force display:flex when closed');
+  assert.match(styleCss, /\.hand-tray\s*\{[^}]*flex-direction:\s*row[^}]*flex-wrap:\s*nowrap/s, '.hand-tray must enforce single horizontal scrolling row');
+  assert.match(styleCss, /\.action-bar\s*\{[^}]*flex-direction:\s*row[^}]*flex-wrap:\s*nowrap/s, '.action-bar must keep buttons side-by-side in one row');
+
+  // Draw deck container in center table must also trigger draw on click
+  const mainJs = fs.readFileSync(path.join(WEB_DIR, 'js', 'main.js'), 'utf8');
+  assert.match(mainJs, /draw-deck-container[\s\S]*dispatchDrawCard\s*\(/, 'Clicking the center draw pile must call dispatchDrawCard()');
 });
