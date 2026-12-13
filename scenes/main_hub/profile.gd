@@ -38,7 +38,7 @@ var _active_subtab: String = "stats"
 @onready var status_label: Label = $VBoxContainer/SubtabsRow/StatusPill/StatusLabel
 @onready var stats_subtab: Control = $VBoxContainer/SubtabStack/StatsSubtab
 @onready var backup_subtab: PanelContainer = $VBoxContainer/SubtabStack/BackupSubtab
-@onready var import_path_edit: LineEdit = $VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ImportRow/ImportPathEdit
+@onready var import_path_edit: LineEdit = $VBoxContainer/SubtabStack/BackupSubtab/BackupScroll/Margin/VBox/ImportRow/ImportPathEdit
 
 func _ready() -> void:
 	_profile_svc = ProfileServiceScript.new()
@@ -50,6 +50,25 @@ func _ready() -> void:
 	load_current_profile()
 	apply_language()
 	select_subtab("stats")
+	resized.connect(apply_responsive_layout)
+	apply_responsive_layout()
+
+func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1020.0, 620.0)
+	var is_narrow := vp.x < 760.0
+	var banner_row := get_node_or_null("VBoxContainer/IdentityBanner/BannerRow") as BoxContainer
+	if banner_row != null:
+		banner_row.vertical = is_narrow
+	var import_row := get_node_or_null("VBoxContainer/SubtabStack/BackupSubtab/BackupScroll/Margin/VBox/ImportRow") as BoxContainer
+	if import_row != null:
+		import_row.vertical = is_narrow
+	var json_row := get_node_or_null("VBoxContainer/SubtabStack/BackupSubtab/BackupScroll/Margin/VBox/SettingsJsonRow") as BoxContainer
+	if json_row != null:
+		json_row.vertical = is_narrow
+	if stats_subtab != null and stats_subtab.has_method("apply_responsive_layout"):
+		stats_subtab.apply_responsive_layout(Vector2(vp.x, maxf(200.0, vp.y - 140.0)))
 
 func _configure_embedded_stats() -> void:
 	if stats_subtab == null:
@@ -122,7 +141,7 @@ func apply_ui_style(style_id: String) -> void:
 		uuid_badge_label.add_theme_color_override("font_color", pal["accent"])
 	if save_btn != null:
 		UIThemeScript.apply_primary_button(save_btn, _active_style)
-	var exp_btn = get_node_or_null("VBoxContainer/SubtabStack/BackupSubtab/Margin/VBox/ExportBtn")
+	var exp_btn = get_node_or_null("VBoxContainer/SubtabStack/BackupSubtab/BackupScroll/Margin/VBox/ExportBtn")
 	if exp_btn is Button:
 		UIThemeScript.apply_primary_button(exp_btn, _active_style)
 	if stats_subtab != null and stats_subtab.has_method("apply_ui_style"):

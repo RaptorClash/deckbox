@@ -16,13 +16,13 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = 10.0
-offset_right = -12.0
-offset_bottom = -10.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 14
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 1
+grow_vertical = 1
+theme_override_constants/separation = 12
 
 [node name="HeaderPanel" type="PanelContainer" parent="VBoxContainer"]
 layout_mode = 2
@@ -45,161 +45,188 @@ text = "🔄 Aktualisieren"
 layout_mode = 2
 text = "← Zurück"
 
-[node name="SummaryRow" type="HBoxContainer" parent="VBoxContainer"]
+[node name="StatsScroll" type="ScrollContainer" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
 
-[node name="MatchesCard" type="PanelContainer" parent="VBoxContainer/SummaryRow"]
+[node name="StatsContent" type="VBoxContainer" parent="VBoxContainer/StatsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="SummaryRow" type="GridContainer" parent="VBoxContainer/StatsScroll/StatsContent"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 5
+
+[node name="MatchesCard" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Box" type="VBoxContainer" parent="VBoxContainer/SummaryRow/MatchesCard"]
+[node name="Box" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/MatchesCard"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="VBoxContainer/SummaryRow/MatchesCard/Box"]
+[node name="Title" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/MatchesCard/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.8, 0.94, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 text = "🎮 Matches gesamt"
 
-[node name="Val" type="Label" parent="VBoxContainer/SummaryRow/MatchesCard/Box"]
+[node name="Val" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/MatchesCard/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
+clip_text = true
 text = "0"
 
-[node name="WinsCard" type="PanelContainer" parent="VBoxContainer/SummaryRow"]
+[node name="WinsCard" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Box" type="VBoxContainer" parent="VBoxContainer/SummaryRow/WinsCard"]
+[node name="Box" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinsCard"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="VBoxContainer/SummaryRow/WinsCard/Box"]
+[node name="Title" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinsCard/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.92, 0.65, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 text = "🏆 Siege"
 
-[node name="Val" type="Label" parent="VBoxContainer/SummaryRow/WinsCard/Box"]
+[node name="Val" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinsCard/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
+clip_text = true
 text = "0"
 
-[node name="WinRateCard" type="PanelContainer" parent="VBoxContainer/SummaryRow"]
+[node name="WinRateCard" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Box" type="VBoxContainer" parent="VBoxContainer/SummaryRow/WinRateCard"]
+[node name="Box" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinRateCard"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="VBoxContainer/SummaryRow/WinRateCard/Box"]
+[node name="Title" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinRateCard/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.82, 1, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 text = "📈 Siegrate"
 
-[node name="Val" type="Label" parent="VBoxContainer/SummaryRow/WinRateCard/Box"]
+[node name="Val" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinRateCard/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
+clip_text = true
 text = "0.0%"
 
-[node name="StreakCard" type="PanelContainer" parent="VBoxContainer/SummaryRow"]
+[node name="StreakCard" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Box" type="VBoxContainer" parent="VBoxContainer/SummaryRow/StreakCard"]
+[node name="Box" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/StreakCard"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="VBoxContainer/SummaryRow/StreakCard/Box"]
+[node name="Title" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/StreakCard/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.78, 0.24, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 text = "🔥 Siegesserie"
 
-[node name="Val" type="Label" parent="VBoxContainer/SummaryRow/StreakCard/Box"]
+[node name="Val" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/StreakCard/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
+clip_text = true
 text = "0 (Best: 0)"
 
-[node name="PlayTimeCard" type="PanelContainer" parent="VBoxContainer/SummaryRow"]
+[node name="PlayTimeCard" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Box" type="VBoxContainer" parent="VBoxContainer/SummaryRow/PlayTimeCard"]
+[node name="Box" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/PlayTimeCard"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="VBoxContainer/SummaryRow/PlayTimeCard/Box"]
+[node name="Title" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/PlayTimeCard/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.65, 1, 1)
 theme_override_font_sizes/font_size = 13
+clip_text = true
 text = "⏱ Spielzeit"
 
-[node name="Val" type="Label" parent="VBoxContainer/SummaryRow/PlayTimeCard/Box"]
+[node name="Val" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/SummaryRow/PlayTimeCard/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
+clip_text = true
 text = "0 min"
 
-[node name="ChartsRow" type="HBoxContainer" parent="VBoxContainer"]
+[node name="ChartsRow" type="BoxContainer" parent="VBoxContainer/StatsScroll/StatsContent"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
-[node name="DonutPanel" type="PanelContainer" parent="VBoxContainer/ChartsRow"]
+[node name="DonutPanel" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DonutVBox" type="VBoxContainer" parent="VBoxContainer/ChartsRow/DonutPanel"]
+[node name="DonutVBox" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow/DonutPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ChartTitle" type="Label" parent="VBoxContainer/ChartsRow/DonutPanel/DonutVBox"]
+[node name="ChartTitle" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow/DonutPanel/DonutVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
+clip_text = true
 text = "Siegesbilanz (Siege vs. Niederlagen)"
 
-[node name="DonutBox" type="CenterContainer" parent="VBoxContainer/ChartsRow/DonutPanel/DonutVBox"]
+[node name="DonutBox" type="CenterContainer" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow/DonutPanel/DonutVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="BarPanel" type="PanelContainer" parent="VBoxContainer/ChartsRow"]
+[node name="BarPanel" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BarVBox" type="VBoxContainer" parent="VBoxContainer/ChartsRow/BarPanel"]
+[node name="BarVBox" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow/BarPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ChartTitle" type="Label" parent="VBoxContainer/ChartsRow/BarPanel/BarVBox"]
+[node name="ChartTitle" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow/BarPanel/BarVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
+clip_text = true
 text = "Gespielte Runden nach Spiel"
 
-[node name="BarBox" type="CenterContainer" parent="VBoxContainer/ChartsRow/BarPanel/BarVBox"]
+[node name="BarBox" type="CenterContainer" parent="VBoxContainer/StatsScroll/StatsContent/ChartsRow/BarPanel/BarVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="OpponentsPanel" type="PanelContainer" parent="VBoxContainer"]
+[node name="OpponentsPanel" type="PanelContainer" parent="VBoxContainer/StatsScroll/StatsContent"]
 layout_mode = 2
 
-[node name="OpponentsVBox" type="VBoxContainer" parent="VBoxContainer/OpponentsPanel"]
+[node name="OpponentsVBox" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/OpponentsPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="OpponentsLabel" type="Label" parent="VBoxContainer/OpponentsPanel/OpponentsVBox"]
+[node name="OpponentsLabel" type="Label" parent="VBoxContainer/StatsScroll/StatsContent/OpponentsPanel/OpponentsVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "⚔ Rivalen & Direkte Duelle"
 
-[node name="OpponentsScroll" type="ScrollContainer" parent="VBoxContainer/OpponentsPanel/OpponentsVBox"]
-custom_minimum_size = Vector2(0, 110)
+[node name="OpponentsScroll" type="ScrollContainer" parent="VBoxContainer/StatsScroll/StatsContent/OpponentsPanel/OpponentsVBox"]
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
+horizontal_scroll_mode = 0
 
-[node name="OpponentsList" type="VBoxContainer" parent="VBoxContainer/OpponentsPanel/OpponentsVBox/OpponentsScroll"]
+[node name="OpponentsList" type="VBoxContainer" parent="VBoxContainer/StatsScroll/StatsContent/OpponentsPanel/OpponentsVBox/OpponentsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6

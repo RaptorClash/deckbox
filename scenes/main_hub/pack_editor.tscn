@@ -27,16 +27,16 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 12
+grow_horizontal = 1
+grow_vertical = 1
+theme_override_constants/separation = 10
 
 [node name="HeaderCard" type="PanelContainer" parent="VBoxContainer"]
 layout_mode = 2
 
-[node name="Header" type="HBoxContainer" parent="VBoxContainer/HeaderCard"]
+[node name="Header" type="BoxContainer" parent="VBoxContainer/HeaderCard"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
@@ -50,58 +50,71 @@ layout_mode = 2
 text = "Spiel:"
 
 [node name="TargetGameOpt" type="OptionButton" parent="VBoxContainer/HeaderCard/Header"]
-custom_minimum_size = Vector2(150, 34)
+custom_minimum_size = Vector2(120, 32)
 layout_mode = 2
 clip_text = true
 
 [node name="NewButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
+clip_text = true
 text = "✨ Neu"
 
 [node name="ValidateButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
+clip_text = true
 text = "✔ Prüfen"
 
 [node name="ImportButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
+clip_text = true
 text = "📥 Import"
 
 [node name="ExportButton" type="Button" parent="VBoxContainer/HeaderCard/Header"]
 layout_mode = 2
+clip_text = true
 text = "📤 Export"
 
-[node name="MainColumns" type="HBoxContainer" parent="VBoxContainer"]
+[node name="MainColumns" type="BoxContainer" parent="VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="EditorLeftPanel" type="PanelContainer" parent="VBoxContainer/MainColumns"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 size_flags_stretch_ratio = 1.25
 
 [node name="LeftVBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="SubtabsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="TabCardsBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "🃏 Custom Karten"
 
 [node name="TabDecksBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "📚 Eigene Decks"
 
 [node name="TabDesignBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "🎨 Karten-Design"
 
 [node name="TabMetaBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow"]
 layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
 text = "📦 Paket-Infos"
 
 [node name="TabContainer" type="TabContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox"]
@@ -111,18 +124,18 @@ size_flags_vertical = 3
 current_tab = 1
 tabs_visible = false
 
-[node name="Metadata" type="MarginContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer"]
+[node name="Metadata" type="ScrollContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer"]
 visible = false
 layout_mode = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
+follow_focus = true
+horizontal_scroll_mode = 0
 
 [node name="GridContainer" type="GridContainer" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 10
+theme_override_constants/v_separation = 8
 columns = 2
 
 [node name="IdLabel" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
@@ -162,6 +175,7 @@ layout_mode = 2
 text = "Beschreibung:"
 
 [node name="DescEdit" type="TextEdit" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer"]
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -222,6 +236,7 @@ text = "Effekt-Baustein"
 
 [node name="CardEffectOpt" type="OptionButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
 layout_mode = 2
+size_flags_horizontal = 3
 clip_text = true
 
 [node name="EffectExplainLbl" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol"]
@@ -397,7 +412,7 @@ size_flags_horizontal = 3
 placeholder_text = "Deck-Name (z. B. Chaos-Runde)"
 
 [node name="DeckSkinOpt" type="OptionButton" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckMetaRow"]
-custom_minimum_size = Vector2(150, 34)
+custom_minimum_size = Vector2(110, 32)
 layout_mode = 2
 clip_text = true
 
@@ -411,15 +426,18 @@ theme_override_constants/separation = 8
 
 [node name="LoadStandard108Btn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckActionsRow"]
 layout_mode = 2
+clip_text = true
 text = "↺ Standard-108 laden"
 
 [node name="ResetDeckZeroBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckActionsRow"]
 layout_mode = 2
+clip_text = true
 text = "🧹 Alle auf 0"
 
 [node name="SaveDeckBtn" type="Button" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox/DeckActionsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 text = "💾 Deck speichern"
 
 [node name="SavedDecksTitle" type="Label" parent="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Decks/DecksVBox"]
@@ -443,28 +461,37 @@ theme_override_constants/separation = 6
 [node name="CardPreviewPanel" type="PanelContainer" parent="VBoxContainer/MainColumns"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 size_flags_stretch_ratio = 1.0
 
-[node name="PreviewBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel"]
+[node name="PreviewScroll" type="ScrollContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+follow_focus = true
+horizontal_scroll_mode = 0
 
-[node name="PreviewHeader" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
-layout_mode = 2
-
-[node name="PreviewTitle" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewHeader"]
+[node name="PreviewBox" type="VBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
-text = "Live 3D-Karten-Vorschau"
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 
-[node name="CardPreview3DContainer" type="SubViewportContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
-custom_minimum_size = Vector2(200, 220)
+[node name="PreviewHeader" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox"]
+layout_mode = 2
+
+[node name="PreviewTitle" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/PreviewHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "Live 3D-Karten-Vorschau"
+clip_text = true
+
+[node name="CardPreview3DContainer" type="SubViewportContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox"]
+custom_minimum_size = Vector2(160, 150)
 layout_mode = 2
 size_flags_vertical = 3
 stretch = true
 
-[node name="CardPreview3DViewport" type="SubViewport" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/CardPreview3DContainer"]
+[node name="CardPreview3DViewport" type="SubViewport" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/CardPreview3DContainer"]
 own_world_3d = true
 world_3d = SubResource("World3D_card3d")
 handle_input_locally = false
@@ -472,35 +499,37 @@ msaa_3d = 2
 size = Vector2i(260, 240)
 render_target_update_mode = 4
 
-[node name="PreviewControlsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
+[node name="PreviewControlsRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PreviewFlipBtn" type="Button" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow"]
+[node name="PreviewFlipBtn" type="Button" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/PreviewControlsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 text = "🔄 Karte umdrehen"
 
-[node name="PreviewRotateCheck" type="CheckButton" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow"]
+[node name="PreviewRotateCheck" type="CheckButton" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/PreviewControlsRow"]
 layout_mode = 2
 button_pressed = true
 text = "↻ Drehen"
 
-[node name="SavedHeaderRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
+[node name="SavedHeaderRow" type="HBoxContainer" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox"]
 layout_mode = 2
 
-[node name="SavedLbl" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/SavedHeaderRow"]
+[node name="SavedLbl" type="Label" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/SavedHeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 text = "Gespeicherte Karten im Paket"
+clip_text = true
 
-[node name="RemoveCardBtn" type="Button" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/SavedHeaderRow"]
+[node name="RemoveCardBtn" type="Button" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/SavedHeaderRow"]
 layout_mode = 2
 text = "🗑 Entfernen"
 
-[node name="CardList" type="ItemList" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox"]
-custom_minimum_size = Vector2(0, 104)
+[node name="CardList" type="ItemList" parent="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox"]
+custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 
 [node name="FooterCard" type="PanelContainer" parent="VBoxContainer"]
@@ -530,7 +559,7 @@ autowrap_mode = 3
 [connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabDecksBtn" to="." method="_on_subtab_pressed" binds= [3]]
 [connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabDesignBtn" to="." method="_on_subtab_pressed" binds= [2]]
 [connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow/TabMetaBtn" to="." method="_on_subtab_pressed" binds= [0]]
-[connection signal="pressed" from="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/SavedHeaderRow/RemoveCardBtn" to="." method="_on_remove_card_pressed"]
+[connection signal="pressed" from="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/SavedHeaderRow/RemoveCardBtn" to="." method="_on_remove_card_pressed"]
 [connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardIdEdit" to="." method="_on_preview_field_changed"]
 [connection signal="text_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardNameEdit" to="." method="_on_preview_field_changed"]
 [connection signal="item_selected" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow/CardColorOpt" to="." method="_on_preview_opt_changed"]
@@ -547,4 +576,4 @@ autowrap_mode = 3
 [connection signal="color_changed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackSecondaryPicker" to="." method="_on_design_color_changed"]
 [connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow/SaveDesignBtn" to="." method="_on_save_design_pressed"]
 [connection signal="pressed" from="VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/DesignActionsRow/ExportDesignBtn" to="." method="_on_export_design_pressed"]
-[connection signal="pressed" from="VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow/PreviewFlipBtn" to="." method="_on_preview_flip_toggled"]
+[connection signal="pressed" from="VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/PreviewControlsRow/PreviewFlipBtn" to="." method="_on_preview_flip_toggled"]

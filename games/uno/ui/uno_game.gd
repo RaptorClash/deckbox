@@ -162,7 +162,7 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var challenge_reveal_overlay: PanelContainer = $ChallengeRevealOverlay
 @onready var challenge_result_title: Label = $ChallengeRevealOverlay/RevealBox/ChallengeResultTitle
 @onready var challenge_result_subtitle: Label = $ChallengeRevealOverlay/RevealBox/ChallengeResultSubtitle
-@onready var revealed_cards_row: HBoxContainer = $ChallengeRevealOverlay/RevealBox/RevealedCardsRow
+@onready var revealed_cards_row: Container = $ChallengeRevealOverlay/RevealBox/RevealedCardsRow
 @onready var close_challenge_btn: Button = $ChallengeRevealOverlay/RevealBox/CloseChallengeBtn
 
 func _ready() -> void:
@@ -208,6 +208,46 @@ func _ready() -> void:
 	_init_drawer_controls()
 	configure_match({ "mode": "solo", "theme": active_theme_id, "quality": active_quality_preset, "location_id": active_location_id, "jukebox_mode": active_jukebox_mode })
 	apply_language()
+	resized.connect(apply_responsive_hud)
+	apply_responsive_hud()
+
+func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1280.0, 720.0)
+	vp.x = maxf(vp.x, 320.0)
+	vp.y = maxf(vp.y, 240.0)
+	var is_compact := vp.x < 1040.0
+
+	var top_right := get_node_or_null("HudLayer/TopRightControls") as Control
+	var top_left := get_node_or_null("HudLayer/TopLeftBar") as Control
+	var right_w := 316.0 if is_compact else 390.0
+	if rules_btn != null:
+		rules_btn.custom_minimum_size = Vector2(82.0 if is_compact else 96.0, 38.0)
+	if view_mode_quick_btn != null:
+		view_mode_quick_btn.custom_minimum_size = Vector2(106.0 if is_compact else 130.0, 38.0)
+	var settings_btn := get_node_or_null("HudLayer/TopRightControls/SettingsToggleBtn") as Control
+	if settings_btn != null:
+		settings_btn.custom_minimum_size = Vector2(92.0 if is_compact else 112.0, 38.0)
+	if top_right != null:
+		top_right.offset_left = -(right_w + 16.0)
+		top_right.offset_right = -16.0
+	if top_left != null:
+		top_left.offset_right = maxf(180.0, vp.x - right_w - 28.0)
+
+	if quick_drawer != null:
+		var drawer_w := minf(320.0, vp.x - 32.0)
+		quick_drawer.offset_left = -(drawer_w + 16.0)
+		quick_drawer.offset_right = -16.0
+		quick_drawer.offset_bottom = minf(410.0, vp.y - 20.0)
+
+	var br_w := 180.0 if is_compact else 202.0
+	if bottom_right_actions != null:
+		bottom_right_actions.offset_left = -(br_w + 16.0)
+		bottom_right_actions.offset_right = -16.0
+	if hand_fan_root != null:
+		var show_br := bottom_right_actions != null and bottom_right_actions.visible
+		hand_fan_root.offset_right = -(br_w + 26.0) if show_br else 0.0
 
 func _set_rel_text(rel_path: String, key: String, params: Dictionary = {}) -> void:
 	var n = get_node_or_null(rel_path)
@@ -247,6 +287,7 @@ func apply_language() -> void:
 		view_mode_quick_btn.text = I18nServiceScript.t("hud.view_prefix", {"mode": VIEW_MODE_LABELS.get(active_view_mode, "Full 3D")})
 	if cartridge != null:
 		refresh_display()
+	apply_responsive_hud()
 
 func _apply_hud_accent_styles() -> void:
 	var pal := UIThemeScript.get_palette(active_ui_style)
@@ -600,6 +641,7 @@ func set_view_mode(mode: String) -> void:
 		active_table_3d.configure_for_player_count(count, active_view_mode, active_view_mode == "table_role")
 
 	refresh_display()
+	apply_responsive_hud()
 
 func set_card_skin(skin_id: String) -> void:
 	active_card_skin = CardTextureGenScript.normalize_skin(skin_id)

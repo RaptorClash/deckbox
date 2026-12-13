@@ -21,7 +21,7 @@ var _modal_card: PanelContainer
 var _badge_pill: PanelContainer
 var _badge_lbl: Label
 var _close_btn: Button
-var _subtab_bar: HBoxContainer
+var _subtab_bar: HFlowContainer
 var _subtab_btns: Array[Button] = []
 var _detail_panel: PanelContainer
 var _special_cards_data: Array = []
@@ -50,7 +50,24 @@ func _init() -> void:
 	_build_ui()
 
 func popup_centered(_minsize: Vector2i = Vector2i.ZERO) -> void:
+	apply_responsive_layout()
 	visible = true
+
+func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		var root_vp := get_viewport()
+		vp = root_vp.get_visible_rect().size if root_vp != null else Vector2(1280.0, 720.0)
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1280.0, 720.0)
+	var modal_w := clampf(vp.x - 48.0, 280.0, 840.0)
+	var modal_h := clampf(vp.y - 48.0, 280.0, 600.0)
+	if _modal_card != null:
+		_modal_card.custom_minimum_size = Vector2(modal_w, modal_h)
+	if tabs != null:
+		tabs.custom_minimum_size = Vector2(0.0, maxf(160.0, modal_h - 170.0))
+	if special_cards_container != null:
+		special_cards_container.columns = 4 if modal_w >= 680.0 else (3 if modal_w >= 480.0 else 2)
 
 func _build_ui() -> void:
 	_backdrop = ColorRect.new()
@@ -74,6 +91,7 @@ func _build_ui() -> void:
 	_modal_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_modal_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(_modal_card)
+	resized.connect(apply_responsive_layout)
 
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 14)
@@ -109,8 +127,9 @@ func _build_ui() -> void:
 	hdr.add_child(_close_btn)
 
 	# Custom Pill Subtab Bar
-	_subtab_bar = HBoxContainer.new()
-	_subtab_bar.add_theme_constant_override("separation", 8)
+	_subtab_bar = HFlowContainer.new()
+	_subtab_bar.add_theme_constant_override("h_separation", 8)
+	_subtab_bar.add_theme_constant_override("v_separation", 6)
 	root.add_child(_subtab_bar)
 
 	for i in range(4):
@@ -123,7 +142,7 @@ func _build_ui() -> void:
 	tabs = TabContainer.new()
 	tabs.tabs_visible = false
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tabs.custom_minimum_size = Vector2(720, 360)
+	tabs.custom_minimum_size = Vector2(0, 260)
 	tabs.clip_contents = true
 	root.add_child(tabs)
 
@@ -361,6 +380,7 @@ func open_for_rules(rules_book: Dictionary, lang_override: String = "", ui_style
 			tabs.current_tab = idx
 			break
 	_refresh_subtab_button_styles()
+	apply_responsive_layout()
 
 	visible = true
 	return true

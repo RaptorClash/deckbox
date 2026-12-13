@@ -80,6 +80,8 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 @onready var hub_shell: HBoxContainer = $HubShell
 @onready var active_match_host: Control = $ActiveMatchHost
 @onready var sidebar_panel: PanelContainer = $HubShell/SidebarPanel
+@onready var content_margin: MarginContainer = $HubShell/WorkspaceVBox/ContentMargin
+@onready var content_stack: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack
 @onready var topbar_panel: PanelContainer = $HubShell/WorkspaceVBox/TopBarPanel
 @onready var topbar_title: Label = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TitleCol/TopBarTitle
 @onready var topbar_sub: Label = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TitleCol/TopBarSub
@@ -160,22 +162,22 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 @onready var launch_uno_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/LaunchUnoBtn
 
 @onready var preview_viewport: SubViewport = $LoungeViewportContainer/PreviewViewport
-@onready var host_lan_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow/HostLanBtn
-@onready var lan_ip_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow/LanIpOption
-@onready var room_pin_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/RoomPinLabel
-@onready var join_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow/JoinUrlLabel
-@onready var copy_join_url_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow/CopyJoinUrlBtn
-@onready var table_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TableUrlLabel
-@onready var stun_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/StunLabel
-@onready var tunnel_toggle_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TunnelRow/TunnelToggleBtn
-@onready var tunnel_download_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TunnelRow/TunnelDownloadBtn
-@onready var tunnel_url_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TunnelUrlEdit
-@onready var tunnel_status_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TunnelStatusLabel
-@onready var qr_backplate: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter/QrBackplate
-@onready var qr_texture_rect: TextureRect = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter/QrBackplate/QRTextureRect
-@onready var lobby_roster_panel: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel
-@onready var host_role_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/HostRoleOption
-@onready var lobby_clients_list: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll/LobbyClientsList
+@onready var host_lan_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/HostControlsRow/HostLanBtn
+@onready var lan_ip_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/HostControlsRow/LanIpOption
+@onready var room_pin_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/RoomPinLabel
+@onready var join_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/JoinUrlRow/JoinUrlLabel
+@onready var copy_join_url_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/JoinUrlRow/CopyJoinUrlBtn
+@onready var table_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TableUrlLabel
+@onready var stun_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/StunLabel
+@onready var tunnel_toggle_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow/TunnelToggleBtn
+@onready var tunnel_download_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow/TunnelDownloadBtn
+@onready var tunnel_url_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelUrlEdit
+@onready var tunnel_status_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelStatusLabel
+@onready var qr_backplate: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/QrCenter/QrBackplate
+@onready var qr_texture_rect: TextureRect = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/QrCenter/QrBackplate/QRTextureRect
+@onready var lobby_roster_panel: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel
+@onready var host_role_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/HostRoleOption
+@onready var lobby_clients_list: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll/LobbyClientsList
 
 # Settings Tab (4 Subtabs: Design & 3D, Audio, Controls, Network & Updates)
 @onready var settings_subtabs_bar: HBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsSubtabs
@@ -185,16 +187,16 @@ const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 @onready var skin_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SkinCol/SkinOption
 @onready var theme_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ThemeCol/ThemeOption
 @onready var location_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LocationCol/LocationOption
-@onready var jukebox_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/JukeboxOption
-@onready var master_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid/MasterSlider
-@onready var music_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid/MusicSlider
-@onready var sfx_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid/SfxSlider
-@onready var anim_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/AudioSlidersGrid/AnimSlider
+@onready var jukebox_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/JukeboxOption
+@onready var master_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/MasterSlider
+@onready var music_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/MusicSlider
+@onready var sfx_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/SfxSlider
+@onready var anim_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/AnimSlider
 @onready var swipe_throw_check: CheckButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/SwipeThrowCheck
 @onready var keybinds_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/KeybindsScroll/KeybindsBox
 @onready var quality_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/QualityCol/QualityOption
 @onready var bot_speed_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SpeedCol/BotSpeedOption
-@onready var colorblind_check: CheckButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ColorblindCheck
+@onready var colorblind_check: CheckButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/ColorblindCheck
 @onready var turn_url_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnUrlEdit
 @onready var turn_user_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnCredsRow/TurnUserEdit
 @onready var turn_pass_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnCredsRow/TurnPassEdit
@@ -301,8 +303,11 @@ func _ready() -> void:
 	_update_jukebox_music()
 	show_game_selector()
 	select_tab("play")
+	resized.connect(apply_responsive_layout)
 	if not DisplayServer.get_name().to_lower().contains("headless"):
+		DisplayServer.window_set_min_size(Vector2i(860, 560))
 		_start_lan_discovery_listener()
+	apply_responsive_layout()
 
 func _input(event: InputEvent) -> void:
 	if _awaiting_rebind_action.is_empty():
@@ -476,7 +481,7 @@ func _wire_mockup_signals() -> void:
 	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/KeybindsResetBtn", _on_reset_keybinds_pressed)
 	if swipe_throw_check != null:
 		swipe_throw_check.toggled.connect(func(_on: bool): save_settings())
-	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/SaveAudioBtn", save_settings)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/SaveAudioBtn", save_settings)
 	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/SettingsFooterRow/SaveVisualSettingsBtn", save_settings)
 	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PrevThemeBtn", preview_prev_theme)
 	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PreviewThemeBtn", preview_next_theme)
@@ -813,7 +818,7 @@ func _apply_mockup_styles() -> void:
 	for mp in [
 		_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard",
 		_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard",
-		_CS_BASE + "/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel"
+		_CS_BASE + "/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel"
 	]:
 		var node := get_node_or_null(mp)
 		if node is PanelContainer:
@@ -1169,8 +1174,8 @@ func apply_language() -> void:
 	if launch_uno_btn != null:
 		launch_uno_btn.text = I18nServiceScript.t("setup.launch_btn")
 
-	_set_rel_text(ms + "Columns/LobbyPanel/LobbyBox/LobbyHeader", "lobby.header")
-	_set_rel_text(ms + "Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyRosterTitle", "lobby.roster_title")
+	_set_rel_text(ms + "Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyHeader", "lobby.header")
+	_set_rel_text(ms + "Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyRosterTitle", "lobby.roster_title")
 	if host_role_option != null and host_role_option.item_count >= 2:
 		host_role_option.set_item_text(0, I18nServiceScript.t("lobby.role_host_player"))
 		host_role_option.set_item_text(1, I18nServiceScript.t("lobby.role_host_table"))
@@ -1196,7 +1201,7 @@ func apply_language() -> void:
 	_set_rel_text(st_des + "OptionsGrid/SkinCol/SkinLabel", "settings.card_skin")
 	_set_rel_text(st_des + "OptionsGrid/ThemeCol/ThemeLabel", "settings.table_theme")
 	_set_rel_text(st_des + "OptionsGrid/LocationCol/LocationLabel", "ui.settings.location_label")
-	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio/AudioVBox/JukeboxLabel", "ui.settings.jukebox_label")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/JukeboxLabel", "ui.settings.jukebox_label")
 	_set_rel_text(st_des + "OptionsGrid/QualityCol/QualityLabel", "settings.quality")
 	_set_rel_text(st_des + "OptionsGrid/SpeedCol/SpeedLabel", "settings.bot_speed")
 	if colorblind_check != null:
@@ -1233,6 +1238,7 @@ func apply_language() -> void:
 		profile_tab.apply_language()
 	if _active_uno_view != null and _active_uno_view.has_method("apply_language"):
 		_active_uno_view.apply_language()
+	apply_responsive_layout()
 
 func get_external_module_help_text() -> String:
 	return I18nServiceScript.t("ui.gallery.mod_help_only")
@@ -1275,9 +1281,89 @@ func _update_games_grid_columns() -> void:
 		return
 	var w := games_grid.size.x
 	if w > 100.0:
-		games_grid.columns = clampi(int(w / 320.0), 2, 3)
+		games_grid.columns = clampi(int(w / 300.0), 1, 3)
 	else:
 		games_grid.columns = 2
+
+func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp_size := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		vp_size = Vector2(1280.0, 720.0)
+	vp_size.x = maxf(vp_size.x, 320.0)
+	vp_size.y = maxf(vp_size.y, 240.0)
+
+	var is_compact := vp_size.x < 1040.0
+	var is_narrow := vp_size.x < 920.0
+	var is_ultrawide := vp_size.x > 1680.0
+
+	var sidebar_w := 196.0 if is_compact else (248.0 if vp_size.x >= 1440.0 else 232.0)
+	if sidebar_panel != null:
+		sidebar_panel.custom_minimum_size = Vector2(sidebar_w, 0.0)
+
+	if content_margin != null:
+		var h_pad := 14 if is_compact else (maxi(24, int((vp_size.x - sidebar_w - 1400.0) * 0.5)) if is_ultrawide else 20)
+		var v_pad := 12 if vp_size.y < 660.0 else 16
+		content_margin.add_theme_constant_override("margin_left", h_pad)
+		content_margin.add_theme_constant_override("margin_right", h_pad)
+		content_margin.add_theme_constant_override("margin_top", v_pad)
+		content_margin.add_theme_constant_override("margin_bottom", v_pad)
+
+	var hero_row := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow") as BoxContainer
+	if hero_row != null:
+		hero_row.vertical = is_compact
+	var setup_cols := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns") as BoxContainer
+	if setup_cols != null:
+		setup_cols.vertical = is_compact
+	var modes_split := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit") as BoxContainer
+	if modes_split != null:
+		modes_split.vertical = is_narrow
+	var friends_cols := get_node_or_null(_CS_BASE + "/FriendsTab/FriendsColumns") as BoxContainer
+	if friends_cols != null:
+		friends_cols.vertical = is_compact
+	var design_split := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit") as BoxContainer
+	if design_split != null:
+		design_split.vertical = is_compact
+	var net_split := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork") as BoxContainer
+	if net_split != null:
+		net_split.vertical = is_compact
+	var ctrl_hdr := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader") as BoxContainer
+	if ctrl_hdr != null:
+		ctrl_hdr.vertical = is_narrow
+
+	var theme_grid := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid") as GridContainer
+	if theme_grid != null:
+		theme_grid.columns = 2 if is_compact else 4
+	var opts_grid := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid") as GridContainer
+	if opts_grid != null:
+		opts_grid.columns = 1 if is_narrow else 2
+	var bar_row := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/SetupTopBar/BarRow") as BoxContainer
+	if bar_row != null:
+		bar_row.vertical = vp_size.x < 780.0
+
+	var modal_w := clampf(vp_size.x - 48.0, 280.0, 560.0)
+	var join_card := get_node_or_null("JoinGameModal/Center/Card") as Control
+	if join_card != null:
+		join_card.custom_minimum_size = Vector2(modal_w, 0.0)
+	var mod_card := get_node_or_null("ExternalModuleModal/Center/Card") as Control
+	if mod_card != null:
+		mod_card.custom_minimum_size = Vector2(clampf(vp_size.x - 48.0, 280.0, 540.0), 0.0)
+	if mod_help_overlay != null:
+		var help_w := clampf(vp_size.x - 48.0, 280.0, 700.0)
+		var help_h := clampf(vp_size.y - 48.0, 220.0, 440.0)
+		mod_help_overlay.offset_left = -help_w * 0.5
+		mod_help_overlay.offset_right = help_w * 0.5
+		mod_help_overlay.offset_top = -help_h * 0.5
+		mod_help_overlay.offset_bottom = help_h * 0.5
+
+	_update_games_grid_columns()
+	var child_w := content_stack.size.x if (content_stack != null and content_stack.size.x > 100.0) else maxf(260.0, vp_size.x - sidebar_w - 40.0)
+	var child_h := content_stack.size.y if (content_stack != null and content_stack.size.y > 100.0) else maxf(200.0, vp_size.y - 110.0)
+	var child_sz := Vector2(child_w, child_h)
+	for sub in [pack_editor_tab, profile_tab, stats_tab]:
+		if sub != null and sub.has_method("apply_responsive_layout"):
+			sub.apply_responsive_layout(child_sz)
+	if _rules_dialog != null and _rules_dialog.has_method("apply_responsive_layout"):
+		_rules_dialog.apply_responsive_layout(vp_size)
 
 func _rebuild_dynamic_game_cards() -> void:
 	if games_grid == null or _registry == null:
@@ -1809,6 +1895,7 @@ func _rebuild_keybinds_ui() -> void:
 		row.add_theme_constant_override("separation", 8)
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.text = I18nServiceScript.t("ui.keybind.%s" % act_id)
 		lbl.add_theme_font_size_override("font_size", 12)
 		row.add_child(lbl)
@@ -2772,9 +2859,15 @@ func _refresh_friends_ui() -> void:
 			child.queue_free()
 		var list = _friends_svc.get_friends()
 		if list.is_empty():
-			var empty_lbl = Label.new()
+			var empty_card := PanelContainer.new()
+			empty_card.size_flags_horizontal = SIZE_EXPAND_FILL
+			empty_card.add_theme_stylebox_override("panel", UIThemeScript.make_soft_panel(active_ui_style, false, 12))
+			var empty_lbl := Label.new()
+			empty_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+			empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			empty_lbl.text = I18nServiceScript.t("friends.empty")
-			friends_list_box.add_child(empty_lbl)
+			empty_card.add_child(empty_lbl)
+			friends_list_box.add_child(empty_card)
 		else:
 			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 				var fa := bool(a.get("favorite", false))

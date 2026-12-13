@@ -65,7 +65,7 @@ var _deck_preview_sample: Dictionary = {}
 @onready var version_input: LineEdit = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer/VersionEdit
 @onready var desc_input: TextEdit = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Metadata/GridContainer/DescEdit
 
-@onready var card_list: ItemList = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/CardList
+@onready var card_list: ItemList = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/CardList
 @onready var card_id_edit: LineEdit = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardIdEdit
 @onready var card_name_edit: LineEdit = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/CardNameEdit
 @onready var card_color_opt: OptionButton = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Cards/FieldsCol/ColorCountRow/CardColorOpt
@@ -85,9 +85,9 @@ var _deck_preview_sample: Dictionary = {}
 @onready var back_primary_picker: ColorPickerButton = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackPrimaryPicker
 @onready var back_secondary_picker: ColorPickerButton = $VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox/ColorsGrid/BackSecondaryPicker
 
-@onready var card_preview_3d_viewport: SubViewport = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/CardPreview3DContainer/CardPreview3DViewport
-@onready var preview_flip_btn: Button = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow/PreviewFlipBtn
-@onready var preview_rotate_check: CheckButton = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewBox/PreviewControlsRow/PreviewRotateCheck
+@onready var card_preview_3d_viewport: SubViewport = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/CardPreview3DContainer/CardPreview3DViewport
+@onready var preview_flip_btn: Button = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/PreviewControlsRow/PreviewFlipBtn
+@onready var preview_rotate_check: CheckButton = $VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/PreviewControlsRow/PreviewRotateCheck
 
 var _active_style: String = "warm_slate"
 
@@ -105,6 +105,23 @@ func _ready() -> void:
 	_sync_ui_from_model()
 	_rebuild_deck_builder_ui()
 	_update_card_preview()
+	resized.connect(apply_responsive_layout)
+	apply_responsive_layout()
+
+func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1020.0, 620.0)
+	var main_cols := get_node_or_null("VBoxContainer/MainColumns") as BoxContainer
+	if main_cols != null:
+		main_cols.vertical = vp.x < 920.0
+	var header_box := get_node_or_null("VBoxContainer/HeaderCard/Header") as BoxContainer
+	if header_box != null:
+		header_box.vertical = vp.x < 680.0
+	var preview_cont := get_node_or_null("VBoxContainer/MainColumns/CardPreviewPanel/PreviewScroll/PreviewBox/CardPreview3DContainer") as Control
+	if preview_cont != null:
+		var min_h := 130.0 if vp.y < 620.0 else (150.0 if vp.y < 800.0 else 200.0)
+		preview_cont.custom_minimum_size = Vector2(150.0, min_h)
 
 func set_storage_paths_for_test(decks_dir: String, custom_cards_path: String) -> void:
 	if deck_service == null:

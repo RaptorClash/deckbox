@@ -339,3 +339,19 @@
     height: clamp(92px, 25vw, 120px);
   }
 }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .card,
+  .discard-stack,
+  .deck-pile,
+  .card--empty {
+    width: 58px;
+    height: 82px;
+    padding: 5px;
+    border-radius: 8px;
+  }
+
+  .card .card__center {
+    font-size: 1.25rem;
+  }
+}
