@@ -1,8 +1,142 @@
 /**
- * ui_helpers.js — Pure DOM rendering helpers for DeckBox Web-Lite
- * Handles modular host-synced rulebooks, Flip! opposite-side grids,
- * and large-hand playable-first sorting.
+ * ui_helpers.js — Pure DOM rendering, i18n, theme & feedback helpers for DeckBox Web-Lite
  */
+
+export const SUPPORTED_LOCALES = [
+  'de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'zh-Hans', 'zh-Hant'
+];
+
+export const SUPPORTED_THEMES = ['warm_slate', 'daylight', 'midnight', 'emerald_felt'];
+
+const SWIPE_HINT_STORAGE_KEY = 'deckbox_swipe_hint_dismissed';
+
+export function resolveLocale({ override = '', hostLang = '', navLang = '' } = {}) {
+  const pick = (raw) => {
+    if (!raw || typeof raw !== 'string') return '';
+    const clean = raw.trim();
+    if (!clean || clean.toLowerCase() === 'auto') return '';
+    if (SUPPORTED_LOCALES.includes(clean)) return clean;
+    const lower = clean.toLowerCase();
+    if (lower.startsWith('zh-hant') || lower.startsWith('zh-tw') || lower.startsWith('zh-hk')) return 'zh-Hant';
+    if (lower.startsWith('zh')) return 'zh-Hans';
+    const base = lower.split(/[-_]/)[0];
+    if (SUPPORTED_LOCALES.includes(base)) return base;
+    return '';
+  };
+  return pick(override) || pick(hostLang) || pick(navLang) || 'en';
+}
+
+function lookupKey(dict, key) {
+  if (!dict || typeof dict !== 'object' || !key) return undefined;
+  if (Object.prototype.hasOwnProperty.call(dict, key) && typeof dict[key] === 'string') {
+    return dict[key];
+  }
+  const parts = String(key).split('.');
+  let cur = dict;
+  for (const p of parts) {
+    if (cur && typeof cur === 'object' && Object.prototype.hasOwnProperty.call(cur, p)) {
+      cur = cur[p];
+    } else {
+      return undefined;
+    }
+  }
+  return typeof cur === 'string' ? cur : undefined;
+}
+
+export function createI18n(initialBundles = {}) {
+  const bundles = { ...initialBundles };
+  let locale = 'en';
+
+  const setLocale = (next) => {
+    locale = SUPPORTED_LOCALES.includes(next) ? next : resolveLocale({ navLang: next });
+    return locale;
+  };
+  const getLocale = () => locale;
+  const setBundle = (lang, dict) => {
+    if (lang && dict && typeof dict === 'object') {
+      bundles[lang] = dict;
+    }
+  };
+  const t = (key, params = {}) => {
+    let raw = lookupKey(bundles[locale], key);
+    if (raw === undefined) raw = lookupKey(bundles.en, key);
+    if (raw === undefined) raw = lookupKey(bundles.de, key);
+    if (raw === undefined) return String(key);
+    return String(raw).replace(/\{(\w+)\}/g, (_m, k) => (params[k] !== undefined ? String(params[k]) : `{${k}}`));
+  };
+  return { setLocale, getLocale, setBundle, t };
+}
+
+export function applyI18nToDom(root, tFn) {
+  if (!root || typeof tFn !== 'function' || typeof root.querySelectorAll !== 'function') return;
+  const textEls = root.querySelectorAll('[data-i18n]');
+  for (const el of textEls) {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = tFn(key);
+  }
+  const phEls = root.querySelectorAll('[data-i18n-placeholder]');
+  for (const el of phEls) {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (key) el.setAttribute('placeholder', tFn(key));
+  }
+}
+
+export function normalizeThemeId(themeId) {
+  const clean = typeof themeId === 'string' ? themeId.trim().toLowerCase() : '';
+  return SUPPORTED_THEMES.includes(clean) ? clean : 'warm_slate';
+}
+
+export function applyTheme(themeId, rootEl) {
+  const norm = normalizeThemeId(themeId);
+  if (rootEl && typeof rootEl.setAttribute === 'function') {
+    rootEl.setAttribute('data-theme', norm);
+  }
+  return norm;
+}
+
+export function shouldShowSwipeHint(storage) {
+  try {
+    if (!storage || typeof storage.getItem !== 'function') return true;
+    return storage.getItem(SWIPE_HINT_STORAGE_KEY) !== '1';
+  } catch (_) {
+    return true;
+  }
+}
+
+export function dismissSwipeHint(storage) {
+  try {
+    if (storage && typeof storage.setItem === 'function') {
+      storage.setItem(SWIPE_HINT_STORAGE_KEY, '1');
+    }
+  } catch (_) {}
+}
+
+export function playTurnPing({ enabled = false, AudioCtx = null } = {}) {
+  if (!enabled || typeof AudioCtx !== 'function') return false;
+  try {
+    const ctx = new AudioCtx();
+    if (typeof ctx.resume === 'function' && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const now = Number(ctx.currentTime || 0);
+    const notes = [587.33, 880.0]; // D5 -> A5 subtle chime
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.18);
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
 function clearElement(el) {
   if (!el) return;
@@ -223,14 +357,17 @@ export function buildWebSocketUrl(locationObj = {}, wsParam = '', singlePort = f
  * @param {Object} lobbyState
  * @param {string} [localClientId]
  */
-export function renderLobbyScreen(refs, lobbyState, localClientId = '') {
+export function renderLobbyScreen(refs, lobbyState, localClientId = '', tFn = null) {
   if (!refs || !lobbyState) return;
-  const { gameEl, deckEl, modeEl, rulesEl, rosterEl, resultsEl, resultsCardEl, phaseBadgeEl } = refs;
+  const { gameEl, deckEl, modeEl, rulesEl, rosterEl, resultsEl, resultsCardEl, phaseBadgeEl, podiumEl, highlightsEl, rematchStatusEl } = refs;
   const doc = globalThis.document;
   if (!doc) return;
+  const tr = typeof tFn === 'function' ? tFn : (k, _p) => k;
 
   if (phaseBadgeEl) {
-    phaseBadgeEl.textContent = lobbyState.phase === 'round_over' ? 'Rundenende • Lobby' : 'Warteraum • Lobby';
+    phaseBadgeEl.textContent = lobbyState.phase === 'round_over'
+      ? (tr('web_lite.lobby_phase_over') !== 'web_lite.lobby_phase_over' ? tr('web_lite.lobby_phase_over') : 'Rundenende • Lobby')
+      : (tr('web_lite.lobby_phase_wait') !== 'web_lite.lobby_phase_wait' ? tr('web_lite.lobby_phase_wait') : 'Warteraum • Lobby');
   }
   if (gameEl) gameEl.textContent = String(lobbyState.gameName || 'Alle Ablegen!');
   if (deckEl) deckEl.textContent = String(lobbyState.deckName || 'Standard 108');
@@ -248,22 +385,78 @@ export function renderLobbyScreen(refs, lobbyState, localClientId = '') {
   }
 
   if (resultsCardEl && resultsEl) {
+    const summary = lobbyState.roundSummary && typeof lobbyState.roundSummary === 'object' ? lobbyState.roundSummary : null;
+    const summaryStandings = summary && Array.isArray(summary.standings) ? summary.standings : [];
     const results = Array.isArray(lobbyState.roundResults) ? lobbyState.roundResults : [];
-    const showResults = lobbyState.phase === 'round_over' && results.length > 0;
+    const showResults = lobbyState.phase === 'round_over' && (summaryStandings.length > 0 || results.length > 0);
     resultsCardEl.hidden = !showResults;
     clearElement(resultsEl);
+    if (podiumEl) clearElement(podiumEl);
+    if (highlightsEl) clearElement(highlightsEl);
+    if (rematchStatusEl) rematchStatusEl.textContent = '';
+
     if (showResults) {
-      for (const r of results) {
-        const row = doc.createElement('div');
-        row.className = 'lobby-result-row';
-        if (r.won) row.classList.add('lobby-result-row--winner');
-        const nameSpan = doc.createElement('strong');
-        nameSpan.textContent = `${r.won ? '🏆 ' : ''}${r.name}`;
-        const scoreSpan = doc.createElement('span');
-        scoreSpan.textContent = `${r.total_score ?? r.score ?? 0} Pkt`;
-        row.appendChild(nameSpan);
-        row.appendChild(scoreSpan);
-        resultsEl.appendChild(row);
+      if (summaryStandings.length > 0) {
+        if (podiumEl) {
+          const topThree = summaryStandings.slice(0, 3);
+          const ordered = topThree.length >= 3 ? [topThree[1], topThree[0], topThree[2]] : topThree;
+          for (const entry of ordered) {
+            const rank = Number(entry.rank || 1);
+            const pod = doc.createElement('div');
+            pod.className = `podium-step podium-step--r${rank}`;
+            const medal = doc.createElement('span');
+            medal.className = 'podium-step__medal';
+            medal.textContent = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : '🥉');
+            const nameEl = doc.createElement('strong');
+            nameEl.className = 'podium-step__name';
+            nameEl.textContent = String(entry.name || '');
+            const ptsEl = doc.createElement('span');
+            ptsEl.className = 'podium-step__pts';
+            ptsEl.textContent = `+${Number(entry.round_points || 0)}`;
+            pod.appendChild(medal);
+            pod.appendChild(nameEl);
+            pod.appendChild(ptsEl);
+            podiumEl.appendChild(pod);
+          }
+        }
+        if (highlightsEl && Array.isArray(summary.highlights)) {
+          for (const hl of summary.highlights) {
+            const chip = doc.createElement('span');
+            chip.className = 'lobby-rule-chip';
+            chip.textContent = `${hl.icon || '✨'} ${hl.title || ''}: ${hl.player_name || ''} (${hl.detail || ''})`;
+            highlightsEl.appendChild(chip);
+          }
+        }
+        for (const entry of summaryStandings) {
+          const row = doc.createElement('div');
+          row.className = 'lobby-result-row';
+          if (Number(entry.rank) === 1 || entry.is_winner) row.classList.add('lobby-result-row--winner');
+          const nameSpan = doc.createElement('strong');
+          nameSpan.textContent = `#${Number(entry.rank || 1)} ${entry.name || ''}`;
+          const scoreSpan = doc.createElement('span');
+          scoreSpan.textContent = `${Number(entry.remaining_cards || 0)} 🃏 · 🏆 ${Number(entry.series_wins || 0)} (${Number(entry.series_points || 0)} Pkt)`;
+          row.appendChild(nameSpan);
+          row.appendChild(scoreSpan);
+          resultsEl.appendChild(row);
+        }
+        if (rematchStatusEl && summary.rematch_status) {
+          const rc = Number(summary.rematch_status.ready_count || 0);
+          const tc = Number(summary.rematch_status.total_count || 0);
+          rematchStatusEl.textContent = `${rc} / ${tc}`;
+        }
+      } else {
+        for (const r of results) {
+          const row = doc.createElement('div');
+          row.className = 'lobby-result-row';
+          if (r.won) row.classList.add('lobby-result-row--winner');
+          const nameSpan = doc.createElement('strong');
+          nameSpan.textContent = `${r.won ? '🏆 ' : ''}${r.name}`;
+          const scoreSpan = doc.createElement('span');
+          scoreSpan.textContent = `${r.total_score ?? r.score ?? 0} Pkt`;
+          row.appendChild(nameSpan);
+          row.appendChild(scoreSpan);
+          resultsEl.appendChild(row);
+        }
       }
     }
   }

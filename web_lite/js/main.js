@@ -7,7 +7,21 @@ import { StateStore } from './state_store.js';
 import { CardRenderer } from './card_renderer.js';
 import { ActionDispatcher, canActOnCard } from './action_dispatcher.js';
 import { RoleController } from './role_controller.js';
-import { renderRulesBookContent, renderFlipBacksGrid, sortHand, buildWebSocketUrl, renderLobbyScreen } from './ui_helpers.js';
+import {
+  renderRulesBookContent,
+  renderFlipBacksGrid,
+  sortHand,
+  buildWebSocketUrl,
+  renderLobbyScreen,
+  resolveLocale,
+  createI18n,
+  applyI18nToDom,
+  normalizeThemeId,
+  applyTheme,
+  shouldShowSwipeHint,
+  dismissSwipeHint,
+  playTurnPing
+} from './ui_helpers.js';
 
 class WebSocketTransport {
   constructor(url, onMessage, onOpen, onClose) {
@@ -76,6 +90,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   let initialRole = urlParams.get('role') || '';
   let wsPortParam = urlParams.get('ws') || '';
   let isSinglePort = false;
+  let hostUiStyle = 'warm_slate';
+  let hostLanguage = '';
 
   if (typeof fetch === 'function') {
     try {
@@ -87,6 +103,8 @@ window.addEventListener('DOMContentLoaded', async () => {
           if (!roomCode && meta.room_code) roomCode = String(meta.room_code);
           if (!initialRole && meta.role) initialRole = String(meta.role);
           if (!wsPortParam && meta.ws_port) wsPortParam = String(meta.ws_port);
+          if (meta.ui_style) hostUiStyle = normalizeThemeId(String(meta.ui_style));
+          if (meta.language) hostLanguage = String(meta.language);
         }
       }
     } catch (_err) {
@@ -106,7 +124,89 @@ window.addEventListener('DOMContentLoaded', async () => {
   const appRoot = document.getElementById('deckbox-app');
 
   const stateStore = new StateStore();
-  const cardRenderer = new CardRenderer();
+  let colorblindEnabled = localStorage.getItem('deckbox_colorblind') !== 'false';
+  const cardRenderer = new CardRenderer({ enableColorblindSymbols: colorblindEnabled });
+
+  const i18n = createI18n({
+    en: {
+      web_lite: {
+        connecting: 'Connecting...', joining: 'Joining Room...', connected: 'Connected',
+        reconnecting: 'Disconnected (Reconnecting...)', version_mismatch: 'Version Mismatch', rejected: 'Rejected',
+        rules_btn: '? Rules', rules_title: 'Rules', flip_backs_title: 'Flip! Backs',
+        language_label: 'Language', theme_label: 'Theme', theme_host: 'Host Sync',
+        waiting_players: 'Waiting for players...', your_turn: '★ Your turn! ★',
+        turn_player: '{player}\'s turn', penalty_for_you: '⚠️ Penalty: +{count} cards',
+        wait_turn_hint: '⏳ Waiting for your turn...', must_play_uno: '🔥 LAST! called — play your card now!',
+        draw_penalty_hint: '⚠️ No counter card — draw penalty (+{count})!', draw_card_hint: '🚫 No matching card — draw a card!',
+        jump_in: '⚡ Jump-In!', catch_uno: '🚨 Catch UNO!', challenge_p4: '🕵️ Challenge +4',
+        spectator_mode: 'Spectator Mode (Read-Only)', swipe_hint: 'Tip: Swipe a playable card upward to throw it!',
+        sort_original: '🔀 Order', sort_playable: '✨ Playable', sort_color: '🎨 Color',
+        hand_layout_row: '📏 Row', hand_layout_grid: '▦ Grid', draw_card: 'Draw Card',
+        lobby_phase_wait: 'Waiting Room • Lobby', lobby_phase_over: 'Round Over • Lobby',
+        deck_label: 'Deck', mode_label: 'Mode', round_results: 'Round Results',
+        rematch_ready_btn: 'Ready for Rematch', rematch_ready_done: '✓ Ready',
+        guest_profile: 'Your Guest Profile', your_name: 'Your Name',
+        role_player_req: 'Player (Request)', role_table_req: 'Table View (Request)', role_spectator_req: 'Spectator (Request)',
+        send_prefs: 'Send Request (Host decides)', participants: 'Participants',
+        challenge_title: '+4 Challenge', choose_color: '🎨 Choose Color',
+        swipe_on: 'Swipe: On', swipe_off: 'Swipe: Off', vib_on: 'Vib: On', vib_off: 'Vib: Off',
+        ping_on: 'Ping: On', ping_off: 'Ping: Off', cb_on: 'Symbols: On', cb_off: 'Symbols: Off',
+        prefs_sent: 'Request sent to Host.', not_your_turn: 'Not your turn.', role_locked: 'Role locked during turn.'
+      },
+      hud: { call_last: 'LAST!' }
+    },
+    de: {
+      web_lite: {
+        connecting: 'Verbinde...', joining: 'Trete Raum bei...', connected: 'Verbunden',
+        reconnecting: 'Getrennt (Verbinde neu...)', version_mismatch: 'Versionskonflikt', rejected: 'Abgelehnt',
+        rules_btn: '? Regeln', rules_title: 'Spielregeln', flip_backs_title: 'Flip! Rückseiten',
+        language_label: 'Sprache', theme_label: 'Theme', theme_host: 'Host-Sync',
+        waiting_players: 'Warte auf Spieler...', your_turn: '★ Du bist am Zug! ★',
+        turn_player: '{player} ist am Zug', penalty_for_you: '⚠️ Strafe für dich: +{count} Karten',
+        wait_turn_hint: '⏳ Warte auf deinen Zug...', must_play_uno: '🔥 LETZTE! gerufen — bitte jetzt deine Karte legen!',
+        draw_penalty_hint: '⚠️ Keine Konterkarte — bitte Strafe (+{count}) ziehen!', draw_card_hint: '🚫 Keine passende Karte — bitte Karte ziehen!',
+        jump_in: '⚡ Dazwischen!', catch_uno: '🚨 UNO fangen!', challenge_p4: '🕵️ +4 anzweifeln',
+        spectator_mode: 'Zuschauer-Modus (Nur Lesen)', swipe_hint: 'Tipp: Spielbare Karte nach oben wischen zum Werfen!',
+        sort_original: '🔀 Reihenfolge', sort_playable: '✨ Spielbare', sort_color: '🎨 Farbe',
+        hand_layout_row: '📏 Reihe', hand_layout_grid: '▦ Raster', draw_card: 'Karte ziehen',
+        lobby_phase_wait: 'Warteraum • Lobby', lobby_phase_over: 'Rundenende • Lobby',
+        deck_label: 'Deck', mode_label: 'Modus', round_results: 'Rundenergebnis',
+        rematch_ready_btn: 'Bereit für Revanche', rematch_ready_done: '✓ Bereit',
+        guest_profile: 'Dein Gast-Profil', your_name: 'Dein Name',
+        role_player_req: 'Spieler (Wunsch)', role_table_req: 'Tisch-Ansicht (Wunsch)', role_spectator_req: 'Zuschauer (Wunsch)',
+        send_prefs: 'Anfrage senden (Host entscheidet)', participants: 'Teilnehmer im Raum',
+        challenge_title: '+4 Anzweiflung', choose_color: '🎨 Farbe wählen',
+        swipe_on: 'Swipe: An', swipe_off: 'Swipe: Aus', vib_on: 'Vib: An', vib_off: 'Vib: Aus',
+        ping_on: 'Ping: An', ping_off: 'Ping: Aus', cb_on: 'Symbole: An', cb_off: 'Symbole: Aus',
+        prefs_sent: 'Anfrage an Host gesendet.', not_your_turn: 'Du bist nicht am Zug.', role_locked: 'Rollenänderung im laufenden Zug gesperrt.'
+      },
+      hud: { call_last: 'LETZTE!' }
+    }
+  });
+
+  async function syncLocale(overrideVal = localStorage.getItem('deckbox_lang') || 'auto') {
+    const resolved = resolveLocale({ override: overrideVal, hostLang, navLang: navigator.language || '' });
+    if (typeof fetch === 'function') {
+      try {
+        const res = await fetch(`/api/i18n/${encodeURIComponent(resolved)}.json`, { cache: 'no-store' });
+        if (res && res.ok) {
+          const bundle = await res.json();
+          i18n.setBundle(resolved, bundle);
+        }
+      } catch (_) {}
+    }
+    i18n.setLocale(resolved);
+    applyI18nToDom(document, i18n.t);
+    return resolved;
+  }
+
+  function syncThemePreference() {
+    const pref = localStorage.getItem('deckbox_theme') || 'host';
+    const resolved = pref === 'host' ? hostUiStyle : pref;
+    applyTheme(resolved, appRoot);
+  }
+  syncThemePreference();
+  await syncLocale();
 
   let transport = null;
   let actionDispatcher = null;
@@ -117,6 +217,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   let sortModeIndex = 0;
   let swipeThrowEnabled = localStorage.getItem('deckbox_swipe_throw') !== 'false';
   let vibrateEnabled = localStorage.getItem('deckbox_vibrate') !== 'false';
+  let turnPingEnabled = localStorage.getItem('deckbox_turn_ping') === 'true';
+  let rematchReadyLocal = false;
   let handGridMode = localStorage.getItem('deckbox_hand_grid') === 'true';
   let prevIsMyTurn = false;
   let toastTimer = null;
@@ -644,7 +746,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  setStatus('Connecting...', 'status--connecting');
+  setStatus(i18n.t('web_lite.connecting'), 'status--connecting');
 
   transport = new WebSocketTransport(
     wsUrl,
@@ -653,7 +755,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (message.type === 'JOIN_RESPONSE') {
         const payload = message.payload || {};
         if (payload.status === 'ACCEPTED') {
-          setStatus('Connected', 'status--connected');
+          setStatus(i18n.t('web_lite.connected'), 'status--connected');
           if (payload.reconnect_token) {
             sessionStorage.setItem('deckbox_token', payload.reconnect_token);
           }
@@ -664,21 +766,23 @@ window.addEventListener('DOMContentLoaded', async () => {
           }
           ensureWakeLock();
         } else if (payload.status === 'REJECTED_VERSION_MISMATCH' || payload.status === 'REJECTED_PROTOCOL_MISMATCH') {
-          setStatus('Version Mismatch', 'status--error');
+          setStatus(i18n.t('web_lite.version_mismatch'), 'status--error');
           alert(`Version mismatch: Host is on ${payload.host_version || 'different version'}`);
         } else {
-          setStatus('Rejected', 'status--error');
+          setStatus(i18n.t('web_lite.rejected'), 'status--error');
         }
       } else if (message.type === 'LOBBY_PREFS_REJECTED') {
-        showMobileToast('Rollenänderung im laufenden Zug gesperrt.');
+        showMobileToast(i18n.t('web_lite.role_locked'));
       } else if (message.type === 'MATCH_EVENT') {
         const ev = message.payload || {};
         if (ev.type === 'CARD_DRAWN_EVENT') {
           animateStaggeredDraws(ev.seat, ev.count, stateStore.getState());
         } else if (ev.type === 'PLAYER_SKIPPED_EVENT') {
-          showSkipOverlay(ev.skipped_name || 'Spieler');
+          showSkipOverlay(ev.skipped_name || 'Player');
         } else if (ev.type === 'PLUS_FOUR_CHALLENGE_REVEAL') {
           openChallengeRevealModal(ev);
+        } else if (ev.type === 'ACTION_FEED_EVENT' && ev.text) {
+          showMobileToast(String(ev.text));
         } else if (ev.type === 'TURN_TIMER_SYNC') {
           turnTimerLimit = Math.max(0, Number(ev.limit || 0));
           turnTimerRemaining = Math.max(0, Number(ev.remaining || 0));
@@ -691,12 +795,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     },
     // onOpen
     () => {
-      setStatus('Joining Room...', 'status--connecting');
+      setStatus(i18n.t('web_lite.joining'), 'status--connecting');
       sendJoinRequest(initialRole);
     },
     // onClose
     () => {
-      setStatus('Disconnected (Reconnecting...)', 'status--error');
+      setStatus(i18n.t('web_lite.reconnecting'), 'status--error');
     }
   );
 
@@ -720,12 +824,50 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (lobbyRoleSelect) lobbyRoleSelect.value = initialRole;
 
   const btnToggleSwipe = document.getElementById('btn-toggle-swipe');
+  const btnToggleVibrate = document.getElementById('btn-toggle-vibrate');
+  const btnTogglePing = document.getElementById('btn-toggle-ping');
+  const btnToggleColorblind = document.getElementById('btn-toggle-colorblind');
+  const selectLanguage = document.getElementById('select-language');
+  const selectTheme = document.getElementById('select-theme');
+  const btnSettingsPopover = document.getElementById('btn-settings-popover');
+  const settingsPopover = document.getElementById('settings-popover');
+  const swipeHintBanner = document.getElementById('swipe-onboarding-hint');
+  const btnDismissSwipeHint = document.getElementById('btn-dismiss-swipe-hint');
+  const btnRematchReady = document.getElementById('btn-rematch-ready');
+
   const syncToggleButtons = () => {
-    if (btnToggleSwipe) btnToggleSwipe.textContent = swipeThrowEnabled ? 'Swipe: An' : 'Swipe: Aus';
-    const btnVibrate = document.getElementById('btn-toggle-vibrate');
-    if (btnVibrate) btnVibrate.textContent = vibrateEnabled ? 'Vib: An' : 'Vib: Aus';
+    if (btnToggleSwipe) btnToggleSwipe.textContent = i18n.t(swipeThrowEnabled ? 'web_lite.swipe_on' : 'web_lite.swipe_off');
+    if (btnToggleVibrate) btnToggleVibrate.textContent = i18n.t(vibrateEnabled ? 'web_lite.vib_on' : 'web_lite.vib_off');
+    if (btnTogglePing) btnTogglePing.textContent = i18n.t(turnPingEnabled ? 'web_lite.ping_on' : 'web_lite.ping_off');
+    if (btnToggleColorblind) btnToggleColorblind.textContent = i18n.t(colorblindEnabled ? 'web_lite.cb_on' : 'web_lite.cb_off');
+    if (btnRematchReady) btnRematchReady.textContent = i18n.t(rematchReadyLocal ? 'web_lite.rematch_ready_done' : 'web_lite.rematch_ready_btn');
   };
   syncToggleButtons();
+
+  if (selectLanguage) {
+    selectLanguage.value = localStorage.getItem('deckbox_lang') || 'auto';
+    selectLanguage.addEventListener('change', async () => {
+      localStorage.setItem('deckbox_lang', selectLanguage.value);
+      await syncLocale(selectLanguage.value);
+      syncToggleButtons();
+    });
+  }
+
+  if (selectTheme) {
+    selectTheme.value = localStorage.getItem('deckbox_theme') || 'host';
+    selectTheme.addEventListener('change', () => {
+      localStorage.setItem('deckbox_theme', selectTheme.value);
+      syncThemePreference();
+    });
+  }
+
+  if (btnSettingsPopover && settingsPopover) {
+    btnSettingsPopover.addEventListener('click', () => {
+      const nextOpen = settingsPopover.hidden;
+      settingsPopover.hidden = !nextOpen;
+      btnSettingsPopover.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+    });
+  }
 
   if (btnToggleSwipe) {
     btnToggleSwipe.addEventListener('click', () => {
@@ -736,7 +878,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  const btnToggleVibrate = document.getElementById('btn-toggle-vibrate');
   if (btnToggleVibrate) {
     btnToggleVibrate.addEventListener('click', () => {
       vibrateEnabled = !vibrateEnabled;
@@ -745,12 +886,70 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  if (btnTogglePing) {
+    btnTogglePing.addEventListener('click', () => {
+      turnPingEnabled = !turnPingEnabled;
+      localStorage.setItem('deckbox_turn_ping', turnPingEnabled ? 'true' : 'false');
+      syncToggleButtons();
+      if (turnPingEnabled) {
+        playTurnPing({ enabled: true, AudioCtx: window.AudioContext || window.webkitAudioContext });
+      }
+    });
+  }
+
+  if (btnToggleColorblind) {
+    btnToggleColorblind.addEventListener('click', () => {
+      colorblindEnabled = !colorblindEnabled;
+      localStorage.setItem('deckbox_colorblind', colorblindEnabled ? 'true' : 'false');
+      cardRenderer.options.enableColorblindSymbols = colorblindEnabled;
+      syncToggleButtons();
+      renderMyHand(stateStore.getState());
+    });
+  }
+
+  if (swipeHintBanner && btnDismissSwipeHint) {
+    btnDismissSwipeHint.addEventListener('click', () => {
+      dismissSwipeHint(localStorage);
+      swipeHintBanner.hidden = true;
+    });
+  }
+
+  if (btnRematchReady) {
+    btnRematchReady.addEventListener('click', () => {
+      rematchReadyLocal = !rematchReadyLocal;
+      syncToggleButtons();
+      actionDispatcher.dispatchRematchReady(rematchReadyLocal);
+    });
+  }
+
   // Subscribe state store updates to UI elements
   stateStore.subscribe((state) => {
-    if (state.isMyTurn && !prevIsMyTurn && vibrateEnabled && typeof navigator.vibrate === 'function') {
-      try { navigator.vibrate(25); } catch (_) {}
+    if (state.isMyTurn && !prevIsMyTurn) {
+      if (vibrateEnabled && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(25); } catch (_) {}
+      }
+      playTurnPing({ enabled: turnPingEnabled, AudioCtx: window.AudioContext || window.webkitAudioContext });
     }
     prevIsMyTurn = Boolean(state.isMyTurn);
+
+    if (state.lobbyState?.uiStyle) {
+      hostUiStyle = normalizeThemeId(state.lobbyState.uiStyle);
+      syncThemePreference();
+    }
+    if (state.lobbyState?.language && state.lobbyState.language !== hostLanguage) {
+      hostLanguage = state.lobbyState.language;
+      if ((localStorage.getItem('deckbox_lang') || 'auto') === 'auto') {
+        syncLocale('auto').then(() => syncToggleButtons());
+      }
+    }
+    if (state.status === 'in_progress' && rematchReadyLocal) {
+      rematchReadyLocal = false;
+      syncToggleButtons();
+    }
+    if (swipeHintBanner) {
+      const showSwipeTip = (roleController.getRole() === 'player' && state.status === 'in_progress' && swipeThrowEnabled && shouldShowSwipeHint(localStorage));
+      swipeHintBanner.hidden = !showSwipeTip;
+    }
 
     // Sync authoritative role assigned by Host via LOBBY_STATE_UPDATE
     const myCid = actionDispatcher?.playerId || clientSenderId;
@@ -774,8 +973,11 @@ window.addEventListener('DOMContentLoaded', async () => {
           rulesEl: document.getElementById('lobby-rules-chips'),
           rosterEl: document.getElementById('lobby-roster-list'),
           resultsEl: document.getElementById('lobby-results-list'),
-          resultsCardEl: document.getElementById('lobby-results-card')
-        }, state.lobbyState || { phase: 'lobby' }, actionDispatcher?.playerId || clientSenderId);
+          resultsCardEl: document.getElementById('lobby-results-card'),
+          podiumEl: document.getElementById('lobby-podium'),
+          highlightsEl: document.getElementById('lobby-highlights'),
+          rematchStatusEl: document.getElementById('lobby-rematch-status')
+        }, state.lobbyState || { phase: 'lobby' }, actionDispatcher?.playerId || clientSenderId, i18n.t);
       }
     }
 
@@ -829,13 +1031,13 @@ window.addEventListener('DOMContentLoaded', async () => {
     const turnBannerEl = document.getElementById('turn-banner');
     if (turnBannerEl) {
       if (state.status === 'waiting') {
-        turnBannerEl.textContent = 'Warte auf Spieler...';
+        turnBannerEl.textContent = i18n.t('web_lite.waiting_players');
       } else if (state.isMyTurn) {
-        turnBannerEl.textContent = '★ Du bist am Zug! ★';
+        turnBannerEl.textContent = i18n.t('web_lite.your_turn');
       } else if (state.activePlayer) {
-        turnBannerEl.textContent = `${state.activePlayer.name} ist am Zug`;
+        turnBannerEl.textContent = i18n.t('web_lite.turn_player', { player: state.activePlayer.name });
       } else {
-        turnBannerEl.textContent = 'DeckBox — Alle Ablegen!';
+        turnBannerEl.textContent = 'DeckBox';
       }
     }
 
@@ -851,7 +1053,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (penaltyBannerEl) {
       const draws = Number(state.pendingPenaltyDraws || 0);
       if (state.isMyTurn && draws > 0) {
-        penaltyBannerEl.textContent = `⚠️ Strafe für dich: +${draws} Karten`;
+        penaltyBannerEl.textContent = i18n.t('web_lite.penalty_for_you', { count: draws });
         penaltyBannerEl.classList.remove('penalty-banner--hidden');
       } else {
         penaltyBannerEl.textContent = '';
@@ -888,16 +1090,16 @@ window.addEventListener('DOMContentLoaded', async () => {
         hintEl.textContent = '';
         hintEl.className = 'hand-status-hint hand-status-hint--hidden';
       } else if (!state.isMyTurn) {
-        hintEl.textContent = '⏳ Warte auf deinen Zug...';
+        hintEl.textContent = i18n.t('web_lite.wait_turn_hint');
         hintEl.className = 'hand-status-hint hand-status-hint--waiting';
       } else if (state.mustPlayAfterUno) {
-        hintEl.textContent = '🔥 LETZTE! gerufen — bitte jetzt deine Karte legen!';
+        hintEl.textContent = i18n.t('web_lite.must_play_uno');
         hintEl.className = 'hand-status-hint hand-status-hint--warn';
       } else if (playableCount === 0 && drawsForHint > 0) {
-        hintEl.textContent = `⚠️ Keine Konterkarte — bitte Strafe (+${drawsForHint}) ziehen!`;
+        hintEl.textContent = i18n.t('web_lite.draw_penalty_hint', { count: drawsForHint });
         hintEl.className = 'hand-status-hint hand-status-hint--danger';
       } else if (playableCount === 0) {
-        hintEl.textContent = '🚫 Keine passende Karte — bitte Karte ziehen!';
+        hintEl.textContent = i18n.t('web_lite.draw_card_hint');
         hintEl.className = 'hand-status-hint hand-status-hint--warn';
       } else {
         hintEl.textContent = '';
@@ -959,16 +1161,12 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Wire buttons
   const btnSortPlayable = document.getElementById('btn-sort-playable');
   if (btnSortPlayable) {
-    const sortLabels = {
-      original: '🔀 Reihenfolge',
-      playable: '✨ Spielbare',
-      color: '🎨 Farbe'
-    };
-    btnSortPlayable.textContent = sortLabels[SORT_MODES[sortModeIndex]];
+    const getSortLabel = (m) => i18n.t(`web_lite.sort_${m}`);
+    btnSortPlayable.textContent = getSortLabel(SORT_MODES[sortModeIndex]);
     btnSortPlayable.addEventListener('click', () => {
       sortModeIndex = (sortModeIndex + 1) % SORT_MODES.length;
       const mode = SORT_MODES[sortModeIndex];
-      btnSortPlayable.textContent = sortLabels[mode];
+      btnSortPlayable.textContent = getSortLabel(mode);
       btnSortPlayable.classList.toggle('btn--sort-active', mode !== 'original');
       renderMyHand(stateStore.getState());
     });
@@ -977,7 +1175,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const btnHandLayout = document.getElementById('btn-hand-layout');
   if (btnHandLayout) {
     const syncLayoutBtn = () => {
-      btnHandLayout.textContent = handGridMode ? '📏 Reihe' : '▦ Raster';
+      btnHandLayout.textContent = i18n.t(handGridMode ? 'web_lite.hand_layout_row' : 'web_lite.hand_layout_grid');
       btnHandLayout.classList.toggle('btn--sort-active', handGridMode);
     };
     syncLayoutBtn();
@@ -1002,7 +1200,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       const nextRole = lobbyRoleSelect ? lobbyRoleSelect.value : 'player';
       if (nextName) localStorage.setItem('deckbox_player_name', nextName);
       actionDispatcher.dispatchUpdateLobbyPrefs(nextName || playerName, nextRole);
-      showMobileToast('Anfrage an Host gesendet.');
+      showMobileToast(i18n.t('web_lite.prefs_sent'));
     });
   }
 
@@ -1053,7 +1251,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (curState.isMyTurn) {
         actionDispatcher.dispatchDrawCard();
       } else {
-        showMobileToast('Du bist nicht am Zug.');
+        showMobileToast(i18n.t('web_lite.not_your_turn'));
       }
     });
   }

@@ -177,3 +177,19 @@ func test_rules_button_shown_only_for_implemented_games_with_rules() -> void:
 
 	menu.select_game("base_cartridge")
 	assert_false(menu.open_selected_game_rules(), "Cartridge without rules must not open empty dialog")
+
+func test_footer_update_badge_and_stats_empty_state() -> void:
+	var menu = load(MAIN_MENU_PATH).instantiate()
+	add_child_autofree(menu)
+	assert_not_null(menu.update_footer_badge, "Sidebar footer must expose UpdateFooterBadge pill")
+	assert_true(menu.update_footer_badge.visible)
+	menu.update_footer_badge.pressed.emit()
+	assert_eq(menu._active_tab_id, "updater", "Clicking UpdateFooterBadge must navigate to updater view")
+
+	var stats_scene = load("res://scenes/main_hub/stats.tscn").instantiate()
+	add_child_autofree(stats_scene)
+	stats_scene._stats_svc._data = { "summary": {}, "games": {}, "opponents": {} }
+	stats_scene.refresh_stats()
+	var empty_banner = stats_scene.find_child("EmptyStatsBanner", true, false)
+	assert_not_null(empty_banner, "StatsScreen must create EmptyStatsBanner")
+	assert_true(empty_banner.visible, "EmptyStatsBanner must be visible when 0 matches exist")

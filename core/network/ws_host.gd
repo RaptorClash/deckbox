@@ -62,6 +62,20 @@ func get_clients_by_role(role: String) -> Array[int]:
 			result.append(peer_id)
 	return result
 
+func validate_rematch_ready_from_peer(peer_id: int, payload: Dictionary) -> Dictionary:
+	if not _sessions.has(peer_id):
+		return { "valid": false, "error": "UNKNOWN_PEER" }
+	var sess: Dictionary = _sessions[peer_id]
+	var pid := str(sess.get("player_id", "")).strip_edges()
+	if pid.is_empty():
+		return { "valid": false, "error": "UNREGISTERED_PLAYER" }
+	return {
+		"valid": true,
+		"peer_id": peer_id,
+		"player_id": pid,
+		"ready": bool(payload.get("ready", true))
+	}
+
 func register_client_session(peer_id: int, player_id: String, role: String, reconnect_token: String) -> void:
 	if _sessions.has(peer_id):
 		_sessions[peer_id]["player_id"] = player_id

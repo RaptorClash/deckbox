@@ -9,6 +9,9 @@ signal request_served(method: String, path: String, status_code: int)
 
 const DEFAULT_PORT: int = 8080
 const MAX_HEADER_SIZE: int = 8192
+const ALLOWED_I18N_LOCALES: Array[String] = [
+	"de", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "zh-Hans", "zh-Hant"
+]
 
 var _tcp_server: TCPServer = TCPServer.new()
 var _is_running: bool = false
@@ -319,13 +322,39 @@ func _handle_request(peer: StreamPeerTCP, header_text: String) -> void:
 			"ws_path": "/ws",
 			"single_port": (_ws_host != null),
 			"role": str(_room_metadata.get("role", "player")),
-			"game_name": str(_room_metadata.get("game_name", "Alle Ablegen!"))
+			"game_name": str(_room_metadata.get("game_name", "Alle Ablegen!")),
+			"ui_style": str(_room_metadata.get("ui_style", "warm_slate")),
+			"language": str(_room_metadata.get("language", ""))
 		}
 		var json_bytes = JSON.stringify(meta).to_utf8_buffer()
 		if method == "HEAD":
 			_send_headers(peer, 200, "OK", json_bytes.size(), "application/json; charset=UTF-8")
 		else:
 			_send_response(peer, 200, "OK", json_bytes, "application/json; charset=UTF-8")
+		request_served.emit(method, uri_path, 200)
+		return
+
+	if uri_path.begins_with("/api/i18n/"):
+		var rel_i18n := uri_path.substr(10)
+		if not is_path_safe(rel_i18n) or "/" in rel_i18n or not rel_i18n.ends_with(".json"):
+			_send_response(peer, 403, "Forbidden", "Access denied".to_utf8_buffer(), "text/plain")
+			request_served.emit(method, uri_path, 403)
+			return
+		var lang_code := rel_i18n.substr(0, rel_i18n.length() - 5)
+		if not (lang_code in ALLOWED_I18N_LOCALES):
+			_send_response(peer, 404, "Not Found", "Locale not found".to_utf8_buffer(), "text/plain")
+			request_served.emit(method, uri_path, 404)
+			return
+		var i18n_disk := "res://i18n/%s.json" % lang_code
+		if not FileAccess.file_exists(i18n_disk):
+			_send_response(peer, 404, "Not Found", "Locale not found".to_utf8_buffer(), "text/plain")
+			request_served.emit(method, uri_path, 404)
+			return
+		var i18n_bytes := FileAccess.get_file_as_bytes(i18n_disk)
+		if method == "HEAD":
+			_send_headers(peer, 200, "OK", i18n_bytes.size(), "application/json; charset=UTF-8")
+		else:
+			_send_response(peer, 200, "OK", i18n_bytes, "application/json; charset=UTF-8")
 		request_served.emit(method, uri_path, 200)
 		return
 

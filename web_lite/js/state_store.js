@@ -181,6 +181,11 @@ export class StateStore {
       gameName: payload.game_name ?? prev.gameName ?? 'Alle Ablegen!',
       deckName: payload.deck_name ?? prev.deckName ?? 'Standard 108',
       mode: payload.mode ?? prev.mode ?? '',
+      uiStyle: typeof payload.ui_style === 'string' ? payload.ui_style : (prev.uiStyle || ''),
+      language: typeof payload.language === 'string' ? payload.language : (prev.language || ''),
+      roundSummary: (payload.round_summary && typeof payload.round_summary === 'object' && Object.keys(payload.round_summary).length > 0)
+        ? payload.round_summary
+        : (phase === 'round_over' ? (prev.roundSummary || null) : null),
       rulesSummary: Array.isArray(payload.rules_summary)
         ? payload.rules_summary.map(String)
         : (prev.rulesSummary || []),

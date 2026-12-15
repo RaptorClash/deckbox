@@ -509,3 +509,81 @@ func test_lobby_prefs_and_host_role_guard_across_round_phases():
 	assert_eq(over_state.get("phase"), "round_over")
 	assert_eq(over_state.get("round_results", {}).get("score_earned"), 42)
 	menu.stop_lan_host()
+
+func _http_get_raw(port: int, path: String) -> String:
+	var peer := StreamPeerTCP.new()
+	if peer.connect_to_host("127.0.0.1", port) != OK:
+		return ""
+	var req := "GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nConnection: close\r\n\r\n" % [path, port]
+	var sent := false
+	var resp_buf := PackedByteArray()
+	return ""
+
+func test_http_host_room_metadata_and_i18n_whitelist():
+	var http_host = _http_script.new()
+	var err = http_host.start(0, "127.0.0.1", "res://web_lite")
+	assert_eq(err, OK)
+	var port: int = http_host.get_port()
+
+	http_host.set_room_metadata({
+		"room_code": "8842",
+		"ws_port": port,
+		"role": "player",
+		"game_name": "Alle Ablegen!",
+		"ui_style": "emerald_felt",
+		"language": "de"
+	})
+
+	var fetch_http := func(uri_path: String) -> Dictionary:
+		var client := StreamPeerTCP.new()
+		client.connect_to_host("127.0.0.1", port)
+		var wrote := false
+		var raw := PackedByteArray()
+		for _i in range(80):
+			client.poll()
+			http_host.poll()
+			var st := client.get_status()
+			if st == StreamPeerTCP.STATUS_CONNECTED:
+				if not wrote:
+					client.put_data(("GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nConnection: close\r\n\r\n" % [uri_path, port]).to_utf8_buffer())
+					wrote = true
+				var av := client.get_available_bytes()
+				if av > 0:
+					var res := client.get_partial_data(av)
+					if res[0] == OK:
+						raw.append_array(res[1])
+			elif st == StreamPeerTCP.STATUS_NONE or st == StreamPeerTCP.STATUS_ERROR:
+				if wrote and raw.size() > 0:
+					break
+			OS.delay_msec(10)
+		client.disconnect_from_host()
+		var txt := raw.get_string_from_utf8()
+		var split_idx := txt.find("\r\n\r\n")
+		var head := txt.substr(0, split_idx) if split_idx >= 0 else txt
+		var body := txt.substr(split_idx + 4) if split_idx >= 0 else ""
+		var code := 0
+		var lines := head.split("\r\n")
+		if not lines.is_empty():
+			var parts := lines[0].split(" ")
+			if parts.size() >= 2:
+				code = int(parts[1])
+		return { "code": code, "head": head, "body": body }
+
+	var room_res: Dictionary = fetch_http.call("/api/room")
+	assert_eq(int(room_res["code"]), 200)
+	var room_json = JSON.parse_string(str(room_res["body"]))
+	assert_true(room_json is Dictionary)
+	assert_eq(str(room_json.get("ui_style", "")), "emerald_felt", "/api/room must expose host ui_style")
+	assert_eq(str(room_json.get("language", "")), "de", "/api/room must expose host language")
+
+	for lang in ["de", "en", "zh-Hans"]:
+		var i18n_res: Dictionary = fetch_http.call("/api/i18n/%s.json" % lang)
+		assert_eq(int(i18n_res["code"]), 200, "Whitelisted locale '%s' must return 200" % lang)
+		var parsed = JSON.parse_string(str(i18n_res["body"]))
+		assert_true(parsed is Dictionary and not parsed.is_empty(), "Locale '%s' must return non-empty JSON" % lang)
+
+	for bad_path in ["/api/i18n/xx.json", "/api/i18n/../../project.godot", "/api/i18n/..%2fproject.godot"]:
+		var bad_res: Dictionary = fetch_http.call(bad_path)
+		assert_true(int(bad_res["code"]) in [403, 404], "Disallowed i18n path '%s' must be blocked (got %d)" % [bad_path, int(bad_res["code"])])
+
+	http_host.stop()
