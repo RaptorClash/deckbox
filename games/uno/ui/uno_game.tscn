@@ -153,51 +153,6 @@ layout_mode = 2
 clip_text = true
 text = "⚙ Optionen"
 
-[node name="HistoryBtn" type="Button" parent="HudLayer/TopRightControls"]
-custom_minimum_size = Vector2(44, 38)
-layout_mode = 2
-clip_text = true
-text = "📜"
-
-[node name="ActionFeedOverlay" type="VBoxContainer" parent="HudLayer"]
-layout_mode = 1
-offset_left = 16.0
-offset_top = 112.0
-offset_right = 340.0
-offset_bottom = 240.0
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="ActionHistoryDrawer" type="PanelContainer" parent="HudLayer"]
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -356.0
-offset_top = 66.0
-offset_right = -16.0
-offset_bottom = 390.0
-grow_horizontal = 0
-
-[node name="HistoryBox" type="VBoxContainer" parent="HudLayer/ActionHistoryDrawer"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="HistoryTitle" type="Label" parent="HudLayer/ActionHistoryDrawer/HistoryBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Runden-Verlauf"
-
-[node name="HistoryScroll" type="ScrollContainer" parent="HudLayer/ActionHistoryDrawer/HistoryBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="HistoryList" type="VBoxContainer" parent="HudLayer/ActionHistoryDrawer/HistoryBox/HistoryScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 4
-
 [node name="QuickSettingsDrawer" type="PanelContainer" parent="HudLayer"]
 visible = false
 layout_mode = 1
@@ -282,54 +237,6 @@ layout_mode = 2
 [node name="ColorblindBtn" type="CheckButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
 layout_mode = 2
 text = "Farbenblind-Symbole"
-
-[node name="ReducedMotionBtn" type="CheckButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
-layout_mode = 2
-text = "Animationen reduzieren"
-
-[node name="SfxAudioRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SfxAudioRow"]
-custom_minimum_size = Vector2(72, 0)
-layout_mode = 2
-text = "SFX:"
-
-[node name="SfxSlider" type="HSlider" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SfxAudioRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 100.0
-value = 90.0
-
-[node name="SfxMuteBtn" type="Button" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SfxAudioRow"]
-custom_minimum_size = Vector2(44, 30)
-layout_mode = 2
-toggle_mode = true
-text = "🔊"
-
-[node name="MusicAudioRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/MusicAudioRow"]
-custom_minimum_size = Vector2(72, 0)
-layout_mode = 2
-text = "Musik:"
-
-[node name="MusicSlider" type="HSlider" parent="HudLayer/QuickSettingsDrawer/DrawerBox/MusicAudioRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-max_value = 100.0
-value = 80.0
-
-[node name="MusicMuteBtn" type="Button" parent="HudLayer/QuickSettingsDrawer/DrawerBox/MusicAudioRow"]
-custom_minimum_size = Vector2(44, 30)
-layout_mode = 2
-toggle_mode = true
-text = "🎵"
 
 [node name="EmoteToast" type="PanelContainer" parent="HudLayer"]
 visible = false
@@ -606,38 +513,10 @@ alignment = 1
 
 [node name="WinnerLabel" type="Label" parent="RoundOverOverlay/RoundBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 autowrap_mode = 3
 text = "Runde beendet!"
-
-[node name="PodiumRow" type="HBoxContainer" parent="RoundOverOverlay/RoundBox"]
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="HighlightsRow" type="HFlowContainer" parent="RoundOverOverlay/RoundBox"]
-layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 8
-alignment = 1
-
-[node name="StandingsScroll" type="ScrollContainer" parent="RoundOverOverlay/RoundBox"]
-custom_minimum_size = Vector2(560, 150)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="StandingsList" type="VBoxContainer" parent="RoundOverOverlay/RoundBox/StandingsScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 6
-
-[node name="RematchReadyLabel" type="Label" parent="RoundOverOverlay/RoundBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-horizontal_alignment = 1
-text = ""
 
 [node name="Actions" type="HFlowContainer" parent="RoundOverOverlay/RoundBox"]
 layout_mode = 2
@@ -702,51 +581,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 17
 text = "Weiter spielen"
-
-[node name="LeaveConfirmDialog" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Center" type="CenterContainer" parent="LeaveConfirmDialog"]
-layout_mode = 2
-
-[node name="Card" type="PanelContainer" parent="LeaveConfirmDialog/Center"]
-custom_minimum_size = Vector2(420, 0)
-layout_mode = 2
-
-[node name="Box" type="VBoxContainer" parent="LeaveConfirmDialog/Center/Card"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Title" type="Label" parent="LeaveConfirmDialog/Center/Card/Box"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Match verlassen?"
-
-[node name="Body" type="Label" parent="LeaveConfirmDialog/Center/Card/Box"]
-layout_mode = 2
-autowrap_mode = 3
-text = "Das laufende Match wird beendet und der Serien-Gesamtstand zurückgesetzt."
-
-[node name="Buttons" type="HBoxContainer" parent="LeaveConfirmDialog/Center/Card/Box"]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 2
-
-[node name="CancelLeaveBtn" type="Button" parent="LeaveConfirmDialog/Center/Card/Box/Buttons"]
-custom_minimum_size = Vector2(130, 40)
-layout_mode = 2
-text = "Weiterspielen"
-
-[node name="ConfirmLeaveBtn" type="Button" parent="LeaveConfirmDialog/Center/Card/Box/Buttons"]
-custom_minimum_size = Vector2(150, 40)
-layout_mode = 2
-text = "Zum Hub"
 
 [connection signal="pressed" from="HudLayer/TopLeftBar/BackButton" to="." method="_on_back_button_pressed"]
 [connection signal="pressed" from="HudLayer/TopRightControls/ViewModeQuickBtn" to="." method="_on_cycle_view_mode_pressed"]

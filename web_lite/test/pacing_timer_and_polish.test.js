@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 describe('Web-Lite Pacing, Jump-In, Color Wheel & Turn Timer', () => {
-  it('1. Includes turn timer pill, live draw counter badge, and localized color picker title in index.html', () => {
+  it('1. Includes turn timer pill, live draw counter badge, and German color picker title in index.html', () => {
     const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
     assert.match(html, /id="turn-timer-pill"/);
     assert.match(html, /id="turn-timer-text"/);
     assert.match(html, /id="draw-counter-badge"/);
-    assert.match(html, /data-i18n="web_lite\.choose_color"/);
+    assert.match(html, /Farbe wählen/);
   });
 
   it('2. Handles TURN_TIMER_SYNC, uses console draw pacing (>= 200ms), and labels Jump-In button with card details', () => {

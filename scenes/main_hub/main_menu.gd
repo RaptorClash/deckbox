@@ -69,15 +69,6 @@ var _keybind_svc: RefCounted = null
 var _audio_controls: RefCounted = null
 var _awaiting_rebind_action: String = ""
 var active_ui_style: String = "warm_slate"
-var active_ui_scale: float = 1.0
-var active_reduced_motion: bool = false
-var ui_scale_option: OptionButton = null
-var reduced_motion_check: CheckButton = null
-var _focus_before_modal: Control = null
-var update_footer_badge: Button = null
-var _has_update_available: bool = false
-var _tab_tween: Tween = null
-var _modal_tween: Tween = null
 var _rules_dialog: Control = null
 var _wizard_mode: bool = true
 var _wizard_where: String = "local"
@@ -250,8 +241,6 @@ func _ready() -> void:
 	_profile_svc = ProfileServiceScript.new()
 	var init_prof: Dictionary = _profile_svc.load_profile()
 	active_ui_style = UIThemeScript.normalize_style_id(str(init_prof.get("ui_style", "warm_slate")))
-	active_ui_scale = ProfileServiceScript.normalize_ui_scale(init_prof.get("ui_scale", 1.0))
-	active_reduced_motion = bool(init_prof.get("reduced_motion", false))
 	theme = UIThemeScript.create_theme(active_ui_style)
 
 	_rules_dialog = RulesBookDialogScript.new()
@@ -317,16 +306,12 @@ func _ready() -> void:
 		version_badge.text = "v%s" % ConstantsScript.APP_VERSION
 
 	_init_play_options()
-	_ensure_couch_accessibility_controls()
-	_ensure_footer_update_badge()
 	_init_lan_ip_options()
 	if games_grid != null:
 		games_grid.resized.connect(_update_games_grid_columns)
 		_update_games_grid_columns()
 	_wire_embedded_screens()
 	set_ui_style(active_ui_style, false)
-	set_ui_scale(active_ui_scale, false)
-	set_reduced_motion(active_reduced_motion, false)
 	select_match_setup_subtab("general")
 	_set_setup_wizard_mode(true)
 	_set_online_tunnel_expanded(false)
@@ -559,68 +544,24 @@ func _on_toggle_pro_turn_box() -> void:
 	if box != null:
 		box.visible = not box.visible
 
-func _fade_in_control(ctrl: Control, is_tab: bool = true) -> void:
-	if ctrl == null:
-		return
-	var use_anim := (not active_reduced_motion) and is_inside_tree() and (not DisplayServer.get_name().to_lower().contains("headless"))
-	if not use_anim:
-		ctrl.modulate.a = 1.0
-		return
-	if is_tab and _tab_tween != null and _tab_tween.is_valid():
-		_tab_tween.kill()
-	elif not is_tab and _modal_tween != null and _modal_tween.is_valid():
-		_modal_tween.kill()
-	ctrl.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(ctrl, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	if is_tab:
-		_tab_tween = tw
-	else:
-		_modal_tween = tw
-
 func open_join_modal() -> void:
-	if get_viewport() != null and (_focus_before_modal == null or not is_instance_valid(_focus_before_modal)):
-		_focus_before_modal = get_viewport().gui_get_focus_owner()
-	close_modals(false)
+	close_modals()
 	if join_game_modal != null:
 		join_game_modal.visible = true
-		_fade_in_control(join_game_modal, false)
 	_on_refresh_lan_rooms_pressed()
-	if join_address_edit != null and is_inside_tree():
-		join_address_edit.grab_focus()
 
 func open_external_module_modal() -> void:
-	if get_viewport() != null and (_focus_before_modal == null or not is_instance_valid(_focus_before_modal)):
-		_focus_before_modal = get_viewport().gui_get_focus_owner()
-	close_modals(false)
+	close_modals()
 	if external_module_modal != null:
 		external_module_modal.visible = true
-		_fade_in_control(external_module_modal, false)
-	if pck_path_edit != null and is_inside_tree():
-		pck_path_edit.grab_focus()
 
-func close_modals(restore_focus: bool = true) -> void:
+func close_modals() -> void:
 	if join_game_modal != null:
 		join_game_modal.visible = false
 	if external_module_modal != null:
 		external_module_modal.visible = false
 	if mod_help_overlay != null:
 		mod_help_overlay.visible = false
-	if restore_focus and _focus_before_modal != null and is_instance_valid(_focus_before_modal) and _focus_before_modal.is_inside_tree():
-		_focus_before_modal.grab_focus()
-		_focus_before_modal = null
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		var any_modal := (
-			(join_game_modal != null and join_game_modal.visible) or
-			(external_module_modal != null and external_module_modal.visible) or
-			(mod_help_overlay != null and mod_help_overlay.visible)
-		)
-		if any_modal:
-			close_modals(true)
-			if get_viewport() != null:
-				get_viewport().set_input_as_handled()
 
 func select_settings_subtab(sub_id: String) -> bool:
 	var map := {
@@ -809,78 +750,6 @@ func set_ui_style(style_id: String, persist: bool = false) -> String:
 		_profile_svc.update_profile({"ui_style": active_ui_style})
 	return active_ui_style
 
-func _ensure_couch_accessibility_controls() -> void:
-	var left_vbox := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox") as VBoxContainer
-	if left_vbox == null:
-		return
-	if ui_scale_option == null:
-		var scale_row := HBoxContainer.new()
-		scale_row.name = "UiScaleRow"
-		scale_row.add_theme_constant_override("separation", 10)
-		var lbl := Label.new()
-		lbl.name = "UiScaleLbl"
-		lbl.text = I18nServiceScript.t("settings.ui_scale")
-		lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-		scale_row.add_child(lbl)
-		ui_scale_option = OptionButton.new()
-		ui_scale_option.name = "UiScaleOption"
-		ui_scale_option.custom_minimum_size = Vector2(140, 34)
-		var scale_presets := [["100% (Standard)", 1.0], ["115% (Groß)", 1.15], ["130% (TV / Couch)", 1.30]]
-		for i in range(scale_presets.size()):
-			ui_scale_option.add_item(str(scale_presets[i][0]), i)
-			ui_scale_option.set_item_metadata(i, float(scale_presets[i][1]))
-		ui_scale_option.item_selected.connect(func(idx: int):
-			set_ui_scale(ui_scale_option.get_item_metadata(idx), true)
-		)
-		scale_row.add_child(ui_scale_option)
-		left_vbox.add_child(scale_row)
-	if reduced_motion_check == null:
-		reduced_motion_check = CheckButton.new()
-		reduced_motion_check.name = "ReducedMotionCheck"
-		reduced_motion_check.text = I18nServiceScript.t("settings.reduced_motion")
-		reduced_motion_check.toggled.connect(func(on: bool):
-			set_reduced_motion(on, true)
-		)
-		left_vbox.add_child(reduced_motion_check)
-
-func set_ui_scale(scale_val: Variant, persist: bool = false) -> float:
-	active_ui_scale = ProfileServiceScript.normalize_ui_scale(scale_val)
-	if ui_scale_option != null:
-		for i in range(ui_scale_option.item_count):
-			if absf(float(ui_scale_option.get_item_metadata(i)) - active_ui_scale) < 0.02:
-				ui_scale_option.select(i)
-				break
-	if not DisplayServer.get_name().to_lower().contains("headless") and is_inside_tree() and get_window() != null:
-		get_window().content_scale_factor = active_ui_scale
-		apply_responsive_layout()
-	if persist and _profile_svc != null:
-		_profile_svc.update_profile({ "ui_scale": active_ui_scale })
-	return active_ui_scale
-
-func set_reduced_motion(enabled: bool, persist: bool = false) -> bool:
-	active_reduced_motion = enabled
-	if reduced_motion_check != null:
-		reduced_motion_check.set_pressed_no_signal(active_reduced_motion)
-	if persist and _profile_svc != null:
-		_profile_svc.update_profile({ "reduced_motion": active_reduced_motion })
-	return active_reduced_motion
-
-func _ensure_footer_update_badge() -> void:
-	if update_footer_badge != null:
-		return
-	var footer := get_node_or_null("HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter") as VBoxContainer
-	if footer == null:
-		return
-	update_footer_badge = Button.new()
-	update_footer_badge.name = "UpdateFooterBadge"
-	update_footer_badge.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	update_footer_badge.clip_text = true
-	update_footer_badge.text = I18nServiceScript.t("updater.badge_current", { "ver": ConstantsScript.APP_VERSION })
-	update_footer_badge.add_theme_font_size_override("font_size", 11)
-	update_footer_badge.pressed.connect(func(): select_tab("updater"))
-	footer.add_child(update_footer_badge)
-	footer.move_child(update_footer_badge, 0)
-
 func _apply_mockup_styles() -> void:
 	var pal := UIThemeScript.get_palette(active_ui_style)
 	if sidebar_panel != null:
@@ -899,13 +768,6 @@ func _apply_mockup_styles() -> void:
 		brand_lbl.add_theme_color_override("font_color", pal["accent_ink"])
 	if version_badge != null:
 		version_badge.add_theme_color_override("font_color", pal["text_muted"])
-	if update_footer_badge != null:
-		var u_bg: Color = pal["accent_soft"] if _has_update_available else pal["surface_2"]
-		var u_br: Color = pal["accent"] if _has_update_available else pal["border"]
-		var u_fg: Color = pal["accent"] if _has_update_available else pal["text_secondary"]
-		update_footer_badge.add_theme_stylebox_override("normal", UIThemeScript.make_badge_pill(u_bg, u_br))
-		update_footer_badge.add_theme_stylebox_override("hover", UIThemeScript.make_badge_pill(pal["accent_soft"], pal["accent"]))
-		update_footer_badge.add_theme_color_override("font_color", u_fg)
 
 	var user_chip := get_node_or_null("HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip")
 	if user_chip is PanelContainer:
@@ -1869,8 +1731,6 @@ func save_settings() -> void:
 			"bot_speed": speed_m,
 			"colorblind_mode": cb_mode,
 			"swipe_throw_enabled": swipe_on,
-			"ui_scale": active_ui_scale,
-			"reduced_motion": active_reduced_motion,
 			"master_volume": m_vol,
 			"music_volume": mu_vol,
 			"sfx_volume": s_vol,
@@ -2033,10 +1893,6 @@ func import_settings_from_file(file_path: String) -> bool:
 func _apply_profile_to_settings_ui(prof: Dictionary) -> void:
 	if prof.has("ui_style"):
 		set_ui_style(str(prof.get("ui_style", "warm_slate")), false)
-	if prof.has("ui_scale"):
-		set_ui_scale(prof.get("ui_scale", 1.0), false)
-	if prof.has("reduced_motion"):
-		set_reduced_motion(bool(prof.get("reduced_motion", false)), false)
 	var lang := str(prof.get("language", ""))
 	if not lang.is_empty():
 		I18nServiceScript.set_language(lang)
@@ -2267,10 +2123,7 @@ func select_tab(tab_id: String) -> bool:
 	for k in _tabs_map.keys():
 		var node = _tabs_map[k]
 		if node != null:
-			var is_target: bool = (node == _tabs_map[key])
-			node.visible = is_target
-			if is_target:
-				_fade_in_control(node, true)
+			node.visible = (node == _tabs_map[key])
 
 	var pal := UIThemeScript.get_palette(active_ui_style)
 	var highlight_key: String = str(key)
@@ -2341,9 +2194,7 @@ func start_lan_host(http_port: int = ConstantsScript.DEFAULT_PORT, ws_port: int 
 		"ws_port": actual_http_port,
 		"legacy_ws_port": actual_ws_port,
 		"role": "player",
-		"game_name": _get_selected_game_display_name(),
-		"ui_style": active_ui_style,
-		"language": I18nServiceScript.get_active_language()
+		"game_name": _get_selected_game_display_name()
 	})
 
 	_webrtc.initialize_session(room_code, "", true, "host")
@@ -2535,8 +2386,6 @@ func _refresh_lan_rooms_list() -> void:
 	_discovered_rooms_cache = _lan_discovery.get_discovered_rooms()
 	if _discovered_rooms_cache.is_empty():
 		lan_rooms_list.add_item(I18nServiceScript.t("gallery.no_lan_rooms"))
-		if join_status_label != null:
-			join_status_label.text = I18nServiceScript.t("empty.lan_rooms_hint")
 		return
 	for room in _discovered_rooms_cache:
 		var host_name = str(room.get("host_name", "DeckBox"))
@@ -2638,13 +2487,10 @@ func set_lobby_client_role(peer_id: int, new_role: String) -> bool:
 	_broadcast_lobby_state()
 	return true
 
-func _on_ws_client_disconnected(peer_id: int, player_id: String, _code: int, _reason: String) -> void:
+func _on_ws_client_disconnected(peer_id: int, _player_id: String, _code: int, _reason: String) -> void:
 	if _connected_lobby_clients.has(peer_id):
 		_connected_lobby_clients.erase(peer_id)
 		_refresh_lobby_roster_ui()
-	if _active_uno_view != null and _active_uno_view.has_method("remove_rematch_player") and not player_id.is_empty():
-		_active_uno_view.remove_rematch_player(player_id)
-		_broadcast_lobby_state()
 
 func _refresh_lobby_roster_ui() -> void:
 	if lobby_clients_list == null:
@@ -2888,21 +2734,15 @@ func build_lobby_state_payload() -> Dictionary:
 	var sel_deck_name := "Standard-Deck"
 	if deck_option != null and deck_option.selected > 0:
 		sel_deck_name = deck_option.get_item_text(deck_option.selected)
-	var round_summary_out: Dictionary = {}
-	if _active_uno_view != null and _active_uno_view.has_method("build_round_summary_payload") and phase == "round_over":
-		round_summary_out = _active_uno_view.build_round_summary_payload()
 	return {
 		"phase": phase,
 		"game_id": gid,
 		"game_name": _get_selected_game_display_name(),
 		"deck_name": sel_deck_name,
 		"mode": _get_selected_meta(mode_option, "lan_host"),
-		"ui_style": active_ui_style,
-		"language": I18nServiceScript.get_active_language(),
 		"rules_summary": _build_rules_summary_list(),
 		"roster": roster,
-		"round_results": round_res_out,
-		"round_summary": round_summary_out
+		"round_results": round_res_out
 	}
 
 func _broadcast_lobby_state() -> void:
@@ -2984,13 +2824,6 @@ func _on_ws_packet_received(peer_id: int, envelope: Dictionary) -> void:
 				cl["requested_role"] = req_r
 			_refresh_lobby_roster_ui()
 			_broadcast_lobby_state()
-	elif msg_type == "ACTION_REMATCH_READY":
-		if _ws_host != null and _ws_host.has_method("validate_rematch_ready_from_peer"):
-			var payload = envelope.get("payload", {})
-			var v_res: Dictionary = _ws_host.validate_rematch_ready_from_peer(peer_id, payload if payload is Dictionary else {})
-			if bool(v_res.get("valid", false)) and _active_uno_view != null and _active_uno_view.has_method("set_player_rematch_ready"):
-				_active_uno_view.set_player_rematch_ready(str(v_res.get("player_id", "")), bool(v_res.get("ready", true)))
-				_broadcast_lobby_state()
 	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_JUMP_IN", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE"]:
 		if _active_uno_view != null and _active_uno_view.has_method("execute_remote_player_action"):
 			var client: Dictionary = _connected_lobby_clients.get(peer_id, {})
@@ -3114,7 +2947,6 @@ func _gather_match_options() -> Dictionary:
 		"bot_speed": speed_m,
 		"colorblind_mode": cb_mode,
 		"swipe_throw_enabled": swipe_on,
-		"reduced_motion": active_reduced_motion,
 		"deck_name": selected_deck_name,
 		"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
 		"rules": {
@@ -3361,7 +3193,6 @@ func _on_github_releases_completed(result: int, response_code: int, _headers: Pa
 
 	var plat = OS.get_name()
 	var count = 0
-	var newest_tag := ""
 	for rel in parsed:
 		if not (rel is Dictionary):
 			continue
@@ -3371,8 +3202,6 @@ func _on_github_releases_completed(result: int, response_code: int, _headers: Pa
 		var kind = "Aktuell"
 		if cmp > 0:
 			kind = "Update verfügbar"
-			if newest_tag.is_empty():
-				newest_tag = tag
 		elif is_down:
 			kind = "Downgrade-Ziel"
 		var asset = _updater.resolve_asset(rel.get("assets", []), plat)
@@ -3380,11 +3209,6 @@ func _on_github_releases_completed(result: int, response_code: int, _headers: Pa
 		if releases_list != null:
 			releases_list.add_item("%s [%s] — %s" % [tag, kind, asset_info])
 		count += 1
-
-	_has_update_available = not newest_tag.is_empty()
-	if update_footer_badge != null:
-		update_footer_badge.text = I18nServiceScript.t("updater.badge_available", { "tag": newest_tag }) if _has_update_available else I18nServiceScript.t("updater.badge_current", { "ver": ConstantsScript.APP_VERSION })
-		_apply_mockup_styles()
 
 	if updater_status_label != null:
 		updater_status_label.text = "%d Release(s) für %s gefunden (Aktuell: v%s)." % [count, plat, ConstantsScript.APP_VERSION]

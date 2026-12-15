@@ -325,22 +325,6 @@ static func make_ghost_button_style(style_id: String = "warm_slate", state: Stri
 		bg = pal["surface_hover"]
 	return make_pill_button(bg, br, 10, 14, 8)
 
-static func make_focus_style(style_id: String = "warm_slate", corner_radius: int = 10) -> StyleBoxFlat:
-	var pal := get_palette(style_id)
-	var acc: Color = pal["accent"]
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = pal["accent_soft"]
-	sb.border_color = acc
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(corner_radius)
-	sb.shadow_color = Color(acc.r, acc.g, acc.b, 0.25)
-	sb.shadow_size = 6
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 9
-	sb.content_margin_bottom = 9
-	return sb
-
 static func apply_primary_button(btn: Button, style_id: String = "warm_slate") -> void:
 	if btn == null:
 		return
@@ -348,7 +332,6 @@ static func apply_primary_button(btn: Button, style_id: String = "warm_slate") -
 	btn.add_theme_stylebox_override("normal", make_primary_button_style(style_id, "normal"))
 	btn.add_theme_stylebox_override("hover", make_primary_button_style(style_id, "hover"))
 	btn.add_theme_stylebox_override("pressed", make_primary_button_style(style_id, "pressed"))
-	btn.add_theme_stylebox_override("focus", make_focus_style(style_id, 10))
 	btn.add_theme_color_override("font_color", pal["accent_ink"])
 	btn.add_theme_color_override("font_hover_color", pal["accent_ink"])
 	btn.add_theme_color_override("font_pressed_color", pal["accent_ink"])
@@ -360,7 +343,6 @@ static func apply_secondary_button(btn: Button, style_id: String = "warm_slate")
 	btn.add_theme_stylebox_override("normal", make_secondary_button_style(style_id, "normal"))
 	btn.add_theme_stylebox_override("hover", make_secondary_button_style(style_id, "hover"))
 	btn.add_theme_stylebox_override("pressed", make_secondary_button_style(style_id, "pressed"))
-	btn.add_theme_stylebox_override("focus", make_focus_style(style_id, 10))
 	btn.add_theme_color_override("font_color", pal["text_primary"])
 	btn.add_theme_color_override("font_hover_color", pal["text_primary"])
 	btn.add_theme_color_override("font_pressed_color", pal["accent"])
@@ -372,7 +354,6 @@ static func apply_ghost_button(btn: Button, style_id: String = "warm_slate") -> 
 	btn.add_theme_stylebox_override("normal", make_ghost_button_style(style_id, "normal"))
 	btn.add_theme_stylebox_override("hover", make_ghost_button_style(style_id, "hover"))
 	btn.add_theme_stylebox_override("pressed", make_ghost_button_style(style_id, "pressed"))
-	btn.add_theme_stylebox_override("focus", make_focus_style(style_id, 10))
 	btn.add_theme_color_override("font_color", pal["text_secondary"])
 	btn.add_theme_color_override("font_hover_color", pal["text_primary"])
 	btn.add_theme_color_override("font_pressed_color", pal["accent"])
@@ -405,7 +386,7 @@ static func create_theme(style_id: String = "warm_slate") -> Theme:
 	theme.set_stylebox("tab_selected", "TabContainer", make_pill_button(accent, border_strong, 999, 14, 7))
 	theme.set_stylebox("tab_hovered", "TabContainer", make_pill_button(pal["surface_hover"], border, 999, 14, 7))
 	theme.set_stylebox("tab_unselected", "TabContainer", make_pill_button(surface_2, border, 999, 14, 7))
-	theme.set_stylebox("tab_focus", "TabContainer", make_focus_style(style_id, 999))
+	theme.set_stylebox("tab_focus", "TabContainer", make_pill_button(Color(0, 0, 0, 0), accent, 999, 14, 7))
 	theme.set_color("font_selected_color", "TabContainer", accent_ink)
 	theme.set_color("font_hovered_color", "TabContainer", text_prim)
 	theme.set_color("font_unselected_color", "TabContainer", text_sec)
@@ -415,7 +396,7 @@ static func create_theme(style_id: String = "warm_slate") -> Theme:
 	var btn_hover = make_pill_button(btn_h, border_strong, 10, 14, 9)
 	var btn_press = make_pill_button(btn_p, accent, 10, 14, 9)
 	var btn_dis = make_pill_button(Color(btn_n.r, btn_n.g, btn_n.b, 0.45), Color(border.r, border.g, border.b, 0.25), 10, 14, 9)
-	var btn_focus = make_focus_style(style_id, 10)
+	var btn_focus = make_pill_button(Color(0, 0, 0, 0), accent, 10, 14, 9)
 
 	for ctrl_type in ["Button", "OptionButton", "CheckButton", "CheckBox"]:
 		theme.set_stylebox("normal", ctrl_type, btn_norm)

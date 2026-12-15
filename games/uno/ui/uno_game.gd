@@ -25,9 +25,6 @@ const TurnFuseBorderScript = preload("res://games/uno/ui/turn_fuse_border.gd")
 const CardMeshScene = preload("res://assets/3d/card_rounded.glb")
 
 const REACTION_WINDOW_SEC: float = 4.0
-const MAX_ACTION_FEED_HISTORY: int = 30
-const MAX_ACTION_FEED_TOASTS: int = 3
-const ACTION_FEED_TTL_SEC: float = 5.0
 
 const TABLE_SCENES: Dictionary = {
 	"arcade_ps5": "res://scenes/tables/arcade_ps5.tscn",
@@ -75,19 +72,6 @@ var active_jukebox_mode: String = "auto"
 var active_ui_style: String = "warm_slate"
 var colorblind_mode: bool = true
 var swipe_throw_enabled: bool = true
-var reduced_motion: bool = false
-var _series_standings: Dictionary = {}
-var _rematch_ready_ids: Dictionary = {}
-var _round_metrics: Dictionary = {}
-var _turn_started_ms: int = 0
-var _last_turn_actor_id: String = ""
-var _action_feed_history: Array[Dictionary] = []
-var _action_feed_toasts: Array[Dictionary] = []
-var _atmosphere_pulse_power: float = 0.0
-var _atmosphere_pulse_color: Color = Color.WHITE
-var _last_atmosphere_color: String = ""
-var _last_atmosphere_side: String = "light"
-var _last_atmosphere_dir: int = 1
 var _rules_dialog: Control = null
 var _flip_backs_dialog: AcceptDialog = null
 var _flip_backs_grid: GridContainer = null
@@ -97,7 +81,6 @@ var _local_human_ids: Array[String] = []
 var _last_revealed_human_id: String = ""
 var _keybind_svc: RefCounted = null
 var _keyboard_selected_idx: int = -1
-var _focused_hand_index: int = -1
 var _reaction_time_left: float = 0.0
 var _reaction_signature: String = ""
 var _expired_reaction_signatures: Dictionary = {}
@@ -177,18 +160,6 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var speed_option: OptionButton = $HudLayer/QuickSettingsDrawer/DrawerBox/SpeedRow/SpeedOption
 @onready var quality_option: OptionButton = $HudLayer/QuickSettingsDrawer/DrawerBox/QualityRow/QualityOption
 @onready var colorblind_btn: CheckButton = $HudLayer/QuickSettingsDrawer/DrawerBox/ColorblindBtn
-@onready var reduced_motion_btn: CheckButton = $HudLayer/QuickSettingsDrawer/DrawerBox/ReducedMotionBtn
-@onready var sfx_slider: HSlider = $HudLayer/QuickSettingsDrawer/DrawerBox/SfxAudioRow/SfxSlider
-@onready var sfx_mute_btn: Button = $HudLayer/QuickSettingsDrawer/DrawerBox/SfxAudioRow/SfxMuteBtn
-@onready var music_slider: HSlider = $HudLayer/QuickSettingsDrawer/DrawerBox/MusicAudioRow/MusicSlider
-@onready var music_mute_btn: Button = $HudLayer/QuickSettingsDrawer/DrawerBox/MusicAudioRow/MusicMuteBtn
-@onready var history_btn: Button = $HudLayer/TopRightControls/HistoryBtn
-@onready var action_feed_overlay: VBoxContainer = $HudLayer/ActionFeedOverlay
-@onready var action_history_drawer: PanelContainer = $HudLayer/ActionHistoryDrawer
-@onready var history_list: VBoxContainer = $HudLayer/ActionHistoryDrawer/HistoryBox/HistoryScroll/HistoryList
-@onready var leave_confirm_dialog: PanelContainer = $LeaveConfirmDialog
-@onready var cancel_leave_btn: Button = $LeaveConfirmDialog/Center/Card/Box/Buttons/CancelLeaveBtn
-@onready var confirm_leave_btn: Button = $LeaveConfirmDialog/Center/Card/Box/Buttons/ConfirmLeaveBtn
 @onready var bottom_right_actions: VBoxContainer = $HudLayer/BottomRightActions
 @onready var catch_uno_btn: Button = $HudLayer/BottomRightActions/CatchUnoBtn
 @onready var challenge_p4_btn: Button = $HudLayer/BottomRightActions/ChallengePlusFourBtn
@@ -214,11 +185,6 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var curtain_title: Label = $CurtainOverlay/CurtainBox/CurtainTitle
 @onready var round_over_overlay: PanelContainer = $RoundOverOverlay
 @onready var winner_label: Label = $RoundOverOverlay/RoundBox/WinnerLabel
-@onready var podium_row: HBoxContainer = $RoundOverOverlay/RoundBox/PodiumRow
-@onready var highlights_row: HFlowContainer = $RoundOverOverlay/RoundBox/HighlightsRow
-@onready var standings_scroll: ScrollContainer = $RoundOverOverlay/RoundBox/StandingsScroll
-@onready var standings_list: VBoxContainer = $RoundOverOverlay/RoundBox/StandingsScroll/StandingsList
-@onready var rematch_ready_label: Label = $RoundOverOverlay/RoundBox/RematchReadyLabel
 @onready var challenge_reveal_overlay: PanelContainer = $ChallengeRevealOverlay
 @onready var challenge_result_title: Label = $ChallengeRevealOverlay/RevealBox/ChallengeResultTitle
 @onready var challenge_result_subtitle: Label = $ChallengeRevealOverlay/RevealBox/ChallengeResultSubtitle
@@ -244,7 +210,6 @@ func _ready() -> void:
 		active_location_id = str(prof.get("location_id", active_location_id))
 		active_jukebox_mode = str(prof.get("jukebox_mode", active_jukebox_mode))
 		active_ui_style = UIThemeScript.normalize_style_id(str(prof.get("ui_style", active_ui_style)))
-		reduced_motion = bool(prof.get("reduced_motion", false))
 		if prof.get("keybinds", null) is Dictionary:
 			_keybind_svc.load_from_dict(prof["keybinds"])
 
@@ -259,13 +224,7 @@ func _ready() -> void:
 
 	sfx_player = SoundEffectsPlayerScript.new()
 	add_child(sfx_player)
-	if prof is Dictionary:
-		sfx_player.set_sfx_volume(float(prof.get("sfx_volume", 0.9)))
-		sfx_player.set_music_volume(float(prof.get("music_volume", 0.8)))
-		sfx_player.set_sfx_muted(bool(prof.get("sfx_muted", false)))
-		sfx_player.set_music_muted(bool(prof.get("music_muted", false)))
 	sfx_player.play_jukebox(active_jukebox_mode, active_location_id)
-	_wire_step2_hud_controls()
 
 	_bot_turn_timer = Timer.new()
 	_bot_turn_timer.one_shot = true
@@ -290,16 +249,14 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 
 	var top_right := get_node_or_null("HudLayer/TopRightControls") as Control
 	var top_left := get_node_or_null("HudLayer/TopLeftBar") as Control
-	var right_w := 396.0 if is_compact else 496.0
+	var right_w := 352.0 if is_compact else 446.0
 	if rules_btn != null:
-		rules_btn.custom_minimum_size = Vector2(96.0 if is_compact else 116.0, 38.0)
+		rules_btn.custom_minimum_size = Vector2(98.0 if is_compact else 118.0, 38.0)
 	if view_mode_quick_btn != null:
-		view_mode_quick_btn.custom_minimum_size = Vector2(124.0 if is_compact else 156.0, 38.0)
+		view_mode_quick_btn.custom_minimum_size = Vector2(126.0 if is_compact else 160.0, 38.0)
 	var settings_btn := get_node_or_null("HudLayer/TopRightControls/SettingsToggleBtn") as Control
 	if settings_btn != null:
-		settings_btn.custom_minimum_size = Vector2(100.0 if is_compact else 122.0, 38.0)
-	if history_btn != null:
-		history_btn.custom_minimum_size = Vector2(40.0 if is_compact else 44.0, 38.0)
+		settings_btn.custom_minimum_size = Vector2(102.0 if is_compact else 124.0, 38.0)
 	if top_right != null:
 		top_right.offset_left = -(right_w + 16.0)
 		top_right.offset_right = -16.0
@@ -310,27 +267,11 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 		host_roster_panel.offset_left = 16.0
 		host_roster_panel.offset_right = 16.0 + minf(vp.x - 32.0, maxf(260.0, vp.x - right_w - 28.0))
 
-	if action_feed_overlay != null:
-		var feed_top := 112.0 if (host_roster_panel != null and host_roster_panel.visible) else 68.0
-		action_feed_overlay.offset_left = 16.0
-		action_feed_overlay.offset_top = feed_top
-		action_feed_overlay.offset_right = minf(360.0, vp.x * 0.44)
-		action_feed_overlay.offset_bottom = feed_top + 140.0
-
-	if action_history_drawer != null:
-		var hw := minf(340.0, vp.x - 32.0)
-		action_history_drawer.offset_left = -(hw + 16.0)
-		action_history_drawer.offset_right = -16.0
-		action_history_drawer.offset_bottom = minf(420.0, vp.y - 20.0)
-
-	if standings_scroll != null:
-		standings_scroll.custom_minimum_size = Vector2(minf(580.0, vp.x - 48.0), minf(165.0, vp.y * 0.28))
-
 	if quick_drawer != null:
-		var drawer_w := minf(330.0, vp.x - 32.0)
+		var drawer_w := minf(320.0, vp.x - 32.0)
 		quick_drawer.offset_left = -(drawer_w + 16.0)
 		quick_drawer.offset_right = -16.0
-		quick_drawer.offset_bottom = minf(530.0, vp.y - 20.0)
+		quick_drawer.offset_bottom = minf(455.0, vp.y - 20.0)
 
 	var br_w := 180.0 if is_compact else 202.0
 	if bottom_right_actions != null:
@@ -532,15 +473,6 @@ func apply_language() -> void:
 	_set_rel_text("HudLayer/QuickSettingsDrawer/DrawerBox/ThemeRow/Lbl", "settings.table_theme")
 	_set_rel_text("HudLayer/QuickSettingsDrawer/DrawerBox/SpeedRow/Lbl", "settings.bot_speed")
 	_set_rel_text("HudLayer/QuickSettingsDrawer/DrawerBox/QualityRow/Lbl", "settings.quality")
-	if reduced_motion_btn != null:
-		reduced_motion_btn.text = I18nServiceScript.t("settings.reduced_motion")
-	_set_rel_text("HudLayer/ActionHistoryDrawer/HistoryBox/HistoryTitle", "feed.history_title")
-	_set_rel_text("LeaveConfirmDialog/Center/Card/Box/Title", "hud.leave_confirm_title")
-	_set_rel_text("LeaveConfirmDialog/Center/Card/Box/Body", "hud.leave_confirm_body")
-	if cancel_leave_btn != null:
-		cancel_leave_btn.text = I18nServiceScript.t("hud.leave_cancel")
-	if confirm_leave_btn != null:
-		confirm_leave_btn.text = I18nServiceScript.t("hud.leave_confirm_btn")
 	if uno_call_btn != null:
 		uno_call_btn.text = I18nServiceScript.t("hud.call_last")
 	if catch_uno_btn != null:
@@ -582,23 +514,11 @@ func _apply_hud_accent_styles() -> void:
 			p_node.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(hud_bg, hud_border, 999 if "Pill" in pill_path else 16, 10))
 	if quick_drawer != null:
 		quick_drawer.add_theme_stylebox_override("panel", UIThemeScript.make_modal_panel(active_ui_style))
-	if action_history_drawer != null:
-		action_history_drawer.add_theme_stylebox_override("panel", UIThemeScript.make_modal_panel(active_ui_style))
-	if leave_confirm_dialog != null:
-		leave_confirm_dialog.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.02, 0.03, 0.06, 0.78), Color.TRANSPARENT, 0, 16))
-		var l_card := leave_confirm_dialog.get_node_or_null("Center/Card") as PanelContainer
-		if l_card != null:
-			l_card.add_theme_stylebox_override("panel", UIThemeScript.make_modal_panel(active_ui_style, 22))
-	if confirm_leave_btn != null:
-		UIThemeScript.apply_primary_button(confirm_leave_btn, active_ui_style)
-	if cancel_leave_btn != null:
-		UIThemeScript.apply_secondary_button(cancel_leave_btn, active_ui_style)
 	for btn_path in [
 		"HudLayer/TopLeftBar/BackButton",
 		"HudLayer/TopRightControls/RulesBtn",
 		"HudLayer/TopRightControls/ViewModeQuickBtn",
 		"HudLayer/TopRightControls/SettingsToggleBtn",
-		"HudLayer/TopRightControls/HistoryBtn",
 		"HudLayer/BottomRightActions/DrawPileBtn",
 		"HudLayer/BottomRightActions/HandToolsRow/SortHandBtn",
 		"HudLayer/BottomRightActions/HandToolsRow/ShuffleHandBtn",
@@ -635,14 +555,10 @@ func _apply_hud_accent_styles() -> void:
 
 func _process(delta: float) -> void:
 	if direction_ring_3d != null and is_instance_valid(direction_ring_3d):
-		var ring_speed := 0.25 if reduced_motion else (0.95 + _atmosphere_pulse_power * 2.4)
-		direction_ring_3d.rotate_y(-float(_turn_direction) * delta * ring_speed)
-	if _atmosphere_pulse_power > 0.0:
-		_atmosphere_pulse_power = maxf(0.0, _atmosphere_pulse_power - delta * 1.8)
+		direction_ring_3d.rotate_y(-float(_turn_direction) * delta * 0.95)
 	_animate_3d_player_hand_hover(delta)
 	_tick_reaction_timer(delta)
 	_tick_turn_timer(delta)
-	tick_action_feed(delta)
 	if _skip_banner_time_left > 0.0:
 		_skip_banner_time_left = maxf(0.0, _skip_banner_time_left - delta)
 		if _skip_banner_time_left <= 0.0:
@@ -730,93 +646,6 @@ func _init_drawer_controls() -> void:
 
 	if colorblind_btn != null:
 		colorblind_btn.set_pressed_no_signal(colorblind_mode)
-	if reduced_motion_btn != null:
-		reduced_motion_btn.set_pressed_no_signal(reduced_motion)
-
-func _wire_step2_hud_controls() -> void:
-	if history_btn != null and not history_btn.pressed.is_connected(_on_history_toggle_pressed):
-		history_btn.pressed.connect(_on_history_toggle_pressed)
-	if cancel_leave_btn != null and not cancel_leave_btn.pressed.is_connected(cancel_leave_to_hub):
-		cancel_leave_btn.pressed.connect(cancel_leave_to_hub)
-	if confirm_leave_btn != null and not confirm_leave_btn.pressed.is_connected(confirm_leave_to_hub):
-		confirm_leave_btn.pressed.connect(confirm_leave_to_hub)
-	if reduced_motion_btn != null and not reduced_motion_btn.toggled.is_connected(_on_reduced_motion_toggled):
-		reduced_motion_btn.toggled.connect(_on_reduced_motion_toggled)
-	if sfx_slider != null:
-		if sfx_player != null:
-			sfx_slider.set_value_no_signal(sfx_player.get_sfx_volume() * 100.0)
-		if not sfx_slider.value_changed.is_connected(_on_quick_sfx_volume_changed):
-			sfx_slider.value_changed.connect(_on_quick_sfx_volume_changed)
-	if sfx_mute_btn != null:
-		if sfx_player != null:
-			var sm: bool = bool(sfx_player.is_sfx_muted())
-			sfx_mute_btn.set_pressed_no_signal(sm)
-			sfx_mute_btn.text = "🔇" if sm else "🔊"
-		if not sfx_mute_btn.toggled.is_connected(_on_quick_sfx_mute_toggled):
-			sfx_mute_btn.toggled.connect(_on_quick_sfx_mute_toggled)
-	if music_slider != null:
-		if sfx_player != null:
-			music_slider.set_value_no_signal(float(sfx_player.get_music_volume()) * 100.0)
-		if not music_slider.value_changed.is_connected(_on_quick_music_volume_changed):
-			music_slider.value_changed.connect(_on_quick_music_volume_changed)
-	if music_mute_btn != null:
-		if sfx_player != null:
-			var mm: bool = bool(sfx_player.is_music_muted())
-			music_mute_btn.set_pressed_no_signal(mm)
-			music_mute_btn.text = "🔇" if mm else "🎵"
-		if not music_mute_btn.toggled.is_connected(_on_quick_music_mute_toggled):
-			music_mute_btn.toggled.connect(_on_quick_music_mute_toggled)
-
-func _on_history_toggle_pressed() -> void:
-	if action_history_drawer != null:
-		action_history_drawer.visible = not action_history_drawer.visible
-		if action_history_drawer.visible and quick_drawer != null:
-			quick_drawer.visible = false
-		_render_action_history_drawer()
-
-func _on_reduced_motion_toggled(toggled_on: bool) -> void:
-	apply_reduced_motion(toggled_on)
-	var prof_svc = ProfileServiceScript.new()
-	prof_svc.update_profile({ "reduced_motion": reduced_motion })
-
-func apply_reduced_motion(enabled: bool) -> void:
-	reduced_motion = enabled
-	if reduced_motion_btn != null:
-		reduced_motion_btn.set_pressed_no_signal(reduced_motion)
-	if color_wheel != null and "reduced_motion" in color_wheel:
-		color_wheel.reduced_motion = reduced_motion
-	if animator != null and animator.has_method("set_reduced_motion"):
-		animator.set_reduced_motion(reduced_motion)
-
-func _on_quick_sfx_volume_changed(val: float) -> void:
-	var lin := clampf(val / 100.0, 0.0, 1.0)
-	if sfx_player != null:
-		sfx_player.set_sfx_volume(lin)
-	var prof_svc = ProfileServiceScript.new()
-	prof_svc.update_profile({ "sfx_volume": lin })
-
-func _on_quick_sfx_mute_toggled(muted: bool) -> void:
-	if sfx_player != null:
-		sfx_player.set_sfx_muted(muted)
-	if sfx_mute_btn != null:
-		sfx_mute_btn.text = "🔇" if muted else "🔊"
-	var prof_svc = ProfileServiceScript.new()
-	prof_svc.update_profile({ "sfx_muted": muted })
-
-func _on_quick_music_volume_changed(val: float) -> void:
-	var lin := clampf(val / 100.0, 0.0, 1.0)
-	if sfx_player != null:
-		sfx_player.set_music_volume(lin)
-	var prof_svc = ProfileServiceScript.new()
-	prof_svc.update_profile({ "music_volume": lin })
-
-func _on_quick_music_mute_toggled(muted: bool) -> void:
-	if sfx_player != null:
-		sfx_player.set_music_muted(muted)
-	if music_mute_btn != null:
-		music_mute_btn.text = "🔇" if muted else "🎵"
-	var prof_svc = ProfileServiceScript.new()
-	prof_svc.update_profile({ "music_muted": muted })
 
 func configure_match(options: Dictionary = {}) -> void:
 	_match_gen_id += 1
@@ -848,8 +677,6 @@ func configure_match(options: Dictionary = {}) -> void:
 		colorblind_mode = bool(options["colorblind_mode"])
 		if colorblind_btn != null:
 			colorblind_btn.set_pressed_no_signal(colorblind_mode)
-	if options.has("reduced_motion"):
-		apply_reduced_motion(bool(options["reduced_motion"]))
 	swipe_throw_enabled = bool(options.get("swipe_throw_enabled", true))
 
 	cartridge = UnoCartridgeScript.new()
@@ -943,7 +770,6 @@ func configure_match(options: Dictionary = {}) -> void:
 	pending_wild_card_id = ""
 	_hovered_3d_index = -1
 	_keyboard_selected_idx = -1
-	_focused_hand_index = -1
 	_reaction_time_left = 0.0
 	_reaction_signature = ""
 	_expired_reaction_signatures.clear()
@@ -967,22 +793,6 @@ func configure_match(options: Dictionary = {}) -> void:
 		center_reaction_panel.visible = false
 	_round_recorded = false
 	_match_start_unix = int(Time.get_unix_time_from_system())
-	_round_metrics.clear()
-	_turn_started_ms = Time.get_ticks_msec()
-	_last_turn_actor_id = ""
-	_action_feed_history.clear()
-	_action_feed_toasts.clear()
-	_last_atmosphere_color = str(cartridge.active_color).to_lower()
-	_last_atmosphere_side = str(cartridge.active_side).to_lower()
-	_last_atmosphere_dir = int(cartridge.direction)
-	_atmosphere_pulse_power = 0.0
-	init_rematch_ready(players)
-	_render_action_feed_overlay()
-	_render_action_history_drawer()
-	if leave_confirm_dialog != null:
-		leave_confirm_dialog.visible = false
-	if action_history_drawer != null:
-		action_history_drawer.visible = false
 
 	if round_over_overlay != null:
 		round_over_overlay.visible = false
@@ -1484,27 +1294,13 @@ func _get_seat_3d_anchor(seat_index: int, total_players: int = 4, local_seat: in
 	return Vector3(cos(ang) * 0.78, 0.755, sin(ang) * 0.47)
 
 func _update_3d_discard_tint(color_name: String) -> void:
-	var norm_col := color_name.to_lower()
-	var tint: Color = CARD_COLORS.get(norm_col, CARD_COLORS["wild"])
-	var is_dark := (cartridge != null and str(cartridge.active_side).to_lower() == "dark")
-	var cur_dir := int(cartridge.direction) if cartridge != null else _turn_direction
-	if norm_col != _last_atmosphere_color and not _last_atmosphere_color.is_empty():
-		_trigger_atmosphere_pulse(tint, 0.75)
-	elif (is_dark and _last_atmosphere_side != "dark") or (not is_dark and _last_atmosphere_side == "dark"):
-		_trigger_atmosphere_pulse(Color(0.68, 0.25, 0.95) if is_dark else Color(1.0, 0.85, 0.45), 1.0)
-	elif cur_dir != _last_atmosphere_dir:
-		_trigger_atmosphere_pulse(tint.lightened(0.2), 0.95)
-	_last_atmosphere_color = norm_col
-	_last_atmosphere_side = "dark" if is_dark else "light"
-	_last_atmosphere_dir = cur_dir
-
-	var pulse_boost := _atmosphere_pulse_power * 1.4
+	var tint: Color = CARD_COLORS.get(color_name.to_lower(), CARD_COLORS["wild"])
 	if _ring_mesh_instance != null:
 		var ring_mat = StandardMaterial3D.new()
 		ring_mat.albedo_color = tint
 		ring_mat.emission_enabled = true
 		ring_mat.emission = tint
-		ring_mat.emission_energy_multiplier = 2.0 + pulse_boost
+		ring_mat.emission_energy_multiplier = 2.0
 		ring_mat.roughness = 0.22
 		_ring_mesh_instance.material_override = ring_mat
 
@@ -1520,7 +1316,6 @@ func _update_3d_discard_tint(color_name: String) -> void:
 
 	if seat_turn_beacon_3d != null:
 		seat_turn_beacon_3d.light_color = tint.lightened(0.25)
-		seat_turn_beacon_3d.light_energy = 1.4 + _atmosphere_pulse_power * 1.2 + (0.25 if is_dark else 0.0)
 	if seat_turn_halo_3d != null:
 		var halo_mat = StandardMaterial3D.new()
 		halo_mat.albedo_color = Color(1.0, 0.82, 0.25)
@@ -1541,128 +1336,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if get_viewport() != null:
 				get_viewport().set_input_as_handled()
 			return
-	if _handle_gamepad_or_ui_nav(event):
-		if get_viewport() != null:
-			get_viewport().set_input_as_handled()
-		return
 	if _handle_3d_pointer_event(event):
 		if get_viewport() != null:
 			get_viewport().set_input_as_handled()
-
-func move_hand_focus(delta: int) -> int:
-	if cartridge == null:
-		_focused_hand_index = -1
-		_keyboard_selected_idx = -1
-		return -1
-	var my_view: Dictionary = cartridge.get_player_view(current_player_id)
-	var hand: Array = my_view.get("hand", [])
-	var n: int = hand.size()
-	if n <= 0:
-		_focused_hand_index = -1
-		_keyboard_selected_idx = -1
-		_hovered_3d_index = -1
-		return -1
-	if delta == 0:
-		_focused_hand_index = 0 if _focused_hand_index < 0 else clampi(_focused_hand_index, 0, n - 1)
-	elif _focused_hand_index < 0:
-		_focused_hand_index = (n - 1) if delta < 0 else 0
-	else:
-		_focused_hand_index = posmod(_focused_hand_index + delta, n)
-	_keyboard_selected_idx = _focused_hand_index
-	_hovered_3d_index = _focused_hand_index
-	if active_view_mode == "hybrid_25d" or active_view_mode == "clean_25d":
-		_rebuild_25d_hand_fan(my_view)
-	return _focused_hand_index
-
-func confirm_focused_hand_card() -> bool:
-	if cartridge == null:
-		return false
-	var my_view: Dictionary = cartridge.get_player_view(current_player_id)
-	var hand: Array = my_view.get("hand", [])
-	if hand.is_empty():
-		_focused_hand_index = -1
-		return false
-	if _focused_hand_index < 0 or _focused_hand_index >= hand.size():
-		return false
-	var sel = hand[_focused_hand_index]
-	if not (sel is Dictionary):
-		return false
-	if _can_local_player_act_on_card(sel):
-		_on_card_pressed(str(sel.get("id", sel.get("uid", ""))), sel)
-		return true
-	_show_card_blocked_toast()
-	return false
-
-func handle_gamepad_action(action_name: String) -> bool:
-	match action_name:
-		"draw":
-			_on_draw_pile_btn_pressed()
-			return true
-		"call_uno":
-			_on_call_uno_button_pressed()
-			return true
-		"toggle_drawer":
-			_on_settings_toggle_pressed()
-			return true
-		"reaction":
-			if jump_in_popup_btn != null and jump_in_popup_btn.visible:
-				_on_jump_in_popup_btn_pressed()
-				return true
-			if catch_uno_popup_btn != null and catch_uno_popup_btn.visible:
-				_on_catch_uno_btn_pressed()
-				return true
-			if challenge_p4_popup_btn != null and challenge_p4_popup_btn.visible:
-				_on_challenge_plus_four_btn_pressed()
-				return true
-			return false
-	return false
-
-func _handle_gamepad_or_ui_nav(event: InputEvent) -> bool:
-	if cartridge == null:
-		return false
-	if color_wheel != null and color_wheel.visible:
-		return false
-	if (leave_confirm_dialog != null and leave_confirm_dialog.visible) or (curtain_overlay != null and curtain_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible) or (challenge_reveal_overlay != null and challenge_reveal_overlay.visible):
-		if event.is_action_pressed("ui_cancel") and leave_confirm_dialog != null and leave_confirm_dialog.visible:
-			cancel_leave_to_hub()
-			return true
-		return false
-	if event is InputEventJoypadButton and event.pressed:
-		var jb := event as InputEventJoypadButton
-		match jb.button_index:
-			JOY_BUTTON_DPAD_LEFT:
-				return move_hand_focus(-1) >= 0
-			JOY_BUTTON_DPAD_RIGHT:
-				return move_hand_focus(1) >= 0
-			JOY_BUTTON_A:
-				if get_viewport() != null and get_viewport().gui_get_focus_owner() is Button:
-					return false
-				return confirm_focused_hand_card()
-			JOY_BUTTON_B:
-				if quick_drawer != null and quick_drawer.visible:
-					quick_drawer.visible = false
-					return true
-				if action_history_drawer != null and action_history_drawer.visible:
-					action_history_drawer.visible = false
-					return true
-				return false
-			JOY_BUTTON_X, JOY_BUTTON_LEFT_SHOULDER:
-				return handle_gamepad_action("draw")
-			JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER:
-				return handle_gamepad_action("call_uno")
-			JOY_BUTTON_START:
-				return handle_gamepad_action("toggle_drawer")
-	var focus_owner = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
-	if focus_owner is Control and not (focus_owner is LineEdit or focus_owner is TextEdit):
-		if focus_owner is Button or focus_owner is Slider or focus_owner is OptionButton:
-			return false
-	if event.is_action_pressed("ui_left"):
-		return move_hand_focus(-1) >= 0
-	if event.is_action_pressed("ui_right"):
-		return move_hand_focus(1) >= 0
-	if event.is_action_pressed("ui_accept") and _focused_hand_index >= 0:
-		return confirm_focused_hand_card()
-	return false
 
 func _handle_keyboard_shortcut(event: InputEventKey) -> bool:
 	if cartridge == null or _keybind_svc == null:
@@ -1671,21 +1347,15 @@ func _handle_keyboard_shortcut(event: InputEventKey) -> bool:
 	if focus_owner is LineEdit or focus_owner is TextEdit:
 		return false
 	if event.keycode == KEY_ESCAPE:
-		if leave_confirm_dialog != null and leave_confirm_dialog.visible:
-			cancel_leave_to_hub()
-			return true
 		if color_wheel != null and color_wheel.visible and color_wheel.has_method("close_wheel"):
 			color_wheel.close_wheel()
 			_on_color_choice_canceled()
-			return true
-		if action_history_drawer != null and action_history_drawer.visible:
-			action_history_drawer.visible = false
 			return true
 		if quick_drawer != null and quick_drawer.visible:
 			quick_drawer.visible = false
 			return true
 		return false
-	if (leave_confirm_dialog != null and leave_confirm_dialog.visible) or (curtain_overlay != null and curtain_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible) or (challenge_reveal_overlay != null and challenge_reveal_overlay.visible):
+	if (curtain_overlay != null and curtain_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible) or (challenge_reveal_overlay != null and challenge_reveal_overlay.visible):
 		return false
 
 	if _keybind_svc.matches_event("jukebox_next", event):
@@ -2522,9 +2192,6 @@ func _play_card(card_id: String, chosen_color: String, visual_card: Dictionary =
 
 	var res = cartridge.handle_action(current_player_id, action)
 	if res.get("success", false):
-		var actor_p: Dictionary = cartridge.get_player_by_seat(from_seat) if cartridge != null else {}
-		var actor_id := str(actor_p.get("player_id", current_player_id))
-		_record_turn_metric(actor_id, false, 0)
 		_trigger_action_feedback(res.get("events", []), from_seat, visual_card, true)
 		_post_human_turn()
 	else:
@@ -2539,9 +2206,6 @@ func _on_draw_pile_btn_pressed() -> void:
 	var res = cartridge.handle_action(current_player_id, { "type": "ACTION_DRAW_CARD" })
 	if res.get("success", false):
 		var draw_cnt := _count_drawn_cards_from_events(res.get("events", []))
-		_record_turn_metric(current_player_id, false, draw_cnt)
-		var actor_name := str(cartridge.player_map.get(current_player_id, {}).get("name", current_player_id))
-		push_action_feed(I18nServiceScript.t("feed.drew_cards", { "player": actor_name, "count": draw_cnt }), "draw")
 		_animate_staggered_draws_to_seat(from_seat, draw_cnt, true)
 		_post_human_turn()
 	else:
@@ -2554,8 +2218,6 @@ func _on_call_uno_button_pressed() -> void:
 		if sfx_player != null:
 			sfx_player.play_uno_fanfare()
 		var call_txt = I18nServiceScript.t("hud.call_last")
-		var actor_name := str(cartridge.player_map.get(current_player_id, {}).get("name", current_player_id)) if cartridge != null else current_player_id
-		push_action_feed(I18nServiceScript.t("feed.called_uno", { "player": actor_name }), "uno")
 		if animator != null:
 			animator.animate_special_callout(hud_layer, call_txt, Color(1.0, 0.35, 0.20))
 		_on_emote_pressed(call_txt)
@@ -2652,37 +2314,7 @@ func _trigger_action_feedback(events: Array, seat_idx: int, fallback_card: Dicti
 				}))
 
 	var val_str = str(played_card.get("value", "")).to_lower()
-	var is_action_val: bool = val_str in ["skip", "skip_everyone", "reverse", "draw_two", "draw_four", "draw_five", "wild", "wild_draw_four", "wild_reverse_draw_four", "wild_draw_six", "wild_draw_ten", "flip", "discard_all"]
-	var actor_p_dict: Dictionary = cartridge.get_player_by_seat(seat_idx) if cartridge != null else {}
-	var actor_pid := str(actor_p_dict.get("player_id", ""))
-	var actor_name := str(actor_p_dict.get("name", "Spieler %d" % (seat_idx + 1)))
-	if not actor_pid.is_empty() and is_action_val:
-		_record_turn_metric(actor_pid, true, 0)
-	if not played_card.is_empty():
-		var col_str := str(played_card.get("color", "")).to_upper()
-		var val_disp := val_str.replace("_", " ").to_upper()
-		push_action_feed(I18nServiceScript.t("feed.played_card", { "player": actor_name, "color": col_str, "value": val_disp }), "special" if is_action_val else "play")
-	for ev in events:
-		if ev is Dictionary:
-			var et := str(ev.get("type", ""))
-			if et == "PLAYER_SKIPPED":
-				push_action_feed(I18nServiceScript.t("feed.skipped", { "player": str(ev.get("skipped_name", "")) }), "special")
-			elif et == "UNO_CAUGHT":
-				push_action_feed(I18nServiceScript.t("feed.uno_caught", { "player": str(ev.get("target_name", "")), "count": int(ev.get("count", 2)) }), "penalty")
-			elif et == "DECK_FLIPPED":
-				var side_lbl := "Dark" if str(ev.get("active_side", "light")) == "dark" else "Light"
-				push_action_feed(I18nServiceScript.t("feed.deck_flipped", { "side": side_lbl }), "special")
-			elif et == "PENALTY_DRAWN":
-				var pen_pid := str(ev.get("player_id", ""))
-				var pen_name := str(cartridge.player_map.get(pen_pid, {}).get("name", pen_pid)) if cartridge != null else pen_pid
-				var p_n := maxi(1, int(ev.get("count", 2)))
-				_record_turn_metric(pen_pid, false, p_n)
-				push_action_feed(I18nServiceScript.t("feed.drew_cards", { "player": pen_name, "count": p_n }), "penalty")
-			elif et == "JUMP_IN":
-				var ji_pid := str(ev.get("player_id", ""))
-				var ji_name := str(cartridge.player_map.get(ji_pid, {}).get("name", ji_pid)) if cartridge != null else ji_pid
-				push_action_feed(I18nServiceScript.t("feed.jump_in", { "player": ji_name }), "special")
-	if is_action_val:
+	if val_str in ["skip", "skip_everyone", "reverse", "draw_two", "draw_four", "draw_five", "wild", "wild_draw_four", "wild_reverse_draw_four", "wild_draw_six", "wild_draw_ten", "flip", "discard_all"]:
 		is_special = true
 		if animator != null:
 			match val_str:
@@ -2719,7 +2351,7 @@ func _show_skip_overlay(sk_name: String, skipped_seat: int = -1) -> void:
 	if skip_overlay != null and skip_overlay_name_label != null:
 		skip_overlay_name_label.text = "%s setzt aus!" % sk_name
 		skip_overlay.visible = true
-		if not reduced_motion and is_inside_tree() and animator != null and animator.get_flight_duration() > 0.0:
+		if is_inside_tree() and animator != null and animator.get_flight_duration() > 0.0:
 			skip_overlay.pivot_offset = skip_overlay.size * 0.5
 			skip_overlay.scale = Vector2(0.72, 0.72)
 			skip_overlay.modulate.a = 0.0
@@ -2727,9 +2359,6 @@ func _show_skip_overlay(sk_name: String, skipped_seat: int = -1) -> void:
 			tw.set_parallel(true)
 			tw.tween_property(skip_overlay, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(skip_overlay, "modulate:a", 1.0, 0.14)
-		else:
-			skip_overlay.scale = Vector2.ONE
-			skip_overlay.modulate.a = 1.0
 	match_event_occurred.emit({
 		"type": "PLAYER_SKIPPED_EVENT",
 		"skipped_name": sk_name,
@@ -3025,12 +2654,8 @@ func _on_bot_turn_timer_timeout() -> void:
 	var bot_act = cartridge.get_bot_action(pid, active_bot_difficulty)
 	var res = cartridge.handle_action(pid, bot_act)
 	if res.get("success", false):
-		_record_turn_metric(pid, false, 0)
 		if str(bot_act.get("type", "")) == "ACTION_DRAW_CARD":
 			var draw_cnt := _count_drawn_cards_from_events(res.get("events", []))
-			_record_turn_metric(pid, false, draw_cnt)
-			var b_name := str(active_player.get("name", pid))
-			push_action_feed(I18nServiceScript.t("feed.drew_cards", { "player": b_name, "count": draw_cnt }), "draw")
 			_animate_staggered_draws_to_seat(turn_seat, draw_cnt, false)
 		else:
 			_trigger_action_feedback(res.get("events", []), turn_seat, cartridge.get_top_discard(), true)
@@ -3204,34 +2829,23 @@ func execute_remote_player_action(player_id: String, action_type: String, payloa
 	var turn_before = int(pub_before.get("current_turn_seat", 0))
 	var res = cartridge.handle_action(player_id, act)
 	if res.get("success", false):
-		_record_turn_metric(player_id, false, 0)
 		if action_type == "ACTION_PLAY_CARD" or action_type == "ACTION_JUMP_IN":
 			var actor_seat := int(cartridge.player_map.get(player_id, {}).get("seat", turn_before))
 			_trigger_action_feedback(res.get("events", []), actor_seat, cartridge.get_top_discard(), true)
 		elif action_type == "ACTION_DRAW_CARD":
 			var r_cnt := _count_drawn_cards_from_events(res.get("events", []))
-			_record_turn_metric(player_id, false, r_cnt)
-			var r_name := str(cartridge.player_map.get(player_id, {}).get("name", player_id))
-			push_action_feed(I18nServiceScript.t("feed.drew_cards", { "player": r_name, "count": r_cnt }), "draw")
 			_animate_staggered_draws_to_seat(turn_before, r_cnt, false)
 		elif action_type == "ACTION_CALL_UNO":
 			if sfx_player != null:
 				sfx_player.play_uno_fanfare()
-			var c_name := str(cartridge.player_map.get(player_id, {}).get("name", player_id))
-			push_action_feed(I18nServiceScript.t("feed.called_uno", { "player": c_name }), "uno")
 		elif action_type == "ACTION_CATCH_UNO":
 			var t_pid := str(res.get("target_player_id", ""))
 			var t_seat := int(cartridge.player_map.get(t_pid, {}).get("seat", -1))
-			_record_turn_metric(t_pid, false, 2)
-			var t_name := str(cartridge.player_map.get(t_pid, {}).get("name", t_pid))
-			push_action_feed(I18nServiceScript.t("feed.uno_caught", { "player": t_name, "count": 2 }), "penalty")
 			if t_seat >= 0:
 				_animate_staggered_draws_to_seat(t_seat, 2, false)
 			if sfx_player != null:
 				sfx_player.play_special_impact()
 		elif action_type == "ACTION_CHALLENGE_PLUS_FOUR":
-			var ch_name := str(cartridge.player_map.get(player_id, {}).get("name", player_id))
-			push_action_feed(I18nServiceScript.t("feed.challenged_p4", { "player": ch_name }), "special")
 			_emit_challenge_reveal_event(res)
 			if _local_human_ids.size() > 0:
 				_show_challenge_reveal_overlay(res)
@@ -3245,456 +2859,33 @@ func _check_round_over() -> void:
 	var res = cartridge.get_round_results()
 	var winner_id = str(res.get("winner_player_id", ""))
 	var score = int(res.get("score_earned", 0))
-	if not _round_recorded:
+	if round_over_overlay != null:
+		round_over_overlay.visible = true
+		if winner_label != null:
+			var win_p = cartridge.player_map.get(winner_id, {})
+			var win_name = str(win_p.get("name", winner_id))
+			var base_win_txt := I18nServiceScript.t("hud.round_over_win", {"player": win_name, "score": score})
+			var placements: Array = res.get("placements", [])
+			if not placements.is_empty():
+				var lines: Array[String] = [base_win_txt, "", I18nServiceScript.t("ui.game.podium_header")]
+				for idx in range(placements.size()):
+					var pid := str(placements[idx])
+					var p_name := str(cartridge.player_map.get(pid, {}).get("name", pid))
+					lines.append("#%d  %s" % [idx + 1, p_name])
+				winner_label.text = "\n".join(lines)
+			else:
+				winner_label.text = base_win_txt
+	if not _round_recorded and stats_svc != null:
 		_round_recorded = true
-		record_series_round(res, cartridge.players)
 		if sfx_player != null:
 			sfx_player.play_uno_fanfare()
-		if stats_svc != null:
-			var elapsed = maxi(1, int(Time.get_unix_time_from_system()) - _match_start_unix)
-			stats_svc.record_match_result({
-				"game_id": "uno",
-				"my_player_id": "p0",
-				"winner_id": winner_id,
-				"duration_seconds": elapsed
-			})
-	_render_round_over_overlay(res, winner_id, score)
-
-func _render_round_over_overlay(res: Dictionary, winner_id: String, score: int) -> void:
-	if round_over_overlay == null:
-		return
-	round_over_overlay.visible = true
-	if winner_label != null:
-		var win_p = cartridge.player_map.get(winner_id, {}) if cartridge != null else {}
-		var win_name = str(win_p.get("name", winner_id))
-		winner_label.text = I18nServiceScript.t("hud.round_over_win", {"player": win_name, "score": score})
-
-	var summary := build_round_summary_payload()
-	var standings: Array = summary.get("standings", [])
-	var highlights: Array = summary.get("highlights", [])
-	var r_status: Dictionary = summary.get("rematch_status", {})
-
-	if podium_row != null:
-		for ch in podium_row.get_children():
-			podium_row.remove_child(ch)
-			ch.queue_free()
-		var order_indices := [1, 0, 2] if standings.size() >= 3 else ([0, 1] if standings.size() == 2 else [0])
-		for idx in order_indices:
-			if idx < 0 or idx >= standings.size():
-				continue
-			var entry: Dictionary = standings[idx]
-			var rank_num := int(entry.get("rank", idx + 1))
-			var pod := PanelContainer.new()
-			pod.custom_minimum_size = Vector2(150.0, 118.0 if rank_num == 1 else (96.0 if rank_num == 2 else 84.0))
-			pod.size_flags_vertical = Control.SIZE_SHRINK_END
-			var is_first := (rank_num == 1)
-			var p_bg := Color(0.24, 0.19, 0.07, 0.94) if is_first else Color(0.10, 0.13, 0.21, 0.90)
-			var p_br := Color(1.0, 0.84, 0.24, 0.96) if is_first else Color(0.60, 0.72, 0.88, 0.45)
-			pod.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(p_bg, p_br, 14, 10))
-			var v := VBoxContainer.new()
-			v.alignment = BoxContainer.ALIGNMENT_CENTER
-			v.add_theme_constant_override("separation", 4)
-			var medal := Label.new()
-			medal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			medal.text = "🥇 #1" if rank_num == 1 else ("🥈 #2" if rank_num == 2 else "🥉 #3")
-			medal.add_theme_font_size_override("font_size", 18 if is_first else 15)
-			v.add_child(medal)
-			var nm := Label.new()
-			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			nm.clip_text = true
-			nm.text = str(entry.get("name", ""))
-			nm.add_theme_font_size_override("font_size", 15)
-			v.add_child(nm)
-			var pts := Label.new()
-			pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			pts.text = "+%d Pkt" % int(entry.get("round_points", 0))
-			pts.add_theme_font_size_override("font_size", 12)
-			pts.add_theme_color_override("font_color", Color(0.82, 0.88, 0.96))
-			v.add_child(pts)
-			pod.add_child(v)
-			podium_row.add_child(pod)
-
-	if highlights_row != null:
-		for ch in highlights_row.get_children():
-			highlights_row.remove_child(ch)
-			ch.queue_free()
-		for h in highlights:
-			var chip := PanelContainer.new()
-			chip.add_theme_stylebox_override("panel", UIThemeScript.make_badge_pill(Color(0.14, 0.18, 0.28, 0.92), Color(0.95, 0.75, 0.28, 0.55)))
-			var h_lbl := Label.new()
-			h_lbl.add_theme_font_size_override("font_size", 13)
-			h_lbl.text = "%s %s: %s (%s)" % [str(h.get("icon", "✨")), str(h.get("title", "")), str(h.get("player_name", "")), str(h.get("detail", ""))]
-			chip.add_child(h_lbl)
-			highlights_row.add_child(chip)
-
-	if standings_list != null:
-		for ch in standings_list.get_children():
-			standings_list.remove_child(ch)
-			ch.queue_free()
-		for entry in standings:
-			var row_p := PanelContainer.new()
-			row_p.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.08, 0.11, 0.18, 0.86), Color(1.0, 1.0, 1.0, 0.10), 10, 8))
-			var hb := HBoxContainer.new()
-			hb.add_theme_constant_override("separation", 10)
-			var l_rank := Label.new()
-			l_rank.custom_minimum_size = Vector2(44, 0)
-			l_rank.text = "#%d" % int(entry.get("rank", 1))
-			hb.add_child(l_rank)
-			var l_name := Label.new()
-			l_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l_name.clip_text = true
-			l_name.text = str(entry.get("name", ""))
-			hb.add_child(l_name)
-			var l_cards := Label.new()
-			l_cards.text = "%d 🃏" % int(entry.get("remaining_cards", 0))
-			hb.add_child(l_cards)
-			var l_series := Label.new()
-			l_series.text = I18nServiceScript.t("podium.series_fmt", {
-				"wins": int(entry.get("series_wins", 0)),
-				"points": int(entry.get("series_points", 0))
-			})
-			hb.add_child(l_series)
-			row_p.add_child(hb)
-			standings_list.add_child(row_p)
-
-	if rematch_ready_label != null:
-		rematch_ready_label.text = I18nServiceScript.t("podium.rematch_ready_fmt", {
-			"ready": int(r_status.get("ready_count", 0)),
-			"total": int(r_status.get("total_count", 0))
+		var elapsed = maxi(1, int(Time.get_unix_time_from_system()) - _match_start_unix)
+		stats_svc.record_match_result({
+			"game_id": "uno",
+			"my_player_id": "p0",
+			"winner_id": winner_id,
+			"duration_seconds": elapsed
 		})
-
-func compute_podium_standings(players_list: Array, round_res: Dictionary, hand_counts: Dictionary = {}, series_data: Dictionary = {}) -> Array[Dictionary]:
-	var winner_id := str(round_res.get("winner_player_id", ""))
-	var earned := int(round_res.get("score_earned", 0))
-	var placements_raw: Array = round_res.get("placements", [])
-	var placement_map: Dictionary = {}
-	for i in range(placements_raw.size()):
-		placement_map[str(placements_raw[i])] = i
-
-	var entries: Array[Dictionary] = []
-	for p in players_list:
-		if not (p is Dictionary):
-			continue
-		var pid := str(p.get("player_id", ""))
-		if pid.is_empty():
-			continue
-		var is_win := (pid == winner_id) or (placement_map.has(pid) and int(placement_map[pid]) == 0)
-		var rem_cards := int(hand_counts.get(pid, 0))
-		var ser: Dictionary = series_data.get(pid, {}) if series_data.get(pid) is Dictionary else {}
-		entries.append({
-			"player_id": pid,
-			"name": str(p.get("name", pid)),
-			"seat": int(p.get("seat", 0)),
-			"remaining_cards": rem_cards,
-			"round_points": earned if is_win else 0,
-			"series_wins": int(ser.get("wins", 0)),
-			"series_points": int(ser.get("points", 0)),
-			"is_winner": is_win,
-			"eliminated": bool(p.get("eliminated", false)),
-			"_place_idx": int(placement_map.get(pid, 9999))
-		})
-
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if bool(a["is_winner"]) != bool(b["is_winner"]):
-			return bool(a["is_winner"])
-		if int(a["_place_idx"]) != int(b["_place_idx"]):
-			return int(a["_place_idx"]) < int(b["_place_idx"])
-		if bool(a["eliminated"]) != bool(b["eliminated"]):
-			return not bool(a["eliminated"])
-		if int(a["remaining_cards"]) != int(b["remaining_cards"]):
-			return int(a["remaining_cards"]) < int(b["remaining_cards"])
-		return int(a["seat"]) < int(b["seat"])
-	)
-
-	for idx in range(entries.size()):
-		entries[idx]["rank"] = idx + 1
-		entries[idx].erase("_place_idx")
-	return entries
-
-func compute_round_highlights(metrics: Dictionary, players_list: Array, _round_res: Dictionary = {}) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if metrics.is_empty() or players_list.is_empty():
-		return out
-	var name_map: Dictionary = {}
-	for p in players_list:
-		if p is Dictionary:
-			var pid := str(p.get("player_id", ""))
-			if not pid.is_empty():
-				name_map[pid] = str(p.get("name", pid))
-
-	var max_draws := 0
-	var draws_pid := ""
-	var max_actions := 0
-	var actions_pid := ""
-	var best_avg_ms := 999999999.0
-	var fastest_pid := ""
-
-	for pid_raw in metrics.keys():
-		var pid := str(pid_raw)
-		var m = metrics[pid_raw]
-		if not (m is Dictionary):
-			continue
-		var d := int(m.get("draws", 0))
-		if d > max_draws:
-			max_draws = d
-			draws_pid = pid
-		var a := int(m.get("action_cards", 0))
-		if a > max_actions:
-			max_actions = a
-			actions_pid = pid
-		var t_cnt := int(m.get("turn_count", 0))
-		var t_ms := float(m.get("turn_time_ms", 0.0))
-		if t_cnt > 0 and t_ms > 0.0:
-			var avg := t_ms / float(t_cnt)
-			if avg < best_avg_ms:
-				best_avg_ms = avg
-				fastest_pid = pid
-
-	if max_draws >= 2 and not draws_pid.is_empty():
-		out.append({
-			"id": "most_drawn",
-			"icon": "🧲",
-			"title": I18nServiceScript.t("podium.hl_most_drawn"),
-			"detail": "+%d" % max_draws,
-			"player_id": draws_pid,
-			"player_name": str(name_map.get(draws_pid, draws_pid))
-		})
-	if not fastest_pid.is_empty():
-		out.append({
-			"id": "fastest_turn",
-			"icon": "⚡",
-			"title": I18nServiceScript.t("podium.hl_fastest"),
-			"detail": "%.1fs" % (best_avg_ms / 1000.0),
-			"player_id": fastest_pid,
-			"player_name": str(name_map.get(fastest_pid, fastest_pid))
-		})
-	elif max_actions >= 2 and not actions_pid.is_empty():
-		out.append({
-			"id": "action_master",
-			"icon": "🔥",
-			"title": I18nServiceScript.t("podium.hl_actions"),
-			"detail": "%dx" % max_actions,
-			"player_id": actions_pid,
-			"player_name": str(name_map.get(actions_pid, actions_pid))
-		})
-	return out.slice(0, 2)
-
-func record_series_round(round_res: Dictionary, players_list: Array) -> void:
-	var winner_id := str(round_res.get("winner_player_id", ""))
-	var earned := int(round_res.get("score_earned", 0))
-	for p in players_list:
-		if not (p is Dictionary):
-			continue
-		var pid := str(p.get("player_id", ""))
-		if pid.is_empty():
-			continue
-		if not _series_standings.has(pid):
-			_series_standings[pid] = {
-				"player_id": pid,
-				"name": str(p.get("name", pid)),
-				"wins": 0,
-				"points": 0
-			}
-		else:
-			_series_standings[pid]["name"] = str(p.get("name", pid))
-		if pid == winner_id:
-			_series_standings[pid]["wins"] = int(_series_standings[pid]["wins"]) + 1
-			_series_standings[pid]["points"] = int(_series_standings[pid]["points"]) + earned
-
-func get_series_standings() -> Dictionary:
-	return _series_standings.duplicate(true)
-
-func reset_series_standings() -> void:
-	_series_standings.clear()
-	_rematch_ready_ids.clear()
-
-func init_rematch_ready(players_list: Array) -> void:
-	_rematch_ready_ids.clear()
-	for p in players_list:
-		if not (p is Dictionary):
-			continue
-		var pid := str(p.get("player_id", ""))
-		if pid.is_empty():
-			continue
-		var is_bot := bool(p.get("is_bot", false))
-		_rematch_ready_ids[pid] = {
-			"ready": is_bot,
-			"is_bot": is_bot
-		}
-
-func set_player_rematch_ready(player_id: String, ready: bool) -> void:
-	if player_id.is_empty():
-		return
-	var entry: Dictionary = _rematch_ready_ids.get(player_id, { "ready": false, "is_bot": false })
-	entry["ready"] = ready
-	_rematch_ready_ids[player_id] = entry
-	if cartridge != null and cartridge.is_round_over() and rematch_ready_label != null:
-		var st := get_rematch_status()
-		rematch_ready_label.text = I18nServiceScript.t("podium.rematch_ready_fmt", {
-			"ready": int(st["ready_count"]),
-			"total": int(st["total_count"])
-		})
-
-func remove_rematch_player(player_id: String) -> void:
-	_rematch_ready_ids.erase(player_id)
-
-func get_rematch_status() -> Dictionary:
-	var ready_ids: Array[String] = []
-	var total := _rematch_ready_ids.size()
-	var ready_count := 0
-	var all_humans := true
-	for pid in _rematch_ready_ids.keys():
-		var e: Dictionary = _rematch_ready_ids[pid]
-		var r := bool(e.get("ready", false))
-		var b := bool(e.get("is_bot", false))
-		if r:
-			ready_count += 1
-			ready_ids.append(str(pid))
-		elif not b:
-			all_humans = false
-	return {
-		"ready_count": ready_count,
-		"total_count": total,
-		"ready_ids": ready_ids,
-		"all_humans_ready": all_humans
-	}
-
-func build_round_summary_payload() -> Dictionary:
-	if cartridge == null:
-		return {}
-	var res: Dictionary = cartridge.get_round_results()
-	var hand_counts: Dictionary = {}
-	for p in cartridge.players:
-		if p is Dictionary:
-			var pid := str(p.get("player_id", ""))
-			hand_counts[pid] = cartridge.get_player_card_count(pid)
-	var standings := compute_podium_standings(cartridge.players, res, hand_counts, _series_standings)
-	var highlights := compute_round_highlights(_round_metrics, cartridge.players, res)
-	var rematch_st := get_rematch_status()
-	return {
-		"winner_player_id": str(res.get("winner_player_id", "")),
-		"score_earned": int(res.get("score_earned", 0)),
-		"standings": standings,
-		"highlights": highlights,
-		"series": _series_standings.duplicate(true),
-		"rematch_status": rematch_st
-	}
-
-func _record_turn_metric(player_id: String, is_action_card: bool, draws_count: int) -> void:
-	if player_id.is_empty():
-		return
-	if not _round_metrics.has(player_id):
-		_round_metrics[player_id] = { "draws": 0, "action_cards": 0, "turn_time_ms": 0, "turn_count": 0 }
-	var m: Dictionary = _round_metrics[player_id]
-	if is_action_card:
-		m["action_cards"] = int(m["action_cards"]) + 1
-	if draws_count > 0:
-		m["draws"] = int(m["draws"]) + draws_count
-	if not is_action_card and draws_count == 0:
-		var now_ms := Time.get_ticks_msec()
-		var elapsed_ms := clampi(now_ms - _turn_started_ms, 100, 120000) if _turn_started_ms > 0 else 1500
-		m["turn_time_ms"] = int(m["turn_time_ms"]) + elapsed_ms
-		m["turn_count"] = int(m["turn_count"]) + 1
-		_turn_started_ms = now_ms
-
-func _trigger_atmosphere_pulse(col: Color, power: float) -> void:
-	if reduced_motion:
-		_atmosphere_pulse_power = 0.0
-		return
-	_atmosphere_pulse_color = col
-	_atmosphere_pulse_power = clampf(power, 0.0, 1.0)
-
-static func _sanitize_feed_text(raw: String) -> String:
-	var clean := raw.replace("\n", " ").replace("\r", " ").replace("\t", " ").strip_edges()
-	while "  " in clean:
-		clean = clean.replace("  ", " ")
-	return clean.substr(0, 120)
-
-func push_action_feed(text: String, kind: String = "info", duration_sec: float = ACTION_FEED_TTL_SEC) -> void:
-	var clean := _sanitize_feed_text(text)
-	if clean.is_empty():
-		return
-	var entry := {
-		"text": clean,
-		"kind": kind,
-		"ttl": maxf(0.5, duration_sec)
-	}
-	_action_feed_history.append(entry.duplicate())
-	if _action_feed_history.size() > MAX_ACTION_FEED_HISTORY:
-		_action_feed_history = _action_feed_history.slice(_action_feed_history.size() - MAX_ACTION_FEED_HISTORY)
-
-	_action_feed_toasts.append(entry)
-	if _action_feed_toasts.size() > MAX_ACTION_FEED_TOASTS:
-		_action_feed_toasts = _action_feed_toasts.slice(_action_feed_toasts.size() - MAX_ACTION_FEED_TOASTS)
-
-	_render_action_feed_overlay()
-	_render_action_history_drawer()
-	match_event_occurred.emit({
-		"type": "ACTION_FEED_EVENT",
-		"text": clean,
-		"kind": kind
-	})
-
-func tick_action_feed(delta: float) -> void:
-	if _action_feed_toasts.is_empty():
-		return
-	var changed := false
-	var remaining: Array[Dictionary] = []
-	for item in _action_feed_toasts:
-		var ttl := float(item.get("ttl", 0.0)) - delta
-		if ttl > 0.0:
-			item["ttl"] = ttl
-			remaining.append(item)
-		else:
-			changed = true
-	if changed:
-		_action_feed_toasts = remaining
-		_render_action_feed_overlay()
-
-func get_action_feed_history() -> Array[Dictionary]:
-	return _action_feed_history.duplicate(true)
-
-func get_visible_action_toasts() -> Array[Dictionary]:
-	return _action_feed_toasts.duplicate(true)
-
-func _render_action_feed_overlay() -> void:
-	if action_feed_overlay == null:
-		return
-	for ch in action_feed_overlay.get_children():
-		action_feed_overlay.remove_child(ch)
-		ch.queue_free()
-	for item in _action_feed_toasts:
-		var pill := PanelContainer.new()
-		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var kind := str(item.get("kind", "info"))
-		var br := Color(1.0, 0.42, 0.32, 0.72) if kind == "penalty" else (Color(0.96, 0.76, 0.24, 0.75) if kind in ["special", "uno"] else Color(1.0, 1.0, 1.0, 0.16))
-		pill.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.05, 0.08, 0.14, 0.80), br, 10, 6))
-		var lbl := Label.new()
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.clip_text = true
-		lbl.text = str(item.get("text", ""))
-		pill.add_child(lbl)
-		action_feed_overlay.add_child(pill)
-
-func _render_action_history_drawer() -> void:
-	if history_list == null:
-		return
-	for ch in history_list.get_children():
-		history_list.remove_child(ch)
-		ch.queue_free()
-	if _action_feed_history.is_empty():
-		var empty_l := Label.new()
-		empty_l.add_theme_font_size_override("font_size", 12)
-		empty_l.text = I18nServiceScript.t("feed.empty")
-		history_list.add_child(empty_l)
-		return
-	for i in range(_action_feed_history.size() - 1, -1, -1):
-		var lbl := Label.new()
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.text = "• %s" % str(_action_feed_history[i].get("text", ""))
-		history_list.add_child(lbl)
 
 # --- Signals & Quick Controls ---
 
@@ -3705,21 +2896,6 @@ func _on_manage_lobby_pressed() -> void:
 	_on_back_button_pressed()
 
 func _on_back_button_pressed() -> void:
-	if cartridge != null and not cartridge.is_round_over() and leave_confirm_dialog != null:
-		leave_confirm_dialog.visible = true
-		if cancel_leave_btn != null and is_inside_tree():
-			cancel_leave_btn.grab_focus()
-		return
-	confirm_leave_to_hub()
-
-func cancel_leave_to_hub() -> void:
-	if leave_confirm_dialog != null:
-		leave_confirm_dialog.visible = false
-
-func confirm_leave_to_hub() -> void:
-	if leave_confirm_dialog != null:
-		leave_confirm_dialog.visible = false
-	reset_series_standings()
 	_match_gen_id += 1
 	_bot_sequence_running = false
 	if _bot_turn_timer != null:

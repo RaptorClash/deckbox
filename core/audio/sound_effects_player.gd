@@ -278,39 +278,3 @@ func stop_ambient_lounge() -> void:
 		_shuffle_timer.stop()
 	if _ambient_player != null and is_instance_valid(_ambient_player):
 		_ambient_player.stop()
-
-func set_sfx_volume(linear: float) -> void:
-	if _audio_controls != null:
-		_audio_controls.set_bus_volume("SFX", linear)
-
-func get_sfx_volume() -> float:
-	if _audio_controls != null:
-		return float(_audio_controls.get_bus_volume("SFX"))
-	return 0.9
-
-func set_music_volume(linear: float) -> void:
-	if _audio_controls != null:
-		_audio_controls.set_bus_volume("Music", linear)
-
-func get_music_volume() -> float:
-	if _audio_controls != null:
-		return float(_audio_controls.get_bus_volume("Music"))
-	return 0.8
-
-func set_sfx_muted(muted: bool) -> void:
-	if _audio_controls != null:
-		_audio_controls.set_bus_mute("SFX", muted)
-
-func is_sfx_muted() -> bool:
-	if _audio_controls != null:
-		return bool(_audio_controls.is_bus_muted("SFX"))
-	return false
-
-func set_music_muted(muted: bool) -> void:
-	if _audio_controls != null:
-		_audio_controls.set_bus_mute("Music", muted)
-
-func is_music_muted() -> bool:
-	if _audio_controls != null:
-		return bool(_audio_controls.is_bus_muted("Music"))
-	return false

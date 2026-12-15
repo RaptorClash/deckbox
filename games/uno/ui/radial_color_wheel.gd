@@ -24,7 +24,6 @@ const INNER_R: float = 52.0
 const OUTER_R: float = 162.0
 
 var is_dark_side: bool = false
-var reduced_motion: bool = false
 var _hovered_id: String = ""
 var _open_anim: float = 1.0
 
@@ -43,7 +42,7 @@ func get_active_quadrants() -> Array[Dictionary]:
 func open_wheel() -> void:
 	_hovered_id = ""
 	visible = true
-	if is_inside_tree() and not reduced_motion:
+	if is_inside_tree():
 		_open_anim = 0.35
 		var tw = create_tween()
 		tw.tween_method(
@@ -55,25 +54,6 @@ func open_wheel() -> void:
 	else:
 		_open_anim = 1.0
 	queue_redraw()
-
-func select_direction(dir: Vector2) -> String:
-	if dir.length_squared() < 0.04:
-		return _hovered_id
-	var ang := atan2(dir.y, dir.x)
-	if ang < 0.0:
-		ang += TAU
-	for q in get_active_quadrants():
-		if ang >= float(q["start"]) and ang < float(q["end"]):
-			_hovered_id = str(q["id"])
-			queue_redraw()
-			return _hovered_id
-	return _hovered_id
-
-func confirm_selected_sector() -> bool:
-	if not visible or _hovered_id.is_empty():
-		return false
-	choose_color(_hovered_id)
-	return true
 
 func close_wheel() -> void:
 	visible = false
@@ -106,48 +86,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		close_wheel()
 		canceled.emit()
-		if get_viewport() != null:
-			get_viewport().set_input_as_handled()
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
-		return
-	if event.is_action_pressed("ui_cancel"):
-		close_wheel()
-		canceled.emit()
-		if get_viewport() != null:
-			get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("ui_accept"):
-		if confirm_selected_sector() and get_viewport() != null:
-			get_viewport().set_input_as_handled()
-		return
-	var d := Vector2.ZERO
-	if event.is_action_pressed("ui_left"):
-		d.x -= 1.0
-	elif event.is_action_pressed("ui_right"):
-		d.x += 1.0
-	if event.is_action_pressed("ui_up"):
-		d.y -= 1.0
-	elif event.is_action_pressed("ui_down"):
-		d.y += 1.0
-	if d != Vector2.ZERO:
-		if _hovered_id.is_empty():
-			if d.x == 0.0:
-				d.x = -0.5 if d.y < 0.0 else 0.5
-			if d.y == 0.0:
-				d.y = -0.5 if d.x < 0.0 else 0.5
-		select_direction(d)
-		if get_viewport() != null:
-			get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadMotion:
-		var jm := event as InputEventJoypadMotion
-		if jm.axis == JOY_AXIS_LEFT_X or jm.axis == JOY_AXIS_LEFT_Y:
-			var stick := Vector2(Input.get_joy_axis(jm.device, JOY_AXIS_LEFT_X), Input.get_joy_axis(jm.device, JOY_AXIS_LEFT_Y))
-			if stick.length() >= 0.45:
-				select_direction(stick)
-				if get_viewport() != null:
-					get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 
 func _hit_test(delta: Vector2) -> String:
 	var dist = delta.length()

@@ -33,17 +33,15 @@ var _stats_svc: RefCounted
 
 var _donut_chart: Control
 var _bar_chart: Control
-var _empty_stats_card: PanelContainer = null
 
 var _active_style: String = "warm_slate"
 
 func _ready() -> void:
 	var prof_svc = load("res://core/profile/profile_service.gd").new()
 	var prof = prof_svc.load_profile()
+	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	_stats_svc = StatsServiceScript.new()
 	_init_charts()
-	_ensure_empty_stats_card()
-	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	apply_language()
 	resized.connect(apply_responsive_layout)
 	apply_responsive_layout()
@@ -88,30 +86,8 @@ func apply_language() -> void:
 	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/ChartsRow/DonutPanel/DonutVBox/ChartTitle", "stats.donut_title")
 	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/ChartsRow/BarPanel/BarVBox/ChartTitle", "stats.bar_title")
 	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/OpponentsPanel/OpponentsVBox/OpponentsLabel", "stats.opponents_title")
-	if _empty_stats_card != null:
-		var lbl := _empty_stats_card.get_node_or_null("EmptyLbl") as Label
-		if lbl != null:
-			lbl.text = I18nServiceScript.t("empty.stats_hint")
 	if _stats_svc != null:
 		refresh_stats()
-
-func _ensure_empty_stats_card() -> void:
-	if _empty_stats_card != null:
-		return
-	var stats_content := get_node_or_null("VBoxContainer/StatsScroll/StatsContent") as VBoxContainer
-	if stats_content == null:
-		return
-	_empty_stats_card = PanelContainer.new()
-	_empty_stats_card.name = "EmptyStatsBanner"
-	_empty_stats_card.visible = false
-	var lbl := Label.new()
-	lbl.name = "EmptyLbl"
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.text = I18nServiceScript.t("empty.stats_hint")
-	_empty_stats_card.add_child(lbl)
-	stats_content.add_child(_empty_stats_card)
-	stats_content.move_child(_empty_stats_card, 0)
 
 func _apply_kpi_card_styles() -> void:
 	var pal := UIThemeScript.get_palette(_active_style)
@@ -127,8 +103,6 @@ func _apply_kpi_card_styles() -> void:
 			var sb := UIThemeScript.make_card_panel(_active_style, false, 14)
 			sb.border_color = card_accents[card]
 			card.add_theme_stylebox_override("panel", sb)
-	if _empty_stats_card != null:
-		_empty_stats_card.add_theme_stylebox_override("panel", UIThemeScript.make_soft_panel(_active_style, true, 14))
 
 func _init_charts() -> void:
 	if donut_host and VectorChartsScript != null:
@@ -145,8 +119,6 @@ func refresh_stats() -> void:
 	var summary = _stats_svc.get_summary_stats()
 
 	var total_m = summary.get("total_matches", 0)
-	if _empty_stats_card != null:
-		_empty_stats_card.visible = (int(total_m) <= 0)
 	var total_w = summary.get("total_wins", 0)
 	var total_l = summary.get("total_losses", 0)
 	var wr = summary.get("win_rate", 0.0)

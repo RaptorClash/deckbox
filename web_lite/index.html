@@ -21,52 +21,15 @@
       </div>
       <div id="connection-status" class="status-indicator status--connecting" title="Connecting">
         <span class="status-dot"></span>
-        <span class="status-text" data-i18n="web_lite.connecting">Connecting...</span>
+        <span class="status-text">Connecting...</span>
       </div>
       <div class="header-controls">
-        <button id="btn-rules" class="btn-header-icon btn-header-icon--hidden" type="button" data-i18n="web_lite.rules_btn">? Rules</button>
-        <button id="btn-settings-popover" class="btn-header-icon" type="button" aria-expanded="false" aria-controls="settings-popover">⚙</button>
+        <button id="btn-toggle-swipe" class="btn-header-icon" type="button" title="Swipe-Wurf ein/aus">Swipe: An</button>
+        <button id="btn-toggle-vibrate" class="btn-header-icon" type="button" title="Vibration bei Zug">Vib: An</button>
+        <button id="btn-rules" class="btn-header-icon btn-header-icon--hidden" type="button">? Regeln</button>
         <div id="room-badge" class="badge badge--room">PIN: <strong id="display-room-code">----</strong></div>
       </div>
     </header>
-
-    <aside id="settings-popover" class="settings-popover" hidden aria-label="Settings">
-      <div class="settings-popover__row">
-        <label for="select-language" data-i18n="web_lite.language_label">Language</label>
-        <select id="select-language" class="form-input form-select form-select--sm">
-          <option value="auto">Auto (Host)</option>
-          <option value="de">Deutsch</option>
-          <option value="en">English</option>
-          <option value="es">Español</option>
-          <option value="fr">Français</option>
-          <option value="it">Italiano</option>
-          <option value="ja">日本語</option>
-          <option value="ko">한국어</option>
-          <option value="nl">Nederlands</option>
-          <option value="pl">Polski</option>
-          <option value="pt">Português</option>
-          <option value="ru">Русский</option>
-          <option value="zh-Hans">简体中文</option>
-          <option value="zh-Hant">繁體中文</option>
-        </select>
-      </div>
-      <div class="settings-popover__row">
-        <label for="select-theme" data-i18n="web_lite.theme_label">Theme</label>
-        <select id="select-theme" class="form-input form-select form-select--sm">
-          <option value="host" data-i18n="web_lite.theme_host">Host Sync</option>
-          <option value="warm_slate">Warm Slate</option>
-          <option value="daylight">Daylight</option>
-          <option value="midnight">Midnight</option>
-          <option value="emerald_felt">Emerald Felt</option>
-        </select>
-      </div>
-      <div class="settings-popover__toggles">
-        <button id="btn-toggle-swipe" class="btn-header-icon" type="button">Swipe</button>
-        <button id="btn-toggle-vibrate" class="btn-header-icon" type="button">Vib</button>
-        <button id="btn-toggle-ping" class="btn-header-icon" type="button">Ping</button>
-        <button id="btn-toggle-colorblind" class="btn-header-icon" type="button">▲◆●★</button>
-      </div>
-    </aside>
 
     <!-- Main Game Arena -->
     <main class="game-arena">
@@ -76,8 +39,8 @@
       <!-- Center Table Playmat (Visible across all roles) -->
       <section id="table-playmat" class="playmat-container" aria-label="Game Table">
         <div class="arena-meta-row">
-          <div class="turn-banner" id="turn-banner" data-i18n="web_lite.waiting_players">Waiting for players...</div>
-          <div id="active-color-pill" class="active-color-pill">--</div>
+          <div class="turn-banner" id="turn-banner">Waiting for players...</div>
+          <div id="active-color-pill" class="active-color-pill">Farbe: --</div>
           <div id="turn-timer-pill" class="turn-timer-pill turn-timer-pill--hidden" aria-live="off">
             <span id="turn-timer-text">⏱ 30s</span>
             <div class="turn-timer-track"><div id="turn-timer-fill" class="turn-timer-fill"></div></div>
@@ -93,9 +56,9 @@
           <span class="direction-arrow">↻</span>
         </div>
         <div id="mobile-reaction-bar" class="mobile-reaction-bar" hidden>
-          <button id="btn-jump-in" class="btn-react btn-react--jump" type="button" hidden data-i18n="web_lite.jump_in">⚡ Jump-In!</button>
-          <button id="btn-catch-uno" class="btn-react btn-react--catch" type="button" hidden data-i18n="web_lite.catch_uno">🚨 Catch UNO!</button>
-          <button id="btn-challenge-plus4" class="btn-react btn-react--challenge" type="button" hidden data-i18n="web_lite.challenge_p4">🕵️ Challenge +4</button>
+          <button id="btn-jump-in" class="btn-react btn-react--jump" type="button" hidden>⚡ Dazwischen!</button>
+          <button id="btn-catch-uno" class="btn-react btn-react--catch" type="button" hidden>🚨 UNO fangen!</button>
+          <button id="btn-challenge-plus4" class="btn-react btn-react--challenge" type="button" hidden>🕵️ +4 anzweifeln</button>
         </div>
       </section>
 
@@ -103,26 +66,20 @@
       <aside id="scoreboard" class="scoreboard-container" aria-label="Player Roster"></aside>
 
       <!-- Spectator Overlay (Visible only in Spectator role) -->
-      <div id="spectator-overlay" class="spectator-watermark" aria-live="polite" data-i18n="web_lite.spectator_mode">Spectator Mode (Read-Only)</div>
+      <div id="spectator-overlay" class="spectator-watermark" aria-live="polite">Spectator Mode (Read-Only)</div>
 
       <!-- Turn / Cannot-Play Status Hint (Visible in Player role) -->
       <div id="hand-status-hint" class="hand-status-hint hand-status-hint--hidden" aria-live="polite"></div>
-
-      <!-- One-Time Swipe Onboarding Hint -->
-      <div id="swipe-onboarding-hint" class="swipe-onboarding-hint" hidden>
-        <span data-i18n="web_lite.swipe_hint">Tip: Swipe a playable card upward to throw it!</span>
-        <button id="btn-dismiss-swipe-hint" class="btn-modal-close" type="button" aria-label="Dismiss">✕</button>
-      </div>
 
       <!-- Player Hand Container (Visible only in Player role) -->
       <section id="hand-container" class="hand-tray" aria-label="Your Hand"></section>
 
       <!-- Player Action Bar (Visible only in Player role) -->
       <nav id="player-actions" class="action-bar" aria-label="Player Actions">
-        <button id="btn-sort-playable" class="btn btn--sort" type="button" data-i18n="web_lite.sort_playable">✨ Playable</button>
-        <button id="btn-hand-layout" class="btn btn--sort" type="button" data-i18n="web_lite.hand_layout_grid">▦ Grid</button>
-        <button id="btn-draw" class="btn btn--action btn--draw" disabled data-i18n="web_lite.draw_card">Draw Card</button>
-        <button id="btn-uno" class="btn btn--action btn--uno" disabled data-i18n="hud.call_last">LAST!</button>
+        <button id="btn-sort-playable" class="btn btn--sort" type="button">✨ Spielbare</button>
+        <button id="btn-hand-layout" class="btn btn--sort" type="button" title="Hand-Ansicht wechseln">▦ Ansicht</button>
+        <button id="btn-draw" class="btn btn--action btn--draw" disabled>Karte ziehen</button>
+        <button id="btn-uno" class="btn btn--action btn--uno" disabled>LETZTE!</button>
       </nav>
     </main>
 
@@ -140,41 +97,35 @@
       <div class="lobby-shell">
         <div class="lobby-card">
           <div class="lobby-card__top">
-            <span id="lobby-phase-badge" class="lobby-phase-badge" data-i18n="web_lite.lobby_phase_wait">Lobby</span>
-            <h2 id="lobby-game-name" class="lobby-game-title">DeckBox</h2>
-            <p class="lobby-meta-line"><span data-i18n="web_lite.deck_label">Deck</span>: <strong id="lobby-deck-name">Standard 108</strong> · <span data-i18n="web_lite.mode_label">Mode</span>: <strong id="lobby-mode-name">Standard</strong></p>
+            <span id="lobby-phase-badge" class="lobby-phase-badge">Warteraum • Lobby</span>
+            <h2 id="lobby-game-name" class="lobby-game-title">Alle Ablegen!</h2>
+            <p class="lobby-meta-line">Deck: <strong id="lobby-deck-name">Standard 108</strong> · Modus: <strong id="lobby-mode-name">Standard</strong></p>
           </div>
           <div id="lobby-rules-chips" class="lobby-rules-chips"></div>
         </div>
 
         <div id="lobby-results-card" class="lobby-card" hidden>
-          <h3 class="lobby-section-title" data-i18n="web_lite.round_results">Round Results</h3>
-          <div id="lobby-podium" class="lobby-podium"></div>
-          <div id="lobby-highlights" class="lobby-rules-chips"></div>
+          <h3 class="lobby-section-title">Rundenergebnis</h3>
           <div id="lobby-results-list" class="lobby-results-list"></div>
-          <div class="lobby-rematch-row">
-            <span id="lobby-rematch-status" class="lobby-meta-line"></span>
-            <button id="btn-rematch-ready" type="button" class="btn btn--primary" data-i18n="web_lite.rematch_ready_btn">Ready for Rematch</button>
-          </div>
         </div>
 
         <div class="lobby-card">
-          <h3 class="lobby-section-title" data-i18n="web_lite.guest_profile">Your Guest Profile</h3>
+          <h3 class="lobby-section-title">Dein Gast-Profil</h3>
           <form id="lobby-prefs-form" class="lobby-prefs-form">
             <div class="lobby-prefs-row">
-              <input id="lobby-name-input" type="text" class="form-input" maxlength="20" placeholder="Name" data-i18n-placeholder="web_lite.your_name">
+              <input id="lobby-name-input" type="text" class="form-input" maxlength="20" placeholder="Dein Name">
               <select id="lobby-role-select" class="form-input form-select">
-                <option value="player" data-i18n="web_lite.role_player_req">Player</option>
-                <option value="table" data-i18n="web_lite.role_table_req">Table View</option>
-                <option value="spectator" data-i18n="web_lite.role_spectator_req">Spectator</option>
+                <option value="player">Spieler (Wunsch)</option>
+                <option value="table">Tisch-Ansicht (Wunsch)</option>
+                <option value="spectator">Zuschauer (Wunsch)</option>
               </select>
             </div>
-            <button id="btn-save-lobby-prefs" type="submit" class="btn btn--primary btn--full" data-i18n="web_lite.send_prefs">Send Request (Host decides)</button>
+            <button id="btn-save-lobby-prefs" type="submit" class="btn btn--primary btn--full">Anfrage senden (Host entscheidet)</button>
           </form>
         </div>
 
         <div class="lobby-card">
-          <h3 class="lobby-section-title" data-i18n="web_lite.participants">Participants</h3>
+          <h3 class="lobby-section-title">Teilnehmer im Raum</h3>
           <div id="lobby-roster-list" class="lobby-roster-list"></div>
         </div>
       </div>
@@ -191,8 +142,8 @@
     <!-- +4 Challenge Reveal Modal -->
     <dialog id="challenge-reveal-modal" class="modal-dialog modal-dialog--wide">
       <div class="modal-header-row">
-        <h3 id="challenge-reveal-title" class="modal-title" data-i18n="web_lite.challenge_title">+4 Challenge</h3>
-        <button id="btn-close-challenge-reveal" class="btn-modal-close" type="button" aria-label="Close">✕</button>
+        <h3 id="challenge-reveal-title" class="modal-title">+4 Anzweiflung</h3>
+        <button id="btn-close-challenge-reveal" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
       </div>
       <p id="challenge-reveal-subtitle" class="challenge-reveal-subtitle"></p>
       <div id="challenge-reveal-cards" class="modal-scroll-body challenge-reveal-grid"></div>
@@ -201,12 +152,12 @@
     <!-- Wild Color Picker Modal -->
     <dialog id="color-picker-modal" class="modal-dialog">
       <div class="modal-content color-picker">
-        <h3 class="modal-title" data-i18n="web_lite.choose_color">🎨 Choose Color</h3>
+        <h3 class="modal-title">🎨 Farbe wählen</h3>
         <div class="color-grid">
-          <button class="btn-color-pick color-pick--red" data-color="red" aria-label="Red">▲</button>
-          <button class="btn-color-pick color-pick--blue" data-color="blue" aria-label="Blue">◆</button>
-          <button class="btn-color-pick color-pick--green" data-color="green" aria-label="Green">●</button>
-          <button class="btn-color-pick color-pick--yellow" data-color="yellow" aria-label="Yellow">★</button>
+          <button class="btn-color-pick color-pick--red" data-color="red" aria-label="Red (Triangle)">▲ Red</button>
+          <button class="btn-color-pick color-pick--blue" data-color="blue" aria-label="Blue (Diamond)">◆ Blue</button>
+          <button class="btn-color-pick color-pick--green" data-color="green" aria-label="Green (Circle)">● Green</button>
+          <button class="btn-color-pick color-pick--yellow" data-color="yellow" aria-label="Yellow (Star)">★ Yellow</button>
         </div>
       </div>
     </dialog>
@@ -240,8 +191,8 @@
     <!-- Active-Game Rulebook Modal (synced from host) -->
     <dialog id="rules-modal" class="modal-dialog modal-dialog--wide">
       <div class="modal-header-row">
-        <h3 class="modal-title" data-i18n="web_lite.rules_title">Rules</h3>
-        <button id="btn-close-rules" class="btn-modal-close" type="button" aria-label="Close">✕</button>
+        <h3 class="modal-title">Spielregeln</h3>
+        <button id="btn-close-rules" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
       </div>
       <div id="rules-modal-body" class="modal-scroll-body"></div>
     </dialog>
@@ -249,8 +200,8 @@
     <!-- Flip! Full Opponent Backs Modal -->
     <dialog id="flip-backs-modal" class="modal-dialog modal-dialog--wide">
       <div class="modal-header-row">
-        <h3 id="flip-backs-title" class="modal-title" data-i18n="web_lite.flip_backs_title">Flip! Backs</h3>
-        <button id="btn-close-flip-backs" class="btn-modal-close" type="button" aria-label="Close">✕</button>
+        <h3 id="flip-backs-title" class="modal-title">Flip! Rückseiten</h3>
+        <button id="btn-close-flip-backs" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
       </div>
       <div id="flip-backs-grid" class="modal-scroll-body flip-backs-grid"></div>
     </dialog>

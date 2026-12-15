@@ -1,62 +1,19 @@
 /* style.css — Mobile-first responsive layout and role styling for DeckBox Lite */
 
-:root,
-[data-theme="warm_slate"] {
-  --bg-table: radial-gradient(circle at 50% 35%, #232834 0%, #161a23 58%, #101218 100%);
-  --bg-header: rgba(23, 26, 34, 0.94);
-  --bg-surface: #1d212b;
-  --bg-card-tray: rgba(18, 21, 28, 0.92);
-  --text-primary: #f4f1ea;
-  --text-muted: #b5b0a6;
-  --accent-gold: #e5a93c;
-  --accent-blue: #58b4d1;
-  --color-green: #49be86;
-  --color-red: #e45c5c;
-  --border-subtle: rgba(255, 255, 255, 0.11);
+:root {
+  --bg-table: radial-gradient(circle at 50% 42%, #1d4230 0%, #10251c 56%, #0b1118 100%);
+  --bg-header: rgba(17, 23, 33, 0.94);
+  --bg-surface: #18202c;
+  --bg-card-tray: rgba(14, 19, 28, 0.92);
+  --text-primary: #f8f9fa;
+  --text-muted: #9aa7b8;
+  --accent-gold: #ffd166;
+  --accent-blue: #38bdf8;
+  --color-green: #43a047;
+  --color-red: #e53935;
+  --border-subtle: rgba(255, 255, 255, 0.12);
   --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --border-radius: 14px;
-}
-
-[data-theme="daylight"] {
-  --bg-table: radial-gradient(circle at 50% 35%, #f5efe6 0%, #ebe3d5 62%, #dfd5c5 100%);
-  --bg-header: rgba(255, 252, 246, 0.94);
-  --bg-surface: #ffffff;
-  --bg-card-tray: rgba(246, 241, 233, 0.94);
-  --text-primary: #24211c;
-  --text-muted: #5a5349;
-  --accent-gold: #c96632;
-  --accent-blue: #227b68;
-  --color-green: #218c5d;
-  --color-red: #c74242;
-  --border-subtle: rgba(42, 36, 28, 0.14);
-}
-
-[data-theme="midnight"] {
-  --bg-table: radial-gradient(circle at 50% 35%, #111c32 0%, #0a1222 58%, #070d1a 100%);
-  --bg-header: rgba(12, 19, 36, 0.95);
-  --bg-surface: #111b31;
-  --bg-card-tray: rgba(9, 15, 28, 0.93);
-  --text-primary: #eef5ff;
-  --text-muted: #a2b8db;
-  --accent-gold: #5bc0f8;
-  --accent-blue: #f4b942;
-  --color-green: #3fd498;
-  --color-red: #ff6b7a;
-  --border-subtle: rgba(135, 195, 255, 0.16);
-}
-
-[data-theme="emerald_felt"] {
-  --bg-table: radial-gradient(circle at 50% 42%, #1d4230 0%, #10251c 56%, #0b1118 100%);
-  --bg-header: rgba(16, 36, 28, 0.94);
-  --bg-surface: #152e24;
-  --bg-card-tray: rgba(13, 30, 23, 0.92);
-  --text-primary: #f6f1e4;
-  --text-muted: #b7cbbd;
-  --accent-gold: #e0b85c;
-  --accent-blue: #74d4a8;
-  --color-green: #5ed49a;
-  --color-red: #e46666;
-  --border-subtle: rgba(242, 228, 198, 0.13);
 }
 
 * {
@@ -1288,115 +1245,6 @@ html, body {
 .lobby-role-badge--player { color: #86efac; background: rgba(34, 197, 94, 0.18); }
 .lobby-role-badge--table { color: #fde68a; background: rgba(245, 158, 11, 0.18); }
 .lobby-role-badge--spectator { color: #cbd5e1; background: rgba(148, 163, 184, 0.18); }
-
-.settings-popover {
-  position: fixed;
-  top: calc(54px + env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  width: min(300px, calc(100vw - 24px));
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  z-index: 40;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
-}
-
-.settings-popover[hidden] {
-  display: none;
-}
-
-.settings-popover__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.82rem;
-}
-
-.settings-popover__toggles {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
-
-.form-select--sm {
-  padding: 4px 8px;
-  font-size: 0.8rem;
-  max-width: 160px;
-}
-
-.swipe-onboarding-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 12px 4px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: var(--text-primary);
-  font-size: 0.78rem;
-}
-
-.swipe-onboarding-hint[hidden] {
-  display: none;
-}
-
-.lobby-podium {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.podium-step {
-  flex: 1 1 0;
-  max-width: 120px;
-  padding: 8px 6px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  text-align: center;
-}
-
-.podium-step--r1 {
-  border-color: var(--accent-gold);
-  background: rgba(255, 209, 102, 0.14);
-  padding-top: 14px;
-}
-
-.podium-step__medal { font-size: 1.25rem; }
-.podium-step__name { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.podium-step__pts { font-size: 0.72rem; color: var(--text-muted); }
-
-.lobby-rematch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-[data-theme="daylight"] .lobby-card {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
-}
-
-[data-theme="daylight"] .lobby-game-title {
-  color: var(--text-primary);
-}
 
 @media (max-width: 480px) {
   .brand-title { font-size: 0.96rem; }

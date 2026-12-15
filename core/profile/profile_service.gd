@@ -9,22 +9,6 @@ const DEFAULT_QUALITY_PRESET: String = "high"
 const DEFAULT_AVATAR_ID: String = "avatar_default_01"
 const DEFAULT_CARD_BACK: String = "classic_blue"
 const DEFAULT_UI_STYLE: String = "warm_slate"
-const VALID_UI_SCALES: Array[float] = [1.0, 1.15, 1.30]
-
-static func normalize_ui_scale(val: Variant) -> float:
-	var f: float = 1.0
-	if val is int or val is float:
-		f = float(val)
-	elif val is String and str(val).strip_edges().is_valid_float():
-		f = float(str(val).strip_edges())
-	else:
-		return 1.0
-	if is_nan(f) or is_inf(f) or f <= 0.0:
-		return 1.0
-	for s in VALID_UI_SCALES:
-		if absf(f - s) <= 0.03:
-			return s
-	return 1.0
 
 var _storage_path: String = DEFAULT_STORAGE_PATH
 var _profile_data: Dictionary = {}
@@ -73,11 +57,7 @@ func create_default_profile(display_name: String = "Player") -> Dictionary:
 		"master_volume": 1.0,
 		"music_volume": 0.8,
 		"sfx_volume": 0.9,
-		"sfx_muted": false,
-		"music_muted": false,
 		"animation_speed": 1.0,
-		"ui_scale": 1.0,
-		"reduced_motion": false,
 		"colorblind_mode": false,
 		"last_selected_game": "uno",
 		"swipe_throw_enabled": true,
@@ -244,17 +224,6 @@ func migrate_schema(data: Dictionary) -> Dictionary:
 		if not migrated.has("tunnel_url_override"):
 			migrated["tunnel_url_override"] = ""
 
-	if not migrated.has("sfx_muted"):
-		migrated["sfx_muted"] = false
-	if not migrated.has("music_muted"):
-		migrated["music_muted"] = false
-	if not migrated.has("reduced_motion"):
-		migrated["reduced_motion"] = false
-	migrated["ui_scale"] = normalize_ui_scale(migrated.get("ui_scale", 1.0))
-	migrated["master_volume"] = clampf(float(migrated.get("master_volume", 1.0)), 0.0, 1.0)
-	migrated["music_volume"] = clampf(float(migrated.get("music_volume", 0.8)), 0.0, 1.0)
-	migrated["sfx_volume"] = clampf(float(migrated.get("sfx_volume", 0.9)), 0.0, 1.0)
-
 	return migrated
 
 func update_profile(patch: Dictionary) -> bool:
@@ -298,11 +267,7 @@ func export_settings_json(file_path: String) -> bool:
 		"master_volume": float(prof.get("master_volume", 1.0)),
 		"music_volume": float(prof.get("music_volume", 0.8)),
 		"sfx_volume": float(prof.get("sfx_volume", 0.9)),
-		"sfx_muted": bool(prof.get("sfx_muted", false)),
-		"music_muted": bool(prof.get("music_muted", false)),
 		"animation_speed": float(prof.get("animation_speed", 1.0)),
-		"ui_scale": normalize_ui_scale(prof.get("ui_scale", 1.0)),
-		"reduced_motion": bool(prof.get("reduced_motion", false)),
 		"colorblind_mode": bool(prof.get("colorblind_mode", false)),
 		"last_selected_game": str(prof.get("last_selected_game", "uno")),
 		"swipe_throw_enabled": bool(prof.get("swipe_throw_enabled", true))
@@ -330,8 +295,7 @@ func import_settings_json(file_path: String) -> bool:
 		"quality_preset", "view_mode", "card_skin", "bot_speed",
 		"turn_url", "turn_username", "turn_credential", "language",
 		"location_id", "jukebox_mode", "keybinds", "master_volume",
-		"music_volume", "sfx_volume", "sfx_muted", "music_muted",
-		"animation_speed", "ui_scale", "reduced_motion", "colorblind_mode",
+		"music_volume", "sfx_volume", "animation_speed", "colorblind_mode",
 		"last_selected_game", "swipe_throw_enabled", "tunnel_url_override"
 	]
 	var patch := {}

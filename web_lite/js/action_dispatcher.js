@@ -210,12 +210,6 @@ export class ActionDispatcher {
     this.transport.send(envelope);
     return { success: true, message: envelope };
   }
-
-  dispatchRematchReady(ready = true) {
-    const envelope = this.frameEnvelope('ACTION_REMATCH_READY', { ready: Boolean(ready) });
-    this.transport.send(envelope);
-    return { success: true, message: envelope };
-  }
 }
 
 export default ActionDispatcher;
