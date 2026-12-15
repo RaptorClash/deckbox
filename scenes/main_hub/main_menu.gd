@@ -27,6 +27,8 @@ const KeybindServiceScript = preload("res://core/input/keybind_service.gd")
 const AudioControlsScript = preload("res://core/qol/audio_controls.gd")
 const RulesBookDialogScript = preload("res://scenes/components/rules_book_dialog.gd")
 const UnoGameScene = preload("res://games/uno/ui/uno_game.tscn")
+const WizardGameScene = preload("res://games/wizard/ui/wizard_game.tscn")
+const WizardHouseRulesScript = preload("res://games/wizard/wizard_house_rules.gd")
 const CardMeshScene = preload("res://assets/3d/card_rounded.glb")
 
 const TABLE_SCENES: Dictionary = {
@@ -76,6 +78,12 @@ var _active_settings_subtab: String = "design"
 var _active_match_setup_subtab: String = "general"
 var _online_tunnel_expanded: bool = false
 var _hero_game_id: String = "uno"
+var _wizard_rules_panel: PanelContainer = null
+var _wizard_rule_checks: Dictionary = {}
+var _wizard_round_mode_opt: OptionButton = null
+var _wizard_custom_rounds_spin: SpinBox = null
+var _wizard_conflict_banner: PanelContainer = null
+var _wizard_conflict_label: Label = null
 
 const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
 
@@ -437,6 +445,7 @@ func _wire_mockup_signals() -> void:
 		uno_rules_btn.pressed.connect(func(): open_game_rules(get_hero_game_id()))
 	_connect_btn(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox/BtnRow/GridSelectUnoBtn", func(): select_game("uno"))
 	_connect_btn(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox/BtnRow/GridUnoRulesBtn", func(): open_game_rules("uno"))
+	_setup_wizard_gallery_card()
 	if match_rules_btn != null:
 		match_rules_btn.pressed.connect(open_selected_game_rules)
 	if wizard_mode_btn != null:
@@ -600,6 +609,7 @@ func select_game(game_id: String) -> bool:
 			_profile_svc.update_profile({ "last_selected_game": gid })
 		refresh_hero_card()
 	_refresh_deck_option()
+	_sync_setup_ui_for_selected_game()
 	if game_selector_view != null:
 		game_selector_view.visible = false
 	if match_setup_view != null:
@@ -1201,7 +1211,7 @@ func apply_language() -> void:
 	_set_rel_text(gg + "WizardCard/CardBox/Badge", "gallery.wizard_badge")
 	_set_rel_text(gg + "WizardCard/CardBox/Title", "gallery.wizard_title")
 	_set_rel_text(gg + "WizardCard/CardBox/Desc", "gallery.wizard_desc")
-	_set_rel_text(gg + "WizardCard/CardBox/SoonBtn", "gallery.soon_btn")
+	_set_rel_text(gg + "WizardCard/CardBox/SoonBtn", "gallery.wizard_select_btn")
 	_set_rel_text(gg + "DoppelkopfCard/CardBox/Badge", "gallery.doko_badge")
 	_set_rel_text(gg + "DoppelkopfCard/CardBox/Title", "gallery.doko_title")
 	_set_rel_text(gg + "DoppelkopfCard/CardBox/Desc", "gallery.doko_desc")
@@ -2200,7 +2210,7 @@ func start_lan_host(http_port: int = ConstantsScript.DEFAULT_PORT, ws_port: int 
 	_webrtc.initialize_session(room_code, "", true, "host")
 	_lan_discovery.start_broadcasting({
 		"room_code": room_code,
-		"game_id": "uno",
+		"game_id": _selected_game_id if not _selected_game_id.is_empty() else "uno",
 		"host_name": str(_profile_svc.get_profile().get("display_name", "DeckBox Host")),
 		"app_version": ConstantsScript.APP_VERSION,
 		"http_port": actual_http_port,
@@ -2590,6 +2600,8 @@ func _get_selected_game_display_name() -> String:
 	return I18nServiceScript.t("stats.game_uno") if gid == "uno" else gid.capitalize()
 
 func _build_rules_summary_list() -> Array[String]:
+	if _selected_game_id == "wizard":
+		return _build_wizard_rules_summary_list()
 	var summary: Array[String] = []
 	if no_mercy_check != null and no_mercy_check.button_pressed:
 		summary.append("Gnadenlos")
@@ -2824,7 +2836,7 @@ func _on_ws_packet_received(peer_id: int, envelope: Dictionary) -> void:
 				cl["requested_role"] = req_r
 			_refresh_lobby_roster_ui()
 			_broadcast_lobby_state()
-	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_JUMP_IN", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE"]:
+	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_JUMP_IN", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE", "ACTION_CHOOSE_TRUMP", "ACTION_SUBMIT_BID", "ACTION_NEXT_TRICK", "ACTION_NEXT_ROUND"]:
 		if _active_uno_view != null and _active_uno_view.has_method("execute_remote_player_action"):
 			var client: Dictionary = _connected_lobby_clients.get(peer_id, {})
 			var pid = str(client.get("player_id", str(envelope.get("sender", ""))))
@@ -2918,7 +2930,8 @@ func _gather_match_options() -> Dictionary:
 		})
 		next_seat += 1
 
-	while roster.size() < 2:
+	var min_roster := 3 if _selected_game_id == "wizard" else 2
+	while roster.size() < min_roster:
 		roster.append({
 			"player_id": "p%d" % next_seat,
 			"seat": next_seat,
@@ -2928,7 +2941,33 @@ func _gather_match_options() -> Dictionary:
 		})
 		next_seat += 1
 
+	var eff_gid := _selected_game_id if not _selected_game_id.is_empty() else "uno"
+	var t_limit_val := int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30
+	var game_rules_dict: Dictionary = {}
+	if eff_gid == "wizard":
+		game_rules_dict = _gather_wizard_rules_dict()
+		game_rules_dict["turn_time_limit"] = t_limit_val
+	else:
+		game_rules_dict = {
+			"stacking_draw_two": stack_d2_check.button_pressed if stack_d2_check != null else false,
+			"stacking_draw_four": stack_d4_check.button_pressed if stack_d4_check != null else false,
+			"jump_in": jump_in_check.button_pressed if jump_in_check != null else false,
+			"seven_zero_passing": seven_zero_check.button_pressed if seven_zero_check != null else false,
+			"draw_to_match": draw_match_check.button_pressed if draw_match_check != null else false,
+			"play_until_end": play_to_end_check.button_pressed if play_to_end_check != null else false,
+			"turn_time_limit": t_limit_val,
+			"expansion_no_mercy": no_mercy_on,
+			"expansion_flip": flip_on,
+			"progressive_stacking": no_mercy_on,
+			"mercy_hand_limit": mercy_limit,
+			"skip_everyone_enabled": no_mercy_on,
+			"discard_all_enabled": no_mercy_on,
+			"custom_cards": custom_cards_arr,
+			"custom_deck_cards": custom_deck_cards
+		}
+
 	var opts = {
+		"game_id": eff_gid,
 		"mode": "pass_and_play" if (mode == "pass_and_play" or human_names.size() > 1) else "solo",
 		"player_count": roster.size(),
 		"player_name": human_names[0] if not human_names.is_empty() else str(prof.get("display_name", "Du")),
@@ -2948,24 +2987,8 @@ func _gather_match_options() -> Dictionary:
 		"colorblind_mode": cb_mode,
 		"swipe_throw_enabled": swipe_on,
 		"deck_name": selected_deck_name,
-		"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
-		"rules": {
-			"stacking_draw_two": stack_d2_check.button_pressed if stack_d2_check != null else false,
-			"stacking_draw_four": stack_d4_check.button_pressed if stack_d4_check != null else false,
-			"jump_in": jump_in_check.button_pressed if jump_in_check != null else false,
-			"seven_zero_passing": seven_zero_check.button_pressed if seven_zero_check != null else false,
-			"draw_to_match": draw_match_check.button_pressed if draw_match_check != null else false,
-			"play_until_end": play_to_end_check.button_pressed if play_to_end_check != null else false,
-			"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
-			"expansion_no_mercy": no_mercy_on,
-			"expansion_flip": flip_on,
-			"progressive_stacking": no_mercy_on,
-			"mercy_hand_limit": mercy_limit,
-			"skip_everyone_enabled": no_mercy_on,
-			"discard_all_enabled": no_mercy_on,
-			"custom_cards": custom_cards_arr,
-			"custom_deck_cards": custom_deck_cards
-		}
+		"turn_time_limit": t_limit_val,
+		"rules": game_rules_dict
 	}
 	if _is_hosting and not _last_host_info.is_empty():
 		opts["join_url"] = _last_host_info.get("join_url", "")
@@ -2974,14 +2997,16 @@ func _gather_match_options() -> Dictionary:
 
 func start_uno_match(custom_options: Dictionary = {}) -> bool:
 	var opts = custom_options if not custom_options.is_empty() else _gather_match_options()
-	if active_match_host == null or UnoGameScene == null:
+	var gid := str(opts.get("game_id", _selected_game_id if not _selected_game_id.is_empty() else "uno")).to_lower()
+	var target_scene: PackedScene = WizardGameScene if gid == "wizard" else UnoGameScene
+	if active_match_host == null or target_scene == null:
 		return false
 
 	if _active_uno_view != null:
 		_active_uno_view.queue_free()
 		_active_uno_view = null
 
-	var inst = UnoGameScene.instantiate()
+	var inst = target_scene.instantiate()
 	if not (inst is Control):
 		return false
 
@@ -3212,3 +3237,204 @@ func _on_github_releases_completed(result: int, response_code: int, _headers: Pa
 
 	if updater_status_label != null:
 		updater_status_label.text = "%d Release(s) für %s gefunden (Aktuell: v%s)." % [count, plat, ConstantsScript.APP_VERSION]
+
+# --- Wizard (Zauber-Stiche) Gallery & Match Setup Integration ---
+
+func _setup_wizard_gallery_card() -> void:
+	var card_box := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/WizardCard/CardBox") as VBoxContainer
+	if card_box == null:
+		return
+	var btn := card_box.get_node_or_null("SoonBtn") as Button
+	if btn != null:
+		btn.disabled = false
+		btn.text = I18nServiceScript.t("gallery.wizard_select_btn")
+		UIThemeScript.apply_primary_button(btn, active_ui_style)
+		if not btn.pressed.is_connected(_on_wizard_card_selected):
+			btn.pressed.connect(_on_wizard_card_selected)
+	if card_box.get_node_or_null("GridWizardRulesBtn") == null:
+		var r_btn := Button.new()
+		r_btn.name = "GridWizardRulesBtn"
+		r_btn.custom_minimum_size = Vector2(0, 34)
+		r_btn.text = I18nServiceScript.t("ui.rules.btn")
+		UIThemeScript.apply_secondary_button(r_btn, active_ui_style)
+		r_btn.pressed.connect(func(): open_game_rules("wizard"))
+		card_box.add_child(r_btn)
+
+func _on_wizard_card_selected() -> void:
+	select_game("wizard")
+
+func _ensure_wizard_rules_setup_panel() -> void:
+	if _wizard_rules_panel != null or modes_rules_split_box == null:
+		return
+	_wizard_rules_panel = PanelContainer.new()
+	_wizard_rules_panel.name = "WizardRulesPanel"
+	_wizard_rules_panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	_wizard_rules_panel.visible = false
+	_wizard_rules_panel.add_theme_stylebox_override("panel", UIThemeScript.make_card_panel(active_ui_style, false, 12))
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	var hdr := Label.new()
+	hdr.text = "🧙 Zauber-Stiche Hausregeln (Optional — Standard = Offiziell)"
+	hdr.add_theme_font_size_override("font_size", 15)
+	vbox.add_child(hdr)
+
+	var round_row := HBoxContainer.new()
+	round_row.add_theme_constant_override("separation", 8)
+	var rm_lbl := Label.new()
+	rm_lbl.text = "Runden-Modus:"
+	rm_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	round_row.add_child(rm_lbl)
+
+	_wizard_round_mode_opt = OptionButton.new()
+	_wizard_round_mode_opt.custom_minimum_size = Vector2(180, 32)
+	var rm_items := [
+		["Voll (60 ÷ Spieler)", "full"],
+		["Kurz (10 Runden)", "short_10"],
+		["Schnell (5 Runden)", "fast_5"],
+		["Eigene Rundenzahl", "custom"]
+	]
+	for idx in range(rm_items.size()):
+		_wizard_round_mode_opt.add_item(str(rm_items[idx][0]), idx)
+		_wizard_round_mode_opt.set_item_metadata(idx, str(rm_items[idx][1]))
+	_wizard_round_mode_opt.select(0)
+	_wizard_round_mode_opt.item_selected.connect(func(_i: int):
+		if _wizard_custom_rounds_spin != null:
+			_wizard_custom_rounds_spin.visible = (_get_selected_meta(_wizard_round_mode_opt, "full") == "custom")
+		_refresh_wizard_conflict_banner()
+		_update_active_rules_summary()
+	)
+	round_row.add_child(_wizard_round_mode_opt)
+
+	_wizard_custom_rounds_spin = SpinBox.new()
+	_wizard_custom_rounds_spin.min_value = 1
+	_wizard_custom_rounds_spin.max_value = 20
+	_wizard_custom_rounds_spin.value = 10
+	_wizard_custom_rounds_spin.visible = false
+	_wizard_custom_rounds_spin.value_changed.connect(func(_v: float): _update_active_rules_summary())
+	round_row.add_child(_wizard_custom_rounds_spin)
+	vbox.add_child(round_row)
+
+	var toggles := [
+		["forbidden_bid_sum", "Verbotene Ansage (Stich-Summe ≠ Rundenzahl)"],
+		["jester_last_wins", "Narren-Regel: Letzter Narr gewinnt (statt Erster)"],
+		["wizard_last_wins", "Zauberer-Regel: Letzter Zauberer übertrumpft vorherige"],
+		["secret_bidding", "Verdeckte Ansage (alle bieten gleichzeitig geheim)"],
+		["blind_first_round", "Erste Runde blind (Stirnkarte — nur Gegner sichtbar)"],
+		["wizard_trump_allow_none", "Zauberer-Trumpf: Geber darf auch 'Kein Trumpf' wählen"],
+		["no_trump_game", "Ohne Trumpf spielen (gesamte Partie trumpffrei)"],
+		["double_zero_bonus", "Doppelter Null-Bonus (+40 statt +20 bei 0 Stichen)"],
+		["manual_trick_advance", "Manuelles Weiterklicken nach jedem Stich"]
+	]
+	for t in toggles:
+		var chk := CheckBox.new()
+		chk.text = str(t[1])
+		chk.button_pressed = false
+		chk.toggled.connect(func(_on: bool):
+			_refresh_wizard_conflict_banner()
+			_update_active_rules_summary()
+		)
+		_wizard_rule_checks[str(t[0])] = chk
+		vbox.add_child(chk)
+
+	_wizard_conflict_banner = PanelContainer.new()
+	_wizard_conflict_banner.visible = false
+	_wizard_conflict_banner.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.28, 0.14, 0.04, 0.92), Color(1.0, 0.62, 0.20, 0.95), 8, 8))
+	_wizard_conflict_label = Label.new()
+	_wizard_conflict_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wizard_conflict_label.add_theme_font_size_override("font_size", 12)
+	_wizard_conflict_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+	_wizard_conflict_banner.add_child(_wizard_conflict_label)
+	vbox.add_child(_wizard_conflict_banner)
+
+	_wizard_rules_panel.add_child(vbox)
+	modes_rules_split_box.add_child(_wizard_rules_panel)
+
+func _sync_setup_ui_for_selected_game() -> void:
+	_ensure_wizard_rules_setup_panel()
+	var is_wiz := (_selected_game_id == "wizard")
+	var modes_card := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard") as Control
+	var rules_card := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard") as Control
+	if modes_card != null:
+		modes_card.visible = not is_wiz
+	if rules_card != null:
+		rules_card.visible = not is_wiz
+	if _wizard_rules_panel != null:
+		_wizard_rules_panel.visible = is_wiz
+
+	if player_count_spin != null:
+		_syncing_counts = true
+		if is_wiz:
+			player_count_spin.min_value = 3
+			player_count_spin.max_value = 6
+			var cur_p := clampi(int(player_count_spin.value), 3, 6)
+			player_count_spin.value = float(cur_p)
+			if human_count_spin != null and bot_count_spin != null:
+				var h := clampi(int(human_count_spin.value), 1, cur_p)
+				human_count_spin.value = float(h)
+				bot_count_spin.value = float(cur_p - h)
+		else:
+			player_count_spin.min_value = 2
+			player_count_spin.max_value = 32
+		_syncing_counts = false
+	if is_wiz:
+		_refresh_wizard_conflict_banner()
+
+func _gather_wizard_rules_dict() -> Dictionary:
+	var d := WizardHouseRulesScript.get_defaults()
+	for k in _wizard_rule_checks.keys():
+		var chk: CheckBox = _wizard_rule_checks[k]
+		if chk != null:
+			d[k] = chk.button_pressed
+	if _wizard_round_mode_opt != null:
+		d["round_mode"] = _get_selected_meta(_wizard_round_mode_opt, "full")
+	if _wizard_custom_rounds_spin != null:
+		d["custom_rounds"] = int(_wizard_custom_rounds_spin.value)
+	return d
+
+func _refresh_wizard_conflict_banner() -> void:
+	if _wizard_conflict_banner == null or _wizard_conflict_label == null:
+		return
+	var conflicts: Array[Dictionary] = WizardHouseRulesScript.detect_conflicts(_gather_wizard_rules_dict())
+	if conflicts.is_empty():
+		_wizard_conflict_banner.visible = false
+		_wizard_conflict_label.text = ""
+		return
+	var msgs: Array[String] = []
+	for c in conflicts:
+		var prefix := "⚠️ Konflikt: " if str(c.get("severity", "")) == "conflict" else "ℹ️ Hinweis: "
+		var msg_key := str(c.get("message_key", ""))
+		var txt := I18nServiceScript.t(msg_key)
+		if txt == msg_key:
+			txt = str(c.get("fallback", msg_key))
+		msgs.append(prefix + txt)
+	_wizard_conflict_label.text = "\n".join(msgs)
+	_wizard_conflict_banner.visible = true
+
+func _build_wizard_rules_summary_list() -> Array[String]:
+	var d := _gather_wizard_rules_dict()
+	var summary: Array[String] = []
+	var rm := str(d.get("round_mode", "full"))
+	if rm != "full":
+		summary.append("Runden: %s" % rm)
+	if bool(d.get("forbidden_bid_sum", false)):
+		summary.append("Verbotene Ansage")
+	if bool(d.get("jester_last_wins", false)):
+		summary.append("Letzter Narr")
+	if bool(d.get("wizard_last_wins", false)):
+		summary.append("Letzter Zauberer")
+	if bool(d.get("secret_bidding", false)):
+		summary.append("Verdeckte Ansage")
+	if bool(d.get("blind_first_round", false)):
+		summary.append("1. Runde blind")
+	if bool(d.get("wizard_trump_allow_none", false)):
+		summary.append("Zauberer→Kein Trumpf")
+	if bool(d.get("no_trump_game", false)):
+		summary.append("Ohne Trumpf")
+	if bool(d.get("double_zero_bonus", false)):
+		summary.append("+40 Null-Bonus")
+	if bool(d.get("manual_trick_advance", false)):
+		summary.append("Manuell weiter")
+	if summary.is_empty():
+		summary.append("Offizielle Regeln")
+	return summary

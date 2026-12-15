@@ -168,8 +168,12 @@ func test_rules_button_shown_only_for_implemented_games_with_rules() -> void:
 
 	var wizard_card = menu.games_grid.get_node_or_null("WizardCard")
 	var doko_card = menu.games_grid.get_node_or_null("DoppelkopfCard")
-	assert_null(wizard_card.find_child("*Rules*", true, false), "Unimplemented Wizard must NOT have rules button")
+	assert_not_null(wizard_card.find_child("*Rules*", true, false), "Implemented Wizard must have a rules button")
 	assert_null(doko_card.find_child("*Rules*", true, false), "Unimplemented Doppelkopf must NOT have rules button")
+
+	menu.select_game("wizard")
+	assert_true(menu.open_selected_game_rules(), "Selected Wizard game must open RulesBookDialog")
+	assert_true(menu._rules_dialog.visible)
 
 	menu.select_game("uno")
 	assert_true(menu.open_selected_game_rules(), "Selected UNO game must open RulesBookDialog")

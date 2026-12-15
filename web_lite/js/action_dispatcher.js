@@ -53,6 +53,13 @@ export class ActionDispatcher {
       return { valid: false, error: 'CARD_NOT_IN_HAND' };
     }
 
+    if (state.gameId === 'wizard') {
+      if (card.playable === false) {
+        return { valid: false, error: 'CARD_NOT_PLAYABLE' };
+      }
+      return { valid: true, card };
+    }
+
     // Check playability
     const isWild = (card.color === 'wild');
     if (!isWild && state.topDiscard) {
@@ -207,6 +214,37 @@ export class ActionDispatcher {
       return { success: false, error: 'CARD_NOT_IN_HAND' };
     }
     const envelope = this.frameEnvelope('ACTION_JUMP_IN', { card_id: cardId });
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchSubmitBid(bid) {
+    const n = Number(bid);
+    if (!Number.isInteger(n) || n < 0) {
+      return { success: false, error: 'INVALID_BID' };
+    }
+    const envelope = this.frameEnvelope('ACTION_SUBMIT_BID', { bid: n });
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchChooseTrump(chosenColor) {
+    if (!chosenColor || typeof chosenColor !== 'string') {
+      return { success: false, error: 'INVALID_TRUMP_COLOR' };
+    }
+    const envelope = this.frameEnvelope('ACTION_CHOOSE_TRUMP', { chosen_color: chosenColor.toLowerCase() });
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchNextTrick() {
+    const envelope = this.frameEnvelope('ACTION_NEXT_TRICK', {});
+    this.transport.send(envelope);
+    return { success: true, message: envelope };
+  }
+
+  dispatchNextRound() {
+    const envelope = this.frameEnvelope('ACTION_NEXT_ROUND', {});
     this.transport.send(envelope);
     return { success: true, message: envelope };
   }

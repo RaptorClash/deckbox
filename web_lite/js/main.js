@@ -453,6 +453,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
       return;
     }
+    if (state.gameId === 'wizard') {
+      actionDispatcher.dispatchPlayCard(card.id, null, throwVector);
+      return;
+    }
     if (card.color === 'wild') {
       chosenWildCardId = card.id;
       pendingWildThrowVector = throwVector;
@@ -908,9 +912,34 @@ window.addEventListener('DOMContentLoaded', async () => {
       btnDrawEl.classList.toggle('btn--draw-highlight', Boolean(state.isMyTurn && playableCount === 0 && state.status === 'in_progress'));
     }
 
-    // 2. Discard Pile (Layered Organic Stack using Synced Placement)
+    const isWizard = (state.gameId === 'wizard');
+    const btnWizardLayout = document.getElementById('btn-wizard-layout');
+    const btnWizardBlock = document.getElementById('btn-wizard-block');
+    if (btnWizardLayout) {
+      btnWizardLayout.classList.toggle('btn-header-icon--hidden', !isWizard);
+      btnWizardLayout.textContent = state.wizardTrickLayout === 'slots' ? '◯ Kreis' : '▤ Reihe';
+    }
+    if (btnWizardBlock) {
+      btnWizardBlock.classList.toggle('btn-header-icon--hidden', !isWizard);
+    }
+    const btnUnoEl = document.getElementById('btn-uno');
+    if (btnUnoEl) btnUnoEl.hidden = isWizard;
+    if (btnDrawEl) btnDrawEl.hidden = isWizard;
+
+    if (isWizard) {
+      renderWizardTableExtensions(state);
+    } else {
+      const tp = document.getElementById('wizard-trump-picker');
+      const bb = document.getElementById('wizard-bid-bar');
+      const nt = document.getElementById('wizard-next-trick-bar');
+      if (tp) tp.hidden = true;
+      if (bb) bb.hidden = true;
+      if (nt) nt.hidden = true;
+    }
+
+    // 2. Discard Pile (UNO stack OR Wizard Side-by-Side Trick)
     const discardContainer = document.getElementById('discard-pile-container');
-    if (discardContainer) {
+    if (discardContainer && !isWizard) {
       const stack = Array.isArray(state.recentDiscards) && state.recentDiscards.length > 0
         ? state.recentDiscards.slice(-5)
         : (state.topDiscard ? [state.topDiscard] : []);
@@ -1045,6 +1074,201 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (btnCloseFlipBacks) {
     btnCloseFlipBacks.addEventListener('click', () => closeDialog(document.getElementById('flip-backs-modal')));
   }
+
+  function renderWizardTableExtensions(state) {
+    const activeColorEl = document.getElementById('active-color-pill');
+    if (activeColorEl) {
+      const info = COLOR_LABELS_DE[String(state.trumpSuit || '').toLowerCase()];
+      const trumpTxt = info ? `${info.sym} ${info.label}` : 'Kein Trumpf';
+      activeColorEl.textContent = `R${state.roundNumber}/${state.totalRounds} · ${trumpTxt} · Stich ${state.trickNumber}`;
+    }
+
+    // Side-by-Side Trick Arena (Default: trick-row; toggleable to trick-slots)
+    const discardContainer = document.getElementById('discard-pile-container');
+    if (discardContainer) {
+      discardContainer.replaceChildren();
+      const trick = Array.isArray(state.currentTrick) ? state.currentTrick : [];
+      const wrap = document.createElement('div');
+      wrap.classList.add(state.wizardTrickLayout === 'slots' ? 'trick-slots' : 'trick-row');
+      const pCount = Math.max(3, (state.players || []).length);
+      const mySeat = Number(state.mySeat ?? 0);
+
+      trick.forEach((entry, idx) => {
+        if (!entry || !entry.card) return;
+        const isWinning = (idx === state.winningTrickIndex) || Boolean(entry.is_winning);
+        const slot = document.createElement('div');
+        slot.classList.add('trick-slot');
+        if (isWinning) slot.classList.add('trick-slot--winning');
+
+        const cardEl = cardRenderer.renderCard(entry.card, { isPlayable: false, isWinning });
+        const pl = entry.card.placement || {};
+        const yaw = Number.isFinite(Number(pl.yaw_deg)) ? Number(pl.yaw_deg) : 0;
+        cardEl.style.transform = `rotate(${yaw.toFixed(1)}deg)`;
+        slot.appendChild(cardEl);
+
+        const lbl = document.createElement('span');
+        lbl.classList.add('trick-slot__name');
+        lbl.textContent = entry.player_name || `P${entry.seat}`;
+        slot.appendChild(lbl);
+
+        if (state.wizardTrickLayout === 'slots') {
+          const rel = ((Number(entry.seat ?? idx) - mySeat) % pCount + pCount) % pCount;
+          const ang = Math.PI * 0.5 + (rel * Math.PI * 2) / pCount;
+          slot.style.position = 'absolute';
+          slot.style.left = `${50 + Math.cos(ang) * 34}%`;
+          slot.style.top = `${50 + Math.sin(ang) * 34}%`;
+          slot.style.transform = 'translate(-50%, -50%)';
+        }
+        wrap.appendChild(slot);
+      });
+      discardContainer.appendChild(wrap);
+    }
+
+    // Flipped Trump Card next to Draw Deck
+    const drawDeckContainer = document.getElementById('draw-deck-container');
+    if (drawDeckContainer && state.trumpCard) {
+      const trumpWrap = document.createElement('div');
+      trumpWrap.className = 'wizard-trump-preview';
+      const tCardEl = cardRenderer.renderCard(state.trumpCard, { isPlayable: false });
+      trumpWrap.appendChild(tCardEl);
+      drawDeckContainer.appendChild(trumpWrap);
+    }
+
+    const isPlayer = roleController.getRole() === 'player';
+    const tp = document.getElementById('wizard-trump-picker');
+    if (tp) {
+      tp.hidden = !(isPlayer && state.isMyTurn && state.phase === 'choosing_trump');
+      const noneBtn = document.getElementById('btn-trump-none');
+      if (noneBtn) noneBtn.hidden = !state.wizardTrumpAllowNone;
+    }
+
+    const bb = document.getElementById('wizard-bid-bar');
+    if (bb) {
+      const allowSecret = state.secretBiddingActive && state.myBid < 0;
+      const showBid = isPlayer && state.phase === 'bidding' && (state.isMyTurn || allowSecret);
+      bb.hidden = !showBid;
+      if (showBid) {
+        const btnsEl = document.getElementById('wizard-bid-buttons');
+        const hintEl = document.getElementById('wizard-bid-hint');
+        if (btnsEl) {
+          btnsEl.replaceChildren();
+          for (let b = 0; b <= state.roundNumber; b++) {
+            const bBtn = document.createElement('button');
+            bBtn.type = 'button';
+            bBtn.className = 'btn-bid-num';
+            bBtn.textContent = String(b);
+            if (b === state.forbiddenBid) {
+              bBtn.disabled = true;
+              bBtn.classList.add('btn-bid-num--forbidden');
+            } else {
+              bBtn.addEventListener('click', () => actionDispatcher.dispatchSubmitBid(b));
+            }
+            btnsEl.appendChild(bBtn);
+          }
+        }
+        if (hintEl) {
+          hintEl.textContent = state.forbiddenBid >= 0
+            ? `Ansage ${state.forbiddenBid} verboten (Summe ≠ ${state.roundNumber})`
+            : (state.secretBiddingActive ? 'Verdeckte Ansage: Alle wählen gleichzeitig.' : '');
+        }
+      }
+    }
+
+    const nt = document.getElementById('wizard-next-trick-bar');
+    if (nt) {
+      const showNextTrick = (state.phase === 'trick_resolve' && state.manualTrickAdvance);
+      const showNextRound = (state.phase === 'round_summary');
+      nt.hidden = !(showNextTrick || showNextRound);
+      const wLbl = document.getElementById('wizard-trick-winner-lbl');
+      const bNextT = document.getElementById('btn-wizard-next-trick');
+      const bNextR = document.getElementById('btn-wizard-next-round');
+      if (bNextT) bNextT.hidden = !showNextTrick;
+      if (bNextR) bNextR.hidden = !showNextRound;
+      if (wLbl) {
+        if (showNextTrick) {
+          const wp = (state.players || []).find(p => p.seat === state.lastTrickWinnerSeat);
+          wLbl.textContent = `👑 ${wp ? wp.name : 'Spieler'} gewinnt den Stich!`;
+        } else if (showNextRound) {
+          wLbl.textContent = `Runde ${state.roundNumber}/${state.totalRounds} beendet!`;
+        }
+      }
+    }
+  }
+
+  function renderWizardBlockModal(state) {
+    const body = document.getElementById('wizard-block-body');
+    if (!body) return;
+    body.replaceChildren();
+    const table = document.createElement('table');
+    table.className = 'wizard-block-table';
+    const thead = document.createElement('thead');
+    const hdrRow = document.createElement('tr');
+    const thR = document.createElement('th');
+    thR.textContent = 'Runde';
+    hdrRow.appendChild(thR);
+    const players = state.players || [];
+    for (const p of players) {
+      const th = document.createElement('th');
+      th.textContent = `${p.name} (${p.score ?? 0})`;
+      hdrRow.appendChild(th);
+    }
+    thead.appendChild(hdrRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    const rounds = state.scoreboard?.rounds || [];
+    for (const r of rounds) {
+      const tr = document.createElement('tr');
+      const tdR = document.createElement('td');
+      tdR.textContent = `R${r.round}`;
+      tr.appendChild(tdR);
+      for (const p of players) {
+        const pid = p.id || `p${p.seat}`;
+        const ent = (r.entries && r.entries[pid]) || {};
+        const td = document.createElement('td');
+        const d = Number(ent.delta ?? 0);
+        td.textContent = `${ent.won ?? 0}/${ent.bid ?? 0} (${d >= 0 ? '+' : ''}${d}) → ${ent.total ?? 0}`;
+        td.className = d > 0 ? 'block-cell--pos' : 'block-cell--neg';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    body.appendChild(table);
+  }
+
+  const btnWizardLayout = document.getElementById('btn-wizard-layout');
+  if (btnWizardLayout) {
+    btnWizardLayout.addEventListener('click', () => {
+      const cur = stateStore.getState().wizardTrickLayout;
+      stateStore.setWizardTrickLayout(cur === 'slots' ? 'row' : 'slots');
+    });
+  }
+  const btnWizardBlock = document.getElementById('btn-wizard-block');
+  if (btnWizardBlock) {
+    btnWizardBlock.addEventListener('click', () => {
+      renderWizardBlockModal(stateStore.getState());
+      openDialog(document.getElementById('wizard-block-modal'));
+    });
+  }
+  const btnCloseWizardBlock = document.getElementById('btn-close-wizard-block');
+  if (btnCloseWizardBlock) {
+    btnCloseWizardBlock.addEventListener('click', () => closeDialog(document.getElementById('wizard-block-modal')));
+  }
+  const btnWizardNextTrick = document.getElementById('btn-wizard-next-trick');
+  if (btnWizardNextTrick) {
+    btnWizardNextTrick.addEventListener('click', () => actionDispatcher.dispatchNextTrick());
+  }
+  const btnWizardNextRound = document.getElementById('btn-wizard-next-round');
+  if (btnWizardNextRound) {
+    btnWizardNextRound.addEventListener('click', () => actionDispatcher.dispatchNextRound());
+  }
+  document.querySelectorAll('.btn-trump-pick').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = btn.getAttribute('data-trump');
+      if (t) actionDispatcher.dispatchChooseTrump(t);
+    });
+  });
   const drawDeckEl = document.getElementById('draw-deck-container');
   if (drawDeckEl) {
     drawDeckEl.addEventListener('click', () => {

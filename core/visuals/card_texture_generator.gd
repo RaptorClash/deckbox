@@ -229,7 +229,7 @@ static func apply_card_materials_to_mesh(card_root: Node, card_data: Dictionary,
 		var b_val = str(back_card_data.get("value", back_card_data.get("name", "?"))).to_lower()
 		back_tex = get_card_front_texture(back_card_data, skin, colorblind)
 		back_key = "OPP|%s|%s|%s" % [b_col, b_val, "cb1" if colorblind else "cb0"]
-		back_special = (b_col == "wild" or b_val in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip"])
+		back_special = (b_col == "wild" or b_val in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip", "wizard", "jester"])
 	else:
 		back_tex = get_card_back_texture(skin)
 		back_key = "BACK"
@@ -244,7 +244,7 @@ static func apply_card_materials_to_mesh(card_root: Node, card_data: Dictionary,
 		if not CLASSIC_COLORS.has(chosen_col) or chosen_col == "wild":
 			chosen_col = ""
 		var val_name = str(card_data.get("value", card_data.get("name", "?"))).to_lower()
-		var is_special = (col_name == "wild" or val_name in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip"])
+		var is_special = (col_name == "wild" or val_name in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip", "wizard", "jester"])
 		var front_tex = get_card_front_texture(card_data, skin, colorblind)
 		front_mat = _get_or_create_material(skin, "%s:%s|%s|%s" % [col_name, chosen_col, val_name, "cb1" if colorblind else "cb0"], is_special, front_tex, true)
 
@@ -512,8 +512,12 @@ static func _get_corner_label(val_name: String) -> String:
 		"flip": return "FL"
 		"custom_shield": return "0"
 		"custom_swap": return "SW"
-		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
+		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13":
 			return val_name
+		"wizard":
+			return "W"
+		"jester":
+			return "N"
 		_:
 			return "*"
 
@@ -580,6 +584,27 @@ static func _draw_center_symbol(img: Image, val_name: String, cx: float, cy: flo
 		"wild_color_roulette", "wild_draw_color":
 			_draw_wild_ring(img, cx, cy, 22.0, 34.0)
 			_draw_text(img, "?", int(cx) - 11, int(cy) - 14, 4, fg, shadow)
+		"wizard":
+			# Arcane Wizard Star & Crown Emblem
+			var wiz_gold := Color(1.0, 0.84, 0.22, 1.0)
+			var wiz_violet := Color(0.68, 0.36, 1.0, 1.0)
+			_draw_ring(img, cx, cy, 28.0, 35.0, wiz_violet)
+			_draw_thick_segment(img, Vector2(cx - 26.0, cy), Vector2(cx + 26.0, cy), 4.0, wiz_gold)
+			_draw_thick_segment(img, Vector2(cx, cy - 30.0), Vector2(cx, cy + 30.0), 4.0, wiz_gold)
+			_draw_thick_segment(img, Vector2(cx - 19.0, cy - 19.0), Vector2(cx + 19.0, cy + 19.0), 3.0, wiz_gold)
+			_draw_thick_segment(img, Vector2(cx - 19.0, cy + 19.0), Vector2(cx + 19.0, cy - 19.0), 3.0, wiz_gold)
+			_draw_text(img, "W", int(cx) - 14, int(cy) - 20, 6, Color(1.0, 0.96, 0.84), shadow)
+		"jester":
+			# Jester Diamond Crown & Bells Emblem
+			var jes_cyan := Color(0.28, 0.86, 0.98, 1.0)
+			var jes_silver := Color(0.88, 0.92, 0.98, 1.0)
+			_draw_thick_segment(img, Vector2(cx, cy - 30.0), Vector2(cx + 26.0, cy), 4.5, jes_cyan)
+			_draw_thick_segment(img, Vector2(cx + 26.0, cy), Vector2(cx, cy + 30.0), 4.5, jes_cyan)
+			_draw_thick_segment(img, Vector2(cx, cy + 30.0), Vector2(cx - 26.0, cy), 4.5, jes_cyan)
+			_draw_thick_segment(img, Vector2(cx - 26.0, cy), Vector2(cx, cy - 30.0), 4.5, jes_cyan)
+			_draw_ring(img, cx - 22.0, cy - 16.0, 2.0, 6.0, jes_silver)
+			_draw_ring(img, cx + 22.0, cy - 16.0, 2.0, 6.0, jes_silver)
+			_draw_text(img, "N", int(cx) - 14, int(cy) - 20, 6, jes_silver, shadow)
 		_:
 			if val_name.begins_with("custom_draw_"):
 				var amt = "+" + val_name.substr(12)
@@ -597,6 +622,8 @@ static func _draw_center_symbol(img: Image, val_name: String, cx: float, cy: flo
 				if val_name == "6" or val_name == "9":
 					_draw_thick_segment(img, Vector2(cx - 18.0, cy + 42.0) + Vector2(2, 3), Vector2(cx + 18.0, cy + 42.0) + Vector2(2, 3), 3.2, shadow)
 					_draw_thick_segment(img, Vector2(cx - 18.0, cy + 42.0), Vector2(cx + 18.0, cy + 42.0), 3.2, fg)
+			elif val_name in ["10", "11", "12", "13"]:
+				_draw_text(img, val_name, int(cx) - 36, int(cy) - 24, 7, fg, shadow)
 			else:
 				_draw_text(img, "*", int(cx) - 22, int(cy) - 31, 9, fg, shadow)
 

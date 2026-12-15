@@ -18,6 +18,9 @@ export const COLOR_SYMBOLS = {
 export const VALUE_LABELS = {
   '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
   '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
+  '10': '10', '11': '11', '12': '12', '13': '13',
+  'wizard': '🧙',
+  'jester': '🃏',
   'skip': '⊘',
   'skip_everyone': '⏭',
   'reverse': '⇄',
@@ -55,15 +58,30 @@ export class CardRenderer {
     // Masked opponent card handling (strict anti-leak)
     if (card.masked === true || card.masked === 'true' || card.masked === 1) {
       cardEl.classList.add('card--masked', 'card--back');
-      cardEl.setAttribute('role', 'img');
+      if (card.blind_own === true) {
+        cardEl.classList.add('card--blind-own');
+        if (card.id) cardEl.setAttribute('data-card-id', String(card.id));
+        const blindPlayable = Boolean(card.playable || renderOptions.isPlayable);
+        if (blindPlayable) {
+          cardEl.classList.add('card--playable');
+          cardEl.setAttribute('role', 'button');
+          cardEl.setAttribute('tabindex', '0');
+          cardEl.setAttribute('aria-disabled', 'false');
+          if (typeof renderOptions.onClick === 'function') {
+            cardEl.addEventListener('click', (e) => renderOptions.onClick(card, e));
+          }
+        }
+      } else {
+        cardEl.setAttribute('role', 'img');
+      }
       cardEl.setAttribute('aria-label', 'Card (Face Down)');
 
       const backLogo = doc.createElement('div');
       backLogo.classList.add('card__back-logo');
-      backLogo.textContent = 'DeckBox';
+      backLogo.textContent = card.blind_own === true ? '?' : 'DeckBox';
       cardEl.appendChild(backLogo);
 
-      // NEVER attach card id, value, or color attributes to masked cards
+      // NEVER attach color or value attributes to masked cards
       return cardEl;
     }
 
@@ -83,6 +101,16 @@ export class CardRenderer {
       cardEl.setAttribute('data-chosen-color', chosenColor);
     }
     cardEl.classList.add(`card--val-${sanitizedValue}`);
+    if (sanitizedValue === 'wizard') cardEl.classList.add('card--wizard');
+    if (sanitizedValue === 'jester') cardEl.classList.add('card--jester');
+    if (renderOptions.isWinning) {
+      cardEl.classList.add('card--winning');
+      const crown = doc.createElement('span');
+      crown.classList.add('card__winning-crown');
+      crown.setAttribute('aria-label', 'Leading card');
+      crown.textContent = '👑';
+      cardEl.appendChild(crown);
+    }
 
     // Data attributes
     if (card.id) {

@@ -404,3 +404,36 @@
     font-size: 1.25rem;
   }
 }
+
+/* Wizard Card Variants, Winning Crown Highlight & Blind Round 1 */
+.card--wizard {
+  background: radial-gradient(circle at 30% 25%, #7c3aed, #311068 75%) !important;
+  border: 2px solid #ffd166 !important;
+  color: #fef08a !important;
+}
+
+.card--jester {
+  background: radial-gradient(circle at 30% 25%, #0ea5e9, #1e293b 78%) !important;
+  border: 2px solid #bae6fd !important;
+  color: #f0f9ff !important;
+}
+
+.card--winning {
+  box-shadow: 0 0 0 3px #ffd166, 0 0 24px rgba(255, 209, 102, 0.75) !important;
+  transform: translateY(-8px) scale(1.06) !important;
+  z-index: 15 !important;
+}
+
+.card__winning-crown {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.15rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+  pointer-events: none;
+}
+
+.card--blind-own {
+  border: 2px dashed #c084fc !important;
+}

@@ -133,6 +133,7 @@ static func filter_public_state(game: Object) -> Dictionary:
 
 	var pub_state = {
 		"match_id": match_id,
+		"game_id": game.get_game_id() if game.has_method("get_game_id") else "",
 		"status": status,
 		"draw_pile_count": int(draw_count),
 		"top_discard": sanitized_top,
@@ -156,6 +157,11 @@ static func filter_public_state(game: Object) -> Dictionary:
 		var rb = game.get_rules_book()
 		if rb is Dictionary and not rb.is_empty():
 			pub_state["rules_book"] = rb.duplicate(true)
+	if game.has_method("get_extra_public_state"):
+		var extra_pub = game.get_extra_public_state()
+		if extra_pub is Dictionary:
+			for k in extra_pub.keys():
+				pub_state[k] = extra_pub[k]
 
 	return pub_state
 
@@ -207,14 +213,30 @@ static func filter_player_view(game: Object, player_id: String) -> Dictionary:
 	elif "hands" in game and game.hands is Dictionary:
 		raw_hand = game.hands.get(player_id, [])
 
+	var mask_own_hand := false
+	if game.has_method("should_mask_own_hand"):
+		mask_own_hand = bool(game.should_mask_own_hand(player_id))
+
 	var sanitized_hand: Array[Dictionary] = []
 	for card in raw_hand:
 		if card is Dictionary:
 			var card_id = str(card.get("id", card.get("uid", "")))
 			var card_uid = str(card.get("uid", card.get("id", "")))
 			var is_playable = false
-			if game.has_method("is_card_playable"):
+			if game.has_method("is_card_playable_for_player"):
+				is_playable = bool(game.is_card_playable_for_player(player_id, card))
+			elif game.has_method("is_card_playable"):
 				is_playable = game.is_card_playable(card)
+
+			if mask_own_hand:
+				sanitized_hand.append({
+					"id": card_id,
+					"uid": card_uid,
+					"masked": true,
+					"blind_own": true,
+					"playable": bool(is_playable)
+				})
+				continue
 
 			var clean_card = {
 				"id": card_id,
@@ -267,4 +289,9 @@ static func filter_player_view(game: Object, player_id: String) -> Dictionary:
 					opponent_hands["seat_%d" % opp_seat] = tokens
 
 	view["opponent_hands"] = opponent_hands
+	if game.has_method("get_extra_player_view"):
+		var extra_pv = game.get_extra_player_view(player_id)
+		if extra_pv is Dictionary:
+			for k in extra_pv.keys():
+				view[k] = extra_pv[k]
 	return view

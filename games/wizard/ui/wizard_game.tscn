@@ -1,0 +1,578 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://games/wizard/ui/wizard_game.gd" id="1_wiz_script"]
+
+[node name="WizardGame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_wiz_script")
+
+[node name="TableViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="TableViewportContainer"]
+own_world_3d = true
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(1280, 720)
+render_target_update_mode = 4
+
+[node name="HudLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="OpponentsOverlay" type="Control" parent="HudLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TrickWinnerTagLayer" type="Control" parent="HudLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopLeftBar" type="HBoxContainer" parent="HudLayer"]
+clip_contents = true
+layout_mode = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 760.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="HudLayer/TopLeftBar"]
+custom_minimum_size = Vector2(82, 38)
+layout_mode = 2
+clip_text = true
+text = "← Hub"
+
+[node name="TurnPill" type="PanelContainer" parent="HudLayer/TopLeftBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TurnLabel" type="Label" parent="HudLayer/TopLeftBar/TurnPill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+clip_text = true
+text = "Runde 1 • Am Zug: Spieler 1"
+
+[node name="StatusPill" type="PanelContainer" parent="HudLayer/TopLeftBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.9
+mouse_filter = 2
+
+[node name="StatusBox" type="HBoxContainer" parent="HudLayer/TopLeftBar/StatusPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ColorDot" type="ColorRect" parent="HudLayer/TopLeftBar/StatusPill/StatusBox"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.55, 0.35, 0.9, 1)
+
+[node name="ActiveColorLabel" type="Label" parent="HudLayer/TopLeftBar/StatusPill/StatusBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+clip_text = true
+text = "Trumpf: KEINER • Stich 1/1"
+
+[node name="HostRosterPanel" type="PanelContainer" parent="HudLayer"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 66.0
+offset_right = 640.0
+offset_bottom = 104.0
+mouse_filter = 2
+
+[node name="HostRosterFlow" type="HFlowContainer" parent="HudLayer/HostRosterPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="TopRightControls" type="HBoxContainer" parent="HudLayer"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -580.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 58.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="ScoreboardBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
+clip_text = true
+text = "📜 Block"
+
+[node name="LayoutToggleBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(114, 38)
+layout_mode = 2
+clip_text = true
+text = "◯ Kreis"
+
+[node name="RulesBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(90, 38)
+layout_mode = 2
+clip_text = true
+text = "? Regeln"
+
+[node name="ViewModeQuickBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(116, 38)
+layout_mode = 2
+clip_text = true
+text = "Full 3D"
+
+[node name="SettingsToggleBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
+clip_text = true
+text = "⚙ Opt."
+
+[node name="QuickSettingsDrawer" type="PanelContainer" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -336.0
+offset_top = 66.0
+offset_right = -16.0
+offset_bottom = 450.0
+grow_horizontal = 0
+
+[node name="DrawerBox" type="VBoxContainer" parent="HudLayer/QuickSettingsDrawer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DrawerTitle" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Tisch & Darstellung"
+
+[node name="ViewModeRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/ViewModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ansicht:"
+
+[node name="ViewModeOption" type="OptionButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox/ViewModeRow"]
+custom_minimum_size = Vector2(165, 34)
+layout_mode = 2
+
+[node name="TrickLayoutRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/TrickLayoutRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Stich-Ablage:"
+
+[node name="TrickLayoutOption" type="OptionButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox/TrickLayoutRow"]
+custom_minimum_size = Vector2(165, 34)
+layout_mode = 2
+
+[node name="SkinRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SkinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Karten-Skin:"
+
+[node name="SkinOption" type="OptionButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SkinRow"]
+custom_minimum_size = Vector2(165, 34)
+layout_mode = 2
+
+[node name="ThemeRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/ThemeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tisch-Theme:"
+
+[node name="ThemeOption" type="OptionButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox/ThemeRow"]
+custom_minimum_size = Vector2(165, 34)
+layout_mode = 2
+
+[node name="SpeedRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SpeedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Spieltempo:"
+
+[node name="SpeedOption" type="OptionButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox/SpeedRow"]
+custom_minimum_size = Vector2(165, 34)
+layout_mode = 2
+
+[node name="QualityRow" type="HBoxContainer" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="HudLayer/QuickSettingsDrawer/DrawerBox/QualityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Grafik-Preset:"
+
+[node name="QualityOption" type="OptionButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox/QualityRow"]
+custom_minimum_size = Vector2(165, 34)
+layout_mode = 2
+
+[node name="ColorblindBtn" type="CheckButton" parent="HudLayer/QuickSettingsDrawer/DrawerBox"]
+layout_mode = 2
+text = "Farbenblind-Symbole"
+
+[node name="EmoteToast" type="PanelContainer" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 74.0
+offset_right = 210.0
+offset_bottom = 114.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="EmoteBanner" type="Label" parent="HudLayer/EmoteToast"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+vertical_alignment = 1
+text = ""
+
+[node name="HandFanRoot" type="Control" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -188.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="HandCardsLayer" type="Control" parent="HudLayer/HandFanRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BiddingPanel" type="PanelContainer" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -290.0
+offset_top = -312.0
+offset_right = 290.0
+offset_bottom = -208.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="BidBox" type="VBoxContainer" parent="HudLayer/BiddingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BidTitle" type="Label" parent="HudLayer/BiddingPanel/BidBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "Wie viele Stiche sagst du an?"
+
+[node name="BidButtonsFlow" type="HFlowContainer" parent="HudLayer/BiddingPanel/BidBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+alignment = 1
+
+[node name="BidHintLabel" type="Label" parent="HudLayer/BiddingPanel/BidBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+text = ""
+
+[node name="TrumpPickerPanel" type="PanelContainer" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -85.0
+offset_right = 220.0
+offset_bottom = 85.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TrumpBox" type="VBoxContainer" parent="HudLayer/TrumpPickerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="TrumpTitle" type="Label" parent="HudLayer/TrumpPickerPanel/TrumpBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+text = "🧙 Zauberer aufgedeckt — Trumpffarbe wählen!"
+
+[node name="TrumpButtonsFlow" type="HFlowContainer" parent="HudLayer/TrumpPickerPanel/TrumpBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+alignment = 1
+
+[node name="NextTrickPanel" type="PanelContainer" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -270.0
+offset_right = 180.0
+offset_bottom = -206.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="NextTrickBox" type="HBoxContainer" parent="HudLayer/NextTrickPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="TrickWinnerLabel" type="Label" parent="HudLayer/NextTrickPanel/NextTrickBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "👑 Stich gewonnen!"
+
+[node name="NextTrickBtn" type="Button" parent="HudLayer/NextTrickPanel/NextTrickBox"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+text = "Nächster Stich →"
+
+[node name="BottomRightActions" type="VBoxContainer" parent="HudLayer"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -216.0
+offset_top = -210.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="ScoreboardQuickBtn" type="Button" parent="HudLayer/BottomRightActions"]
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+text = "📜 Block der Wahrheit"
+
+[node name="EmoteRow" type="HBoxContainer" parent="HudLayer/BottomRightActions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EmoteTapBtn" type="Button" parent="HudLayer/BottomRightActions/EmoteRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "👊 Klopfen"
+
+[node name="EmoteNiceBtn" type="Button" parent="HudLayer/BottomRightActions/EmoteRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "👏 Nice!"
+
+[node name="TableQrBadge" type="PanelContainer" parent="HudLayer"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -162.0
+offset_top = -182.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="QrBox" type="VBoxContainer" parent="HudLayer/TableQrBadge"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="QrRect" type="TextureRect" parent="HudLayer/TableQrBadge/QrBox"]
+custom_minimum_size = Vector2(118, 118)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="QrPinLabel" type="Label" parent="HudLayer/TableQrBadge/QrBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+text = "PIN: ----"
+
+[node name="CurtainOverlay" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CurtainBox" type="VBoxContainer" parent="CurtainOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="CurtainTitle" type="Label" parent="CurtainOverlay/CurtainBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Gerät an nächsten Spieler geben"
+
+[node name="CurtainHint" type="Label" parent="CurtainOverlay/CurtainBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Andere Spieler sollten nicht auf den Bildschirm schauen."
+
+[node name="RevealButton" type="Button" parent="CurtainOverlay/CurtainBox"]
+custom_minimum_size = Vector2(240, 58)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 18
+text = "Meine Karten aufdecken"
+
+[node name="RoundOverOverlay" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RoundBox" type="VBoxContainer" parent="RoundOverOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="WinnerLabel" type="Label" parent="RoundOverOverlay/RoundBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Runde beendet!"
+
+[node name="RoundScoreSummary" type="Label" parent="RoundOverOverlay/RoundBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 3
+text = ""
+
+[node name="Actions" type="HFlowContainer" parent="RoundOverOverlay/RoundBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 10
+alignment = 1
+
+[node name="NextRoundBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
+custom_minimum_size = Vector2(190, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Nächste Runde →"
+
+[node name="OpenBlockBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
+custom_minimum_size = Vector2(190, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "📜 Block der Wahrheit"
+
+[node name="BackHubBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
+custom_minimum_size = Vector2(180, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Zurück zum Hub"
+
+[connection signal="pressed" from="HudLayer/TopLeftBar/BackButton" to="." method="_on_back_button_pressed"]
+[connection signal="pressed" from="HudLayer/TopRightControls/ScoreboardBtn" to="." method="_on_scoreboard_btn_pressed"]
+[connection signal="pressed" from="HudLayer/TopRightControls/LayoutToggleBtn" to="." method="_on_layout_toggle_btn_pressed"]
+[connection signal="pressed" from="HudLayer/TopRightControls/ViewModeQuickBtn" to="." method="_on_cycle_view_mode_pressed"]
+[connection signal="pressed" from="HudLayer/TopRightControls/SettingsToggleBtn" to="." method="_on_settings_toggle_pressed"]
+[connection signal="item_selected" from="HudLayer/QuickSettingsDrawer/DrawerBox/ViewModeRow/ViewModeOption" to="." method="_on_view_mode_option_selected"]
+[connection signal="item_selected" from="HudLayer/QuickSettingsDrawer/DrawerBox/TrickLayoutRow/TrickLayoutOption" to="." method="_on_trick_layout_option_selected"]
+[connection signal="item_selected" from="HudLayer/QuickSettingsDrawer/DrawerBox/SkinRow/SkinOption" to="." method="_on_skin_option_selected"]
+[connection signal="item_selected" from="HudLayer/QuickSettingsDrawer/DrawerBox/ThemeRow/ThemeOption" to="." method="_on_theme_option_selected"]
+[connection signal="item_selected" from="HudLayer/QuickSettingsDrawer/DrawerBox/SpeedRow/SpeedOption" to="." method="_on_speed_option_selected"]
+[connection signal="item_selected" from="HudLayer/QuickSettingsDrawer/DrawerBox/QualityRow/QualityOption" to="." method="_on_quality_option_selected"]
+[connection signal="toggled" from="HudLayer/QuickSettingsDrawer/DrawerBox/ColorblindBtn" to="." method="_on_colorblind_toggled"]
+[connection signal="pressed" from="HudLayer/NextTrickPanel/NextTrickBox/NextTrickBtn" to="." method="_on_next_trick_btn_pressed"]
+[connection signal="pressed" from="HudLayer/BottomRightActions/ScoreboardQuickBtn" to="." method="_on_scoreboard_btn_pressed"]
+[connection signal="pressed" from="HudLayer/BottomRightActions/EmoteRow/EmoteTapBtn" to="." method="_on_emote_pressed" binds= ["*Klopf Klopf!*"]]
+[connection signal="pressed" from="HudLayer/BottomRightActions/EmoteRow/EmoteNiceBtn" to="." method="_on_emote_pressed" binds= ["Starker Stich!"]]
+[connection signal="pressed" from="CurtainOverlay/CurtainBox/RevealButton" to="." method="reveal_pass_and_play"]
+[connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/NextRoundBtn" to="." method="_on_next_round_or_play_again_pressed"]
+[connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/OpenBlockBtn" to="." method="_on_scoreboard_btn_pressed"]
+[connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/BackHubBtn" to="." method="_on_back_button_pressed"]

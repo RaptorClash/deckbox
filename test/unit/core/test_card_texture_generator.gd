@@ -128,3 +128,41 @@ func _find_mesh(n: Node) -> MeshInstance3D:
 		if f != null:
 			return f
 	return null
+
+func test_wizard_cards_10_to_13_wizard_and_jester() -> void:
+	assert_not_null(_gen_script, "CardTextureGenerator script must exist")
+	var wiz_cards = [
+		{ "id": "b10", "color": "blue", "value": "10" },
+		{ "id": "g11", "color": "green", "value": "11" },
+		{ "id": "r12", "color": "red", "value": "12" },
+		{ "id": "y13", "color": "yellow", "value": "13" },
+		{ "id": "wiz_1", "color": "wild", "value": "wizard" },
+		{ "id": "jes_1", "color": "wild", "value": "jester" }
+	]
+	for skin in ["classic_arcade", "minimal_dark"]:
+		var tex_10 = _gen_script.get_card_front_texture(wiz_cards[0], skin, true)
+		var tex_13 = _gen_script.get_card_front_texture(wiz_cards[3], skin, true)
+		var tex_wiz = _gen_script.get_card_front_texture(wiz_cards[4], skin, true)
+		var tex_jes = _gen_script.get_card_front_texture(wiz_cards[5], skin, true)
+		for t in [tex_10, tex_13, tex_wiz, tex_jes]:
+			assert_not_null(t)
+			assert_true(t is ImageTexture)
+		# Wizard and Jester must render visually distinct center artwork
+		var img_w: Image = tex_wiz.get_image()
+		var img_j: Image = tex_jes.get_image()
+		var diff_pixels := 0
+		for py in range(60, 212, 8):
+			for px in range(40, 152, 8):
+				if img_w.get_pixel(px, py) != img_j.get_pixel(px, py):
+					diff_pixels += 1
+		assert_gt(diff_pixels, 15, "Wizard and Jester textures must differ visually in %s" % skin)
+		# 10 vs 13 corner digits must differ
+		var img_10: Image = tex_10.get_image()
+		var tex_b13 = _gen_script.get_card_front_texture({ "id": "b13", "color": "blue", "value": "13" }, skin, true)
+		var img_b13: Image = tex_b13.get_image()
+		var corner_diffs := 0
+		for py in range(18, 46, 2):
+			for px in range(18, 60, 2):
+				if img_10.get_pixel(px, py) != img_b13.get_pixel(px, py):
+					corner_diffs += 1
+		assert_gt(corner_diffs, 5, "10 and 13 corner labels must render distinct digits in %s" % skin)

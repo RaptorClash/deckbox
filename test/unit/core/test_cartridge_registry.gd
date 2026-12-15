@@ -100,3 +100,7 @@ func test_auto_register_builtin_cartridges():
 	# Check if base_cartridge or uno are registered if their files exist
 	if ResourceLoader.exists("res://core/cartridge/game_cartridge.gd"):
 		assert_true(reg.has_cartridge("base_cartridge"), "Builtin base_cartridge should be registered")
+	assert_true(reg.has_cartridge("wizard"), "Builtin wizard cartridge should be registered")
+	var wiz_manifest = reg.get_cartridge_manifest("wizard")
+	assert_eq(int(wiz_manifest.get("min_players", 0)), 3)
+	assert_eq(int(wiz_manifest.get("max_players", 0)), 6)
