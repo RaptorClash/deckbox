@@ -188,14 +188,17 @@ static func get_card_front_texture(card: Dictionary, skin_id: String = "classic_
 	var col_name = str(card.get("color", "wild")).to_lower()
 	if not CLASSIC_COLORS.has(col_name):
 		col_name = "wild"
+	var chosen_col = str(card.get("chosen_color", "")).to_lower()
+	if not CLASSIC_COLORS.has(chosen_col) or chosen_col == "wild":
+		chosen_col = ""
 	var val_name = str(card.get("value", card.get("name", "?"))).to_lower()
 	if val_name.is_empty():
 		val_name = "?"
-	var cache_key = "%s|%s|%s|%s" % [skin, col_name, val_name, "cb1" if colorblind else "cb0"]
+	var cache_key = "%s|%s:%s|%s|%s" % [skin, col_name, chosen_col, val_name, "cb1" if colorblind else "cb0"]
 	if _front_tex_cache.has(cache_key):
 		return _front_tex_cache[cache_key]
 
-	var img = _render_front_image(col_name, val_name, skin, colorblind)
+	var img = _render_front_image(col_name, val_name, skin, colorblind, chosen_col)
 	var tex = ImageTexture.create_from_image(img)
 	_front_tex_cache[cache_key] = tex
 	return tex
@@ -237,10 +240,13 @@ static func apply_card_materials_to_mesh(card_root: Node, card_data: Dictionary,
 		front_mat = _get_or_create_material(skin, masked_key, false, back_tex, false, Color(0.68, 0.72, 0.80, 1.0) if not back_card_data.is_empty() else Color(1, 1, 1, 1))
 	else:
 		var col_name = str(card_data.get("color", "wild")).to_lower()
+		var chosen_col = str(card_data.get("chosen_color", "")).to_lower()
+		if not CLASSIC_COLORS.has(chosen_col) or chosen_col == "wild":
+			chosen_col = ""
 		var val_name = str(card_data.get("value", card_data.get("name", "?"))).to_lower()
 		var is_special = (col_name == "wild" or val_name in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip"])
 		var front_tex = get_card_front_texture(card_data, skin, colorblind)
-		front_mat = _get_or_create_material(skin, "%s|%s|%s" % [col_name, val_name, "cb1" if colorblind else "cb0"], is_special, front_tex, true)
+		front_mat = _get_or_create_material(skin, "%s:%s|%s|%s" % [col_name, chosen_col, val_name, "cb1" if colorblind else "cb0"], is_special, front_tex, true)
 
 	var back_tint = Color(0.68, 0.72, 0.80, 1.0) if not back_card_data.is_empty() else Color(1, 1, 1, 1)
 	var back_mat = _get_or_create_material(skin, back_key, false if not back_card_data.is_empty() else back_special, back_tex, false, back_tint)
@@ -292,8 +298,12 @@ static func _get_or_create_material(skin: String, key: String, is_special: bool,
 	mat.albedo_texture = tex
 	mat.albedo_color = tint
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mat.roughness = 0.78 if tint != Color(1.0, 1.0, 1.0, 1.0) else (0.38 if is_special else 0.52)
-	mat.metallic = 0.10 if (is_special and tint == Color(1.0, 1.0, 1.0, 1.0)) else 0.0
+	mat.roughness = 0.74 if tint != Color(1.0, 1.0, 1.0, 1.0) else (0.34 if is_special else 0.46)
+	mat.metallic = 0.12 if (is_special and tint == Color(1.0, 1.0, 1.0, 1.0)) else 0.02
+	if tint == Color(1.0, 1.0, 1.0, 1.0):
+		mat.clearcoat_enabled = true
+		mat.clearcoat = 0.20
+		mat.clearcoat_roughness = 0.25
 	if is_special and tint == Color(1.0, 1.0, 1.0, 1.0):
 		mat.rim_enabled = true
 		mat.rim = 0.25
@@ -314,24 +324,25 @@ static func _get_or_create_edge_material(skin: String) -> StandardMaterial3D:
 	_mat_cache[cache_key] = mat
 	return mat
 
-static func _render_front_image(col_name: String, val_name: String, skin: String, colorblind: bool) -> Image:
+static func _render_front_image(col_name: String, val_name: String, skin: String, colorblind: bool, chosen_col: String = "") -> Image:
 	var img = Image.create(TEX_W, TEX_H, false, Image.FORMAT_RGBA8)
 	if _custom_skins.has(skin):
-		_draw_custom_skin_front(img, col_name, val_name, _custom_skins[skin], colorblind)
+		_draw_custom_skin_front(img, col_name, val_name, _custom_skins[skin], colorblind, chosen_col)
 	elif skin == "minimal_dark":
-		_draw_minimal_dark_front(img, col_name, val_name, colorblind)
+		_draw_minimal_dark_front(img, col_name, val_name, colorblind, chosen_col)
 	else:
-		_draw_classic_arcade_front(img, col_name, val_name, colorblind)
+		_draw_classic_arcade_front(img, col_name, val_name, colorblind, chosen_col)
 	return img
 
-static func _draw_custom_skin_front(img: Image, col_name: String, val_name: String, skin_cfg: Dictionary, colorblind: bool) -> void:
+static func _draw_custom_skin_front(img: Image, col_name: String, val_name: String, skin_cfg: Dictionary, colorblind: bool, chosen_col: String = "") -> void:
 	var frame_col := Color.html(str(skin_cfg.get("frame_color", "#F5F5F0")))
 	var custom_bg := Color.html(str(skin_cfg.get("bg_color", "#141824")))
 	var accent_col := Color.html(str(skin_cfg.get("accent_color", "#F2C138")))
-	var card_col: Color = CLASSIC_COLORS.get(col_name, CLASSIC_COLORS["wild"])
-	var blended_body: Color = custom_bg.lerp(card_col, 0.22 if col_name == "wild" else 0.56)
+	var eff_col := chosen_col if (col_name == "wild" and not chosen_col.is_empty()) else col_name
+	var card_col: Color = CLASSIC_COLORS.get(eff_col, CLASSIC_COLORS["wild"])
+	var blended_body: Color = custom_bg.lerp(card_col, 0.22 if eff_col == "wild" else 0.56)
 	var shadow := Color(0.03, 0.04, 0.07, 0.88)
-	var fg := accent_col.lightened(0.25) if col_name == "wild" else Color(0.98, 0.98, 0.96, 1.0)
+	var fg := accent_col.lightened(0.25) if eff_col == "wild" else Color(0.98, 0.98, 0.96, 1.0)
 	var cx := TEX_W * 0.5
 	var cy := TEX_H * 0.5
 
@@ -339,7 +350,7 @@ static func _draw_custom_skin_front(img: Image, col_name: String, val_name: Stri
 	_fill_rounded_rect(img, Rect2i(10, 10, TEX_W - 20, TEX_H - 20), 14, blended_body)
 	_fill_rounded_rect(img, Rect2i(14, 14, TEX_W - 28, TEX_H - 28), 11, blended_body.darkened(0.12))
 	if col_name == "wild":
-		_draw_wild_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, accent_col, 5.0)
+		_draw_wild_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, frame_col if not chosen_col.is_empty() else accent_col, 5.0)
 	else:
 		_draw_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, blended_body.darkened(0.18), accent_col, 5.0)
 	_draw_center_symbol(img, val_name, cx, cy, fg, shadow, false)
@@ -347,12 +358,13 @@ static func _draw_custom_skin_front(img: Image, col_name: String, val_name: Stri
 	_draw_text(img, corner_text, 20, 20, 3, fg, shadow)
 	_draw_text_rotated_180(img, corner_text, TEX_W - 20, TEX_H - 20, 3, fg, shadow)
 	if colorblind:
-		_draw_cb_shape(img, col_name, TEX_W - 30, 30, 9.0, accent_col.lightened(0.2))
-		_draw_cb_shape(img, col_name, 30, TEX_H - 30, 9.0, accent_col.lightened(0.2))
+		_draw_cb_shape(img, eff_col, TEX_W - 30, 30, 9.0, accent_col.lightened(0.2))
+		_draw_cb_shape(img, eff_col, 30, TEX_H - 30, 9.0, accent_col.lightened(0.2))
 
-static func _draw_classic_arcade_front(img: Image, col_name: String, val_name: String, colorblind: bool) -> void:
-	var is_dark_side = col_name in DARK_SIDE_COLORS
-	var base_col: Color = CLASSIC_COLORS.get(col_name, CLASSIC_COLORS["wild"])
+static func _draw_classic_arcade_front(img: Image, col_name: String, val_name: String, colorblind: bool, chosen_col: String = "") -> void:
+	var eff_col := chosen_col if (col_name == "wild" and not chosen_col.is_empty()) else col_name
+	var is_dark_side = eff_col in DARK_SIDE_COLORS
+	var base_col: Color = CLASSIC_COLORS.get(eff_col, CLASSIC_COLORS["wild"])
 	var dark_col: Color = base_col.darkened(0.32)
 	var white = Color(0.97, 0.97, 0.96, 1.0)
 	var shadow = Color(0.05, 0.06, 0.09, 0.85)
@@ -369,14 +381,17 @@ static func _draw_classic_arcade_front(img: Image, col_name: String, val_name: S
 		img.fill(neon)
 		_fill_rounded_rect(img, Rect2i(10, 10, TEX_W - 20, TEX_H - 20), 14, obsidian)
 		_fill_rounded_rect(img, Rect2i(12, TEX_H / 2, TEX_W - 24, TEX_H / 2 - 12), 12, Color(base_col.r * 0.16, base_col.g * 0.16, base_col.b * 0.16, 0.35))
-		_draw_tilted_oval(img, cx, cy, 58.0, 86.0, -0.34, oval_fill, neon_rim, 6.5)
+		if col_name == "wild":
+			_draw_wild_tilted_oval(img, cx, cy, 58.0, 86.0, -0.34, neon_rim, 6.0)
+		else:
+			_draw_tilted_oval(img, cx, cy, 58.0, 86.0, -0.34, oval_fill, neon_rim, 6.5)
 		_draw_center_symbol(img, val_name, cx, cy, symbol_neon, shadow, false)
 		var corner_text = _get_corner_label(val_name)
 		_draw_text(img, corner_text, 20, 20, 3, symbol_neon, shadow)
 		_draw_text_rotated_180(img, corner_text, TEX_W - 20, TEX_H - 20, 3, symbol_neon, shadow)
 		if colorblind:
-			_draw_cb_shape(img, col_name, TEX_W - 30, 30, 9.0, symbol_neon)
-			_draw_cb_shape(img, col_name, 30, TEX_H - 30, 9.0, symbol_neon)
+			_draw_cb_shape(img, eff_col, TEX_W - 30, 30, 9.0, symbol_neon)
+			_draw_cb_shape(img, eff_col, 30, TEX_H - 30, 9.0, symbol_neon)
 		return
 
 	# Light Side: Crisp white frame around vibrant colored card face
@@ -403,36 +418,41 @@ static func _draw_classic_arcade_front(img: Image, col_name: String, val_name: S
 
 	# 5. Colorblind geometric symbol in upper-right & lower-left corners
 	if colorblind:
-		_draw_cb_shape(img, col_name, TEX_W - 30, 30, 9.0, white)
-		_draw_cb_shape(img, col_name, 30, TEX_H - 30, 9.0, white)
+		_draw_cb_shape(img, eff_col, TEX_W - 30, 30, 9.0, white)
+		_draw_cb_shape(img, eff_col, 30, TEX_H - 30, 9.0, white)
 
-static func _draw_minimal_dark_front(img: Image, col_name: String, val_name: String, colorblind: bool) -> void:
-	var accent: Color = MINIMAL_COLORS.get(col_name, MINIMAL_COLORS["wild"])
+static func _draw_minimal_dark_front(img: Image, col_name: String, val_name: String, colorblind: bool, chosen_col: String = "") -> void:
+	var eff_col := chosen_col if (col_name == "wild" and not chosen_col.is_empty()) else col_name
+	var accent: Color = MINIMAL_COLORS.get(eff_col, MINIMAL_COLORS["wild"])
 	var bg = Color(0.065, 0.075, 0.115, 1.0)
 	var inner_bg = Color(0.095, 0.115, 0.17, 1.0)
 	var bright = Color(0.95, 0.97, 1.0, 1.0)
 	var shadow = Color(0.02, 0.02, 0.04, 0.9)
 
 	img.fill(bg)
-	_fill_rounded_rect(img, Rect2i(8, 8, TEX_W - 16, TEX_H - 16), 16, accent)
+	_fill_rounded_rect(img, Rect2i(7, 7, TEX_W - 14, TEX_H - 14), 16, accent)
 	_fill_rounded_rect(img, Rect2i(13, 13, TEX_W - 26, TEX_H - 26), 12, inner_bg)
+	_fill_rounded_rect(img, Rect2i(16, TEX_H / 2, TEX_W - 32, TEX_H / 2 - 16), 10, inner_bg.darkened(0.18))
 
 	var cx = TEX_W * 0.5
 	var cy = TEX_H * 0.5
-	if col_name == "wild":
+	if col_name == "wild" and chosen_col.is_empty():
 		_draw_wild_ring(img, cx, cy, 50.0, 56.0)
+	elif col_name == "wild":
+		_draw_wild_ring(img, cx, cy, 46.0, 51.0)
+		_draw_ring(img, cx, cy, 52.0, 57.0, accent)
 	else:
 		_draw_ring(img, cx, cy, 50.0, 55.0, accent)
 
-	_draw_center_symbol(img, val_name, cx, cy, bright if col_name == "wild" else accent.lightened(0.25), shadow, true)
+	_draw_center_symbol(img, val_name, cx, cy, bright if eff_col == "wild" else accent.lightened(0.25), shadow, true)
 
 	var corner_text = _get_corner_label(val_name)
 	_draw_text(img, corner_text, 22, 22, 3, accent.lightened(0.2), shadow)
 	_draw_text_rotated_180(img, corner_text, TEX_W - 22, TEX_H - 22, 3, accent.lightened(0.2), shadow)
 
 	if colorblind:
-		_draw_cb_shape(img, col_name, TEX_W - 30, 30, 8.5, accent.lightened(0.2))
-		_draw_cb_shape(img, col_name, 30, TEX_H - 30, 8.5, accent.lightened(0.2))
+		_draw_cb_shape(img, eff_col, TEX_W - 30, 30, 8.5, accent.lightened(0.2))
+		_draw_cb_shape(img, eff_col, 30, TEX_H - 30, 8.5, accent.lightened(0.2))
 
 static func _render_back_image(skin: String) -> Image:
 	var img = Image.create(TEX_W, TEX_H, false, Image.FORMAT_RGBA8)

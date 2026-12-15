@@ -31,6 +31,28 @@ var _active_rules: Dictionary = {}
 func _init(seed_val: int = 0) -> void:
 	init_deck(seed_val)
 
+static func get_standard_card_catalog(include_expansions: bool = true) -> Array[Dictionary]:
+	var catalog: Array[Dictionary] = []
+	for col in COLORS:
+		catalog.append({ "kind": "standard", "category": "numbers", "color": col, "value": "0", "default_count": 1 })
+		for num in range(1, 10):
+			catalog.append({ "kind": "standard", "category": "numbers", "color": col, "value": str(num), "default_count": 2 })
+	for act in ACTIONS:
+		for col in COLORS:
+			catalog.append({ "kind": "standard", "category": "actions", "color": col, "value": act, "default_count": 2 })
+	catalog.append({ "kind": "standard", "category": "wilds", "color": "wild", "value": "wild", "default_count": 4 })
+	catalog.append({ "kind": "standard", "category": "wilds", "color": "wild", "value": "wild_draw_four", "default_count": 4 })
+	if include_expansions:
+		for col in COLORS:
+			catalog.append({ "kind": "standard", "category": "no_mercy", "color": col, "value": "draw_four", "default_count": 2 })
+			catalog.append({ "kind": "standard", "category": "no_mercy", "color": col, "value": "discard_all", "default_count": 2 })
+			catalog.append({ "kind": "standard", "category": "no_mercy", "color": col, "value": "skip_everyone", "default_count": 2 })
+		for wild_val in ["wild_reverse_draw_four", "wild_draw_six", "wild_draw_ten", "wild_color_roulette"]:
+			catalog.append({ "kind": "standard", "category": "no_mercy", "color": "wild", "value": wild_val, "default_count": 4 })
+		for col in COLORS:
+			catalog.append({ "kind": "standard", "category": "flip", "color": col, "value": "flip", "default_count": 2 })
+	return catalog
+
 static func calculate_recommended_deck_count(player_count: int, hand_size: int = 7) -> int:
 	if player_count <= 0 or hand_size <= 0:
 		return 1
@@ -56,10 +78,81 @@ func _build_deck_internal(seed_val: int, deck_count: int, p_auto_expand: bool) -
 	_card_seq_counter = 0
 
 	var count = maxi(1, deck_count)
-	for _d in range(count):
-		_append_single_108_deck()
+	var custom_deck_cards = _active_rules.get("custom_deck_cards", [])
+	if custom_deck_cards is Array and not custom_deck_cards.is_empty():
+		for _d in range(count):
+			_append_custom_deck_cards(custom_deck_cards)
+	else:
+		for _d in range(count):
+			_append_single_108_deck()
 
 	_shuffle_draw_pile()
+
+func _append_custom_deck_cards(cards: Array) -> void:
+	var start_idx = draw_pile.size()
+	for item in cards:
+		if not (item is Dictionary):
+			continue
+		var is_cust := bool(item.get("is_custom", false)) or str(item.get("kind", "")) == "custom"
+		var col := str(item.get("color", "wild")).strip_edges().to_lower()
+		if col.is_empty():
+			col = "wild"
+		if is_cust:
+			var cc_id := str(item.get("custom_id", item.get("custom_card_id", item.get("id", "custom")))).strip_edges()
+			var cc_name := str(item.get("name", cc_id))
+			var cc_actions: Array = item.get("actions", []).duplicate(true) if item.get("actions", []) is Array else []
+			var cc_val := str(item.get("value", ""))
+			if cc_val.is_empty():
+				cc_val = _derive_custom_value(cc_name, cc_actions)
+			_card_seq_counter += 1
+			var uid_cc := "uno_custom_%s_%d" % [cc_id, _card_seq_counter]
+			draw_pile.append({
+				"id": uid_cc,
+				"uid": uid_cc,
+				"custom_id": cc_id,
+				"name": cc_name,
+				"color": col,
+				"value": cc_val,
+				"is_custom": true,
+				"actions": cc_actions
+			})
+		else:
+			var val := str(item.get("value", "0")).strip_edges().to_lower()
+			if val.is_empty():
+				continue
+			_card_seq_counter += 1
+			var uid := "uno_%s_%s_%d" % [col, val, _card_seq_counter]
+			draw_pile.append({
+				"id": uid,
+				"uid": uid,
+				"color": col,
+				"value": val
+			})
+	if bool(_active_rules.get("expansion_flip", false)):
+		_attach_flip_dark_side(start_idx)
+
+func _attach_flip_dark_side(start_idx: int) -> void:
+	if start_idx >= draw_pile.size():
+		return
+	var dark_pairs: Array[Dictionary] = []
+	for idx in range(start_idx, draw_pile.size()):
+		var c = draw_pile[idx]
+		if not c.has("light_color"):
+			c["light_color"] = str(c.get("color", "wild"))
+		if not c.has("light_value"):
+			c["light_value"] = str(c.get("value", "0"))
+		var dc = str(c.get("dark_color", SIDE_COLOR_MAP.get(c["light_color"], "wild")))
+		var dv = str(c.get("dark_value", DARK_VALUE_MAP.get(c["light_value"], c["light_value"])))
+		dark_pairs.append({ "dark_color": dc, "dark_value": dv })
+	for i in range(dark_pairs.size() - 1, 0, -1):
+		var j = rng.randi_range(0, i)
+		var tmp = dark_pairs[i]
+		dark_pairs[i] = dark_pairs[j]
+		dark_pairs[j] = tmp
+	for offset in range(dark_pairs.size()):
+		var c = draw_pile[start_idx + offset]
+		c["dark_color"] = dark_pairs[offset]["dark_color"]
+		c["dark_value"] = dark_pairs[offset]["dark_value"]
 
 func _append_single_108_deck() -> void:
 	var start_idx = draw_pile.size()
@@ -188,25 +281,7 @@ func _append_single_108_deck() -> void:
 
 	# Attach Dark-Side metadata onto newly appended cards when UNO Flip is active, shuffling dark pairing so backs never leak fronts
 	if flip_enabled:
-		var dark_pairs: Array[Dictionary] = []
-		for idx in range(start_idx, draw_pile.size()):
-			var c = draw_pile[idx]
-			if not c.has("light_color"):
-				c["light_color"] = str(c.get("color", "wild"))
-			if not c.has("light_value"):
-				c["light_value"] = str(c.get("value", "0"))
-			var dc = str(c.get("dark_color", SIDE_COLOR_MAP.get(c["light_color"], "wild")))
-			var dv = str(c.get("dark_value", DARK_VALUE_MAP.get(c["light_value"], c["light_value"])))
-			dark_pairs.append({ "dark_color": dc, "dark_value": dv })
-		for i in range(dark_pairs.size() - 1, 0, -1):
-			var j = rng.randi_range(0, i)
-			var tmp = dark_pairs[i]
-			dark_pairs[i] = dark_pairs[j]
-			dark_pairs[j] = tmp
-		for offset in range(dark_pairs.size()):
-			var c = draw_pile[start_idx + offset]
-			c["dark_color"] = dark_pairs[offset]["dark_color"]
-			c["dark_value"] = dark_pairs[offset]["dark_value"]
+		_attach_flip_dark_side(start_idx)
 
 static func _derive_custom_value(cname: String, actions: Array) -> String:
 	for act in actions:

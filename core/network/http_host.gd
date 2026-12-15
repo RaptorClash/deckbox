@@ -16,6 +16,8 @@ var _port: int = 0
 var _bind_address: String = "*"
 var _web_root: String = "res://web_lite"
 var _preferred_ip: String = ""
+var _public_base_url: String = ""
+var _ws_host: RefCounted = null
 var _room_metadata: Dictionary = {}
 
 # Active client streams: Array of Dictionary { "peer": StreamPeerTCP, "buffer": PackedByteArray, "created_at": int, "closing": bool, "close_at": int }
@@ -56,6 +58,18 @@ func get_port() -> int:
 
 func set_preferred_ip(ip: String) -> void:
 	_preferred_ip = ip.strip_edges()
+
+func set_ws_host(ws_host: RefCounted) -> void:
+	_ws_host = ws_host
+
+func set_public_base_url(url: String) -> void:
+	var clean := url.strip_edges()
+	while clean.ends_with("/"):
+		clean = clean.substr(0, clean.length() - 1)
+	_public_base_url = clean
+
+func get_public_base_url() -> String:
+	return _public_base_url
 
 func set_room_metadata(meta: Dictionary) -> void:
 	_room_metadata = meta.duplicate(true)
@@ -108,12 +122,14 @@ func get_lan_ip() -> String:
 	return "127.0.0.1"
 
 func get_serve_url(room_code: String = "", role: String = "player", short_mode: bool = false) -> String:
-	var ip = get_lan_ip()
+	var base := _public_base_url
+	if base.is_empty():
+		base = "http://%s:%d" % [get_lan_ip(), _port]
 	if short_mode:
-		return "http://%s:%d" % [ip, _port]
+		return base
 	if room_code.is_empty():
-		return "http://%s:%d/" % [ip, _port]
-	return "http://%s:%d/?room=%s&role=%s" % [ip, _port, room_code, role]
+		return base + "/"
+	return "%s/?room=%s&role=%s" % [base, room_code, role]
 
 func is_path_safe(rel_path: String) -> bool:
 	if rel_path.is_empty():
@@ -223,7 +239,12 @@ func poll() -> void:
 				var req_str = buf.get_string_from_utf8()
 				var header_end = req_str.find("\r\n\r\n")
 				if header_end != -1:
-					_handle_request(peer, req_str.substr(0, header_end))
+					var header_part := req_str.substr(0, header_end)
+					var trailing := buf.slice(header_end + 4) if buf.size() > header_end + 4 else PackedByteArray()
+					if _try_handle_ws_upgrade(peer, header_part, trailing):
+						client["buffer"] = PackedByteArray()
+						continue
+					_handle_request(peer, header_part)
 					client["closing"] = true
 					client["close_at"] = now + 150
 					client["buffer"] = PackedByteArray()
@@ -239,6 +260,36 @@ func poll() -> void:
 		remaining.append(client)
 
 	_clients = remaining
+
+func _try_handle_ws_upgrade(peer: StreamPeerTCP, header_text: String, trailing: PackedByteArray) -> bool:
+	if _ws_host == null or not _ws_host.has_method("accept_upgraded_stream"):
+		return false
+	var lines := header_text.split("\r\n")
+	if lines.is_empty():
+		return false
+	var req_line := lines[0].split(" ")
+	if req_line.size() < 2:
+		return false
+	var method := req_line[0].to_upper()
+	var uri_path := req_line[1].split("?")[0].split("#")[0].strip_edges()
+	if method != "GET" or uri_path != "/ws":
+		return false
+	var has_upgrade := false
+	for line in lines:
+		var colon := line.find(":")
+		if colon > 0:
+			var k := line.substr(0, colon).strip_edges().to_lower()
+			var v := line.substr(colon + 1).strip_edges().to_lower()
+			if k == "upgrade" and "websocket" in v:
+				has_upgrade = true
+				break
+	if not has_upgrade:
+		return false
+	var upgraded_id: int = _ws_host.accept_upgraded_stream(peer, header_text, trailing)
+	if upgraded_id >= 0:
+		request_served.emit(method, uri_path, 101)
+		return true
+	return false
 
 func _handle_request(peer: StreamPeerTCP, header_text: String) -> void:
 	var lines = header_text.split("\r\n")
@@ -264,7 +315,9 @@ func _handle_request(peer: StreamPeerTCP, header_text: String) -> void:
 	if uri_path == "/api/room":
 		var meta = {
 			"room_code": str(_room_metadata.get("room_code", "")),
-			"ws_port": int(_room_metadata.get("ws_port", 8081)),
+			"ws_port": int(_room_metadata.get("ws_port", _port)),
+			"ws_path": "/ws",
+			"single_port": (_ws_host != null),
 			"role": str(_room_metadata.get("role", "player")),
 			"game_name": str(_room_metadata.get("game_name", "Alle Ablegen!"))
 		}

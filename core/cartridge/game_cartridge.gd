@@ -43,6 +43,15 @@ func get_max_players() -> int:
 func get_default_rules() -> Dictionary:
 	return {}
 
+func get_rules_book() -> Dictionary:
+	return {}
+
+func get_standard_card_catalog(_include_expansions: bool = true) -> Array[Dictionary]:
+	return []
+
+func get_table_placement_config() -> Dictionary:
+	return { "mode": "pile_scatter" }
+
 # --- Lifecycle ---
 
 func init_match(p_match_id: String, p_players: Array[Dictionary], p_rules: Dictionary = {}, p_seed: int = 0) -> void:

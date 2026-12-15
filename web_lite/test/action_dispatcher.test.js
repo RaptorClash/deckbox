@@ -278,5 +278,64 @@ describe('ActionDispatcher (Framing & Pre-Validation)', () => {
         new ActionDispatcher({ transport: new MockTransport(), playerId: 'p1' });
       }, /getState/);
     });
+
+    it('17. Forwards sanitized throw_vector when provided to dispatchPlayCard', () => {
+      const { dispatcher, transport } = createHarness();
+      const res = dispatcher.dispatchPlayCard('c-red-3', null, {
+        dx: 5.5,
+        dy: -2.0,
+        speed: 1.8,
+        spin: -3.0,
+        is_swipe: true
+      });
+      assert.equal(res.success, true);
+      const msg = transport.lastMessage();
+      assert.deepEqual(msg.payload.throw_vector, {
+        dx: 1,
+        dy: -1,
+        speed: 1,
+        spin: -1,
+        is_swipe: true
+      });
+
+      // Without throwVector, payload stays clean & backwards compatible
+      const res2 = dispatcher.dispatchPlayCard('c-blue-5');
+      assert.equal(res2.success, true);
+      assert.equal(transport.lastMessage().payload.throw_vector, undefined);
+    });
+
+    it('18. canActOnCard blocks throws & wild modals when not my turn, unplayable, or round_over', async () => {
+      const { canActOnCard } = await import('../js/action_dispatcher.js');
+      assert.equal(typeof canActOnCard, 'function');
+
+      assert.equal(canActOnCard({ isMyTurn: false, status: 'in_progress' }, { id: 'c1', playable: true }), false);
+      assert.equal(canActOnCard({ isMyTurn: true, status: 'in_progress' }, { id: 'c1', playable: false }), false);
+      assert.equal(canActOnCard({ isMyTurn: true, status: 'round_over' }, { id: 'c1', playable: true }), false);
+      assert.equal(canActOnCard({ isMyTurn: true, status: 'in_progress' }, null), false);
+      assert.equal(canActOnCard({ isMyTurn: true, status: 'in_progress' }, { id: 'c1', playable: true }), true);
+    });
+
+    it('19. Frames LOBBY_UPDATE_PREFS, Jump-In, Catch UNO, and Challenge +4 actions cleanly', () => {
+      const { dispatcher, transport, state } = createHarness();
+      const prefRes = dispatcher.dispatchUpdateLobbyPrefs('Marvin', 'table');
+      assert.equal(prefRes.success, true);
+      assert.equal(transport.lastMessage().type, 'LOBBY_UPDATE_PREFS');
+      assert.deepEqual(transport.lastMessage().payload, { player_name: 'Marvin', requested_role: 'table' });
+
+      const catchRes = dispatcher.dispatchCatchUno('seat-2');
+      assert.equal(catchRes.success, true);
+      assert.equal(transport.lastMessage().type, 'ACTION_CALL_UNO');
+      assert.equal(transport.lastMessage().payload.target_player_id, 'seat-2');
+
+      const chalRes = dispatcher.dispatchChallengePlusFour();
+      assert.equal(chalRes.success, true);
+      assert.equal(transport.lastMessage().type, 'ACTION_CHALLENGE_PLUS_FOUR');
+
+      state.isMyTurn = false;
+      const jumpRes = dispatcher.dispatchJumpIn('c-red-3');
+      assert.equal(jumpRes.success, true);
+      assert.equal(transport.lastMessage().type, 'ACTION_JUMP_IN');
+      assert.equal(transport.lastMessage().payload.card_id, 'c-red-3');
+    });
   });
 });

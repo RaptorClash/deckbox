@@ -3,6 +3,28 @@
 class_name AntiLeakFilter
 extends RefCounted
 
+const TablePlacementPolicyScript = preload("res://core/visuals/table_placement_policy.gd")
+
+static func _sanitize_public_card(raw_card: Variant) -> Dictionary:
+	if not (raw_card is Dictionary) or raw_card.is_empty():
+		return {}
+	var card: Dictionary = raw_card
+	var out: Dictionary = {
+		"color": str(card.get("color", "")),
+		"value": str(card.get("value", ""))
+	}
+	if card.has("name"):
+		out["name"] = str(card["name"])
+	if card.has("action"):
+		out["action"] = card["action"]
+	if card.has("chosen_color"):
+		out["chosen_color"] = card["chosen_color"]
+	if card.has("placement") and card["placement"] is Dictionary:
+		var clean_pl := TablePlacementPolicyScript.sanitize_placement(card["placement"])
+		if not clean_pl.is_empty():
+			out["placement"] = clean_pl
+	return out
+
 ## Projects the public table state for shared displays / spectators / broadcasts.
 ## Guarantees ZERO leaks of hidden draw pile ordering, upcoming cards, or player hands.
 static func filter_public_state(game: Object) -> Dictionary:
@@ -35,29 +57,52 @@ static func filter_public_state(game: Object) -> Dictionary:
 	elif "discard_pile" in game and game.discard_pile is Array and game.discard_pile.size() > 0:
 		raw_top = game.discard_pile.back()
 
-	var sanitized_top = {}
-	if raw_top is Dictionary and not raw_top.is_empty():
-		sanitized_top["color"] = str(raw_top.get("color", ""))
-		sanitized_top["value"] = str(raw_top.get("value", ""))
-		if raw_top.has("name"):
-			sanitized_top["name"] = str(raw_top["name"])
-		if raw_top.has("action"):
-			sanitized_top["action"] = raw_top["action"]
-		if raw_top.has("chosen_color"):
-			sanitized_top["chosen_color"] = raw_top["chosen_color"]
+	var sanitized_top := _sanitize_public_card(raw_top)
+
+	var recent_discards: Array[Dictionary] = []
+	if "discard_pile" in game and game.discard_pile is Array:
+		var pile_arr: Array = game.discard_pile
+		var start_idx := maxi(0, pile_arr.size() - 5)
+		for idx in range(start_idx, pile_arr.size()):
+			var sc := _sanitize_public_card(pile_arr[idx])
+			if not sc.is_empty():
+				recent_discards.append(sc)
+	elif not sanitized_top.is_empty():
+		recent_discards.append(sanitized_top.duplicate(true))
+
+	var table_layout_mode := "pile_scatter"
+	if game.has_method("get_table_placement_config"):
+		var cfg = game.get_table_placement_config()
+		if cfg is Dictionary:
+			table_layout_mode = str(cfg.get("mode", "pile_scatter"))
+
+	var is_flip_mode := false
+	if "rules_config" in game and game.rules_config is Dictionary:
+		is_flip_mode = bool(game.rules_config.get("expansion_flip", false))
+	var current_side := "light"
+	if "active_side" in game:
+		var s := str(game.active_side).to_lower()
+		if s == "dark" or s == "light":
+			current_side = s
+	var opp_side := "dark" if current_side == "light" else "light"
+	var opp_color_key := opp_side + "_color"
+	var opp_val_key := opp_side + "_value"
 
 	var player_summaries: Array[Dictionary] = []
 	if "players" in game and game.players is Array:
 		for p in game.players:
 			if p is Dictionary:
 				var p_id = str(p.get("player_id", ""))
+				var raw_p_hand: Array = []
 				var card_count = 0
-				if game.has_method("get_player_card_count"):
-					card_count = game.get_player_card_count(p_id)
-				elif "player_hands" in game and game.player_hands is Dictionary and game.player_hands.has(p_id):
-					card_count = game.player_hands[p_id].size()
+				if "player_hands" in game and game.player_hands is Dictionary and game.player_hands.has(p_id):
+					raw_p_hand = game.player_hands[p_id]
+					card_count = raw_p_hand.size()
 				elif "hands" in game and game.hands is Dictionary and game.hands.has(p_id):
-					card_count = game.hands[p_id].size()
+					raw_p_hand = game.hands[p_id]
+					card_count = raw_p_hand.size()
+				elif game.has_method("get_player_card_count"):
+					card_count = game.get_player_card_count(p_id)
 				elif p.has("card_count"):
 					card_count = int(p.get("card_count", 0))
 
@@ -66,9 +111,24 @@ static func filter_public_state(game: Object) -> Dictionary:
 					"name": str(p.get("name", "")),
 					"card_count": int(card_count),
 					"called_uno": bool(p.get("called_uno", false)),
+					"uno_catchable": bool(p.get("uno_catchable", false)),
 					"is_bot": bool(p.get("is_bot", false)),
 					"eliminated": bool(p.get("eliminated", false))
 				}
+				if is_flip_mode:
+					var backs: Array[Dictionary] = []
+					for hc in raw_p_hand:
+						if hc is Dictionary:
+							var bc := str(hc.get(opp_color_key, "wild"))
+							var bv := str(hc.get(opp_val_key, ""))
+							if bv.is_empty():
+								bv = str(hc.get("value", ""))
+							backs.append({
+								"color": bc,
+								"value": bv,
+								"side": opp_side
+							})
+					summary["visible_backs"] = backs
 				player_summaries.append(summary)
 
 	var pub_state = {
@@ -76,6 +136,8 @@ static func filter_public_state(game: Object) -> Dictionary:
 		"status": status,
 		"draw_pile_count": int(draw_count),
 		"top_discard": sanitized_top,
+		"recent_discards": recent_discards,
+		"table_layout_mode": table_layout_mode,
 		"turn_seat": int(turn_seat),
 		"current_turn_seat": int(turn_seat),
 		"direction": int(direction),
@@ -90,6 +152,10 @@ static func filter_public_state(game: Object) -> Dictionary:
 		pub_state["active_side"] = str(game.active_side)
 	if "mercy_hand_limit" in game:
 		pub_state["mercy_hand_limit"] = int(game.mercy_hand_limit)
+	if game.has_method("get_rules_book"):
+		var rb = game.get_rules_book()
+		if rb is Dictionary and not rb.is_empty():
+			pub_state["rules_book"] = rb.duplicate(true)
 
 	return pub_state
 
@@ -106,7 +172,32 @@ static func filter_player_view(game: Object, player_id: String) -> Dictionary:
 			if p is Dictionary and str(p.get("player_id", "")) == player_id:
 				my_seat = int(p.get("seat", -1))
 				break
+	var turn_seat_i := int(view.get("turn_seat", -1))
 	view["my_seat"] = my_seat
+	view["is_my_turn"] = (my_seat >= 0 and my_seat == turn_seat_i)
+	if game.has_method("can_challenge_plus_four"):
+		view["can_challenge_plus_four"] = bool(game.can_challenge_plus_four(player_id))
+	else:
+		view["can_challenge_plus_four"] = false
+	if game.has_method("can_call_uno"):
+		view["can_call_uno"] = bool(game.can_call_uno(player_id))
+	else:
+		view["can_call_uno"] = false
+	var my_p_dict: Dictionary = {}
+	if "players" in game and game.players is Array:
+		for p in game.players:
+			if p is Dictionary and str(p.get("player_id", "")) == player_id:
+				my_p_dict = p
+				break
+	view["must_play_after_uno"] = bool(my_p_dict.get("must_play_after_uno", false))
+	var ji_ids: Array[String] = []
+	if game.has_method("get_jump_in_cards"):
+		for jc in game.get_jump_in_cards(player_id):
+			if jc is Dictionary:
+				var jid := str(jc.get("id", jc.get("uid", "")))
+				if not jid.is_empty():
+					ji_ids.append(jid)
+	view["jump_in_card_ids"] = ji_ids
 
 	var raw_hand: Array = []
 	if game.has_method("get_player_hand"):

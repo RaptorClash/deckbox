@@ -55,7 +55,9 @@ func test_profile_hub_scene_instantiation():
 	add_child_autofree(instance)
 	assert_not_null(instance)
 	assert_not_null(instance.name_input)
-	assert_not_null(instance.theme_picker)
+	assert_not_null(instance.stats_subtab)
+	assert_not_null(instance.subtab_stats_btn)
+	assert_not_null(instance.subtab_profile_btn)
 
 func test_stats_hub_scene_instantiation():
 	assert_true(ResourceLoader.exists(STATS_SCENE), "stats.tscn must exist")

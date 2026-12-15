@@ -210,3 +210,40 @@ func test_idempotent_repeated_writes():
 
 	var final_profile = service.load_profile()
 	assert_eq(final_profile["display_name"], "RapidWriter_9", "Final profile must hold the last written state")
+
+func test_new_profile_defaults_and_settings_export_import() -> void:
+	var service = _create_profile_service()
+	if service == null:
+		pass_test("Pending profile_service implementation")
+		return
+
+	var prof = service.create_default_profile("HubPlayer")
+	assert_eq(prof.get("last_selected_game"), "uno", "last_selected_game must default to 'uno'")
+	assert_eq(prof.get("swipe_throw_enabled"), true, "swipe_throw_enabled must default to true")
+	assert_eq(prof.get("tunnel_url_override"), "", "tunnel_url_override must default to empty string")
+
+	# Legacy profile migration fills new defaults without losing existing fields
+	var legacy := {
+		"schema_version": 2,
+		"player_id": "11111111-2222-4333-8444-555555555555",
+		"display_name": "LegacyV2"
+	}
+	var migrated = service.migrate_schema(legacy)
+	assert_eq(migrated.get("last_selected_game"), "uno")
+	assert_eq(migrated.get("swipe_throw_enabled"), true)
+	assert_eq(migrated.get("tunnel_url_override"), "")
+
+	# Export and import round-trips swipe_throw_enabled & last_selected_game
+	service.save_profile(prof)
+	service.update_profile({ "last_selected_game": "uno", "swipe_throw_enabled": false })
+	var export_path := TEST_DIR + "settings_export.json"
+	assert_true(service.export_settings_json(export_path))
+
+	service.update_profile({ "swipe_throw_enabled": true, "last_selected_game": "wizard" })
+	assert_true(service.import_settings_json(export_path))
+	var reimported = service.get_profile()
+	assert_eq(reimported.get("swipe_throw_enabled"), false)
+	assert_eq(reimported.get("last_selected_game"), "uno")
+	var global_exp = ProjectSettings.globalize_path(export_path)
+	if FileAccess.file_exists(global_exp):
+		DirAccess.remove_absolute(global_exp)

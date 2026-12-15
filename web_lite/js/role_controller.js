@@ -129,22 +129,22 @@ export class RoleController {
     const specEl = this.rootElement.querySelector('#spectator-overlay');
 
     if (role === 'player') {
-      if (handEl) handEl.style.display = 'block';
-      if (actionsEl) actionsEl.style.display = 'block';
-      if (playmatEl) playmatEl.style.display = 'block';
+      if (handEl) handEl.style.display = 'flex';
+      if (actionsEl) actionsEl.style.display = 'flex';
+      if (playmatEl) playmatEl.style.display = 'flex';
       if (scoreEl) scoreEl.style.display = 'none';
       if (specEl) specEl.style.display = 'none';
     } else if (role === 'table') {
       if (handEl) handEl.style.display = 'none';
       if (actionsEl) actionsEl.style.display = 'none';
-      if (playmatEl) playmatEl.style.display = 'block';
-      if (scoreEl) scoreEl.style.display = 'block';
+      if (playmatEl) playmatEl.style.display = 'flex';
+      if (scoreEl) scoreEl.style.display = 'grid';
       if (specEl) specEl.style.display = 'none';
     } else if (role === 'spectator') {
       if (handEl) handEl.style.display = 'none';
       if (actionsEl) actionsEl.style.display = 'none';
-      if (playmatEl) playmatEl.style.display = 'block';
-      if (scoreEl) scoreEl.style.display = 'block';
+      if (playmatEl) playmatEl.style.display = 'flex';
+      if (scoreEl) scoreEl.style.display = 'grid';
       if (specEl) specEl.style.display = 'block';
     }
   }
@@ -153,15 +153,21 @@ export class RoleController {
     if (!this.rootElement || !this.stateStore) return;
     const state = this.stateStore.getState();
 
-    // If player view, update button enabled/disabled states based on isMyTurn
+    // If player view, update button enabled/disabled states & draw label based on isMyTurn
     if (this.currentRole === 'player') {
       const btnDraw = this.rootElement.querySelector('#btn-draw');
       const btnUno = this.rootElement.querySelector('#btn-uno');
+      const turnBlocked = !state.isMyTurn || state.status === 'round_over' || state.status === 'match_over';
+      const draws = Number(state.pendingPenaltyDraws || 0);
+      const mustPlay = Boolean(state.mustPlayAfterUno);
+      const canUno = !turnBlocked && Boolean(state.canCallUno);
       if (btnDraw) {
-        btnDraw.disabled = !state.isMyTurn;
+        btnDraw.disabled = turnBlocked || mustPlay;
+        btnDraw.textContent = (!turnBlocked && draws > 0) ? `Strafe ziehen (+${draws})` : 'Karte ziehen';
       }
       if (btnUno) {
-        btnUno.disabled = false; // UNO can be called any time or reactively
+        btnUno.disabled = !canUno;
+        btnUno.textContent = mustPlay ? '✓ LETZTE!' : 'LETZTE!';
       }
     }
 

@@ -45,10 +45,45 @@
   color: #212529;
 }
 
+/* Flip! Dark Side Color Themes */
+.card--pink {
+  background: linear-gradient(145deg, #ec407a, #ad1457);
+  color: #ffffff;
+}
+
+.card--teal {
+  background: linear-gradient(145deg, #26a69a, #00695c);
+  color: #ffffff;
+}
+
+.card--purple {
+  background: linear-gradient(145deg, #8e24aa, #4a148c);
+  color: #ffffff;
+}
+
+.card--orange {
+  background: linear-gradient(145deg, #fb8c00, #e65100);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
 .card--wild {
   background: conic-gradient(#e53935 0 90deg, #1e88e5 90deg 180deg, #43a047 180deg 270deg, #fdd835 270deg 360deg);
   color: #ffffff;
 }
+
+.card--wild-chosen {
+  border: 3px solid rgba(255, 255, 255, 0.92);
+}
+
+.card--wild-chosen.card--chosen-red { background: linear-gradient(145deg, #e53935, #b71c1c); }
+.card--wild-chosen.card--chosen-blue { background: linear-gradient(145deg, #1e88e5, #0d47a1); }
+.card--wild-chosen.card--chosen-green { background: linear-gradient(145deg, #43a047, #1b5e20); }
+.card--wild-chosen.card--chosen-yellow { background: linear-gradient(145deg, #fdd835, #f57f17); color: #212529; }
+.card--wild-chosen.card--chosen-pink { background: linear-gradient(145deg, #ec407a, #ad1457); }
+.card--wild-chosen.card--chosen-teal { background: linear-gradient(145deg, #26a69a, #00695c); }
+.card--wild-chosen.card--chosen-purple { background: linear-gradient(145deg, #8e24aa, #4a148c); }
+.card--wild-chosen.card--chosen-orange { background: linear-gradient(145deg, #fb8c00, #e65100); }
 
 .card--unknown {
   background: #37474f;
@@ -84,6 +119,10 @@
   cursor: pointer;
   box-shadow: 0 0 0 2px #ffd166, 0 6px 20px rgba(255, 209, 102, 0.45);
   animation: card-pulse-glow 1.8s infinite alternate ease-in-out;
+}
+
+.hand-tray .card--playable {
+  transform: translateY(-6px);
 }
 
 .card--playable:hover, .card--playable:focus-visible {
@@ -195,4 +234,173 @@
   color: rgba(255, 255, 255, 0.4);
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+/* Large-Hand Density Scaling (10–30+ cards stay ergonomic on mobile) */
+.hand-tray.hand--dense {
+  gap: 6px;
+  padding: 10px 14px;
+}
+
+.hand-tray.hand--dense .card {
+  width: clamp(62px, 16vw, 88px);
+  height: clamp(90px, 22.5vw, 124px);
+  padding: 6px;
+  margin-left: -10px;
+}
+
+.hand-tray.hand--dense .card:first-child {
+  margin-left: 0;
+}
+
+.hand-tray.hand--massive {
+  gap: 4px;
+  padding: 10px 14px;
+}
+
+.hand-tray.hand--massive .card {
+  width: clamp(54px, 13.5vw, 76px);
+  height: clamp(80px, 19vw, 108px);
+  padding: 5px;
+  margin-left: -16px;
+  border-radius: 8px;
+}
+
+.hand-tray.hand--massive .card:first-child {
+  margin-left: 0;
+}
+
+.hand-tray.hand--massive .card--playable {
+  margin-right: 6px;
+  z-index: 5;
+}
+
+/* Flip! Opposite-Side Mini-Backs */
+.card--mini-back {
+  width: 28px;
+  height: 40px;
+  border-radius: 5px;
+  padding: 2px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.66rem;
+  line-height: 1;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.card--mini-back .mini-back__sym {
+  font-size: 0.52rem;
+  opacity: 0.88;
+}
+
+.flip-backs-grid .card--mini-back {
+  width: 58px;
+  height: 84px;
+  border-radius: 8px;
+  font-size: 1rem;
+  gap: 3px;
+}
+
+.flip-backs-grid .card--mini-back .mini-back__sym {
+  font-size: 0.78rem;
+}
+
+/* Organic Stacked Discard Pile (Synced Placement) */
+.discard-stack {
+  position: relative;
+  width: clamp(75px, 20vw, 110px);
+  height: clamp(105px, 28vw, 154px);
+}
+
+.discard-stack__card {
+  position: absolute !important;
+  inset: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.discard-stack__card--under {
+  filter: brightness(0.84) saturate(0.9);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.discard-stack__card--top {
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.62), 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+/* Touch / Pointer Swipe-to-Throw Visual State */
+.hand-tray .card--playable {
+  touch-action: none;
+}
+
+.card--dragging {
+  transition: none !important;
+  z-index: 200 !important;
+  box-shadow: 0 20px 38px rgba(0, 0, 0, 0.68), 0 0 0 3px #ffd166 !important;
+}
+
+.card--drag-origin {
+  opacity: 0.24 !important;
+  transform: scale(0.95) !important;
+}
+
+.card--drag-portal {
+  position: fixed !important;
+  z-index: 9999 !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  transition: none !important;
+  box-shadow: 0 24px 44px rgba(0, 0, 0, 0.75), 0 0 0 3px #ffd166 !important;
+}
+
+.card--drag-portal-fly {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease !important;
+}
+
+.discard--drop-active {
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.85), 0 0 24px rgba(255, 209, 102, 0.45);
+}
+
+.flying-draw-card {
+  position: fixed !important;
+  width: 48px !important;
+  height: 68px !important;
+  z-index: 9500 !important;
+  pointer-events: none !important;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease !important;
+}
+
+@media (max-width: 480px) {
+  .card {
+    width: clamp(64px, 18vw, 84px);
+    height: clamp(92px, 25vw, 120px);
+    padding: 6px;
+  }
+
+  .discard-stack, .deck-pile, .card--empty {
+    width: clamp(64px, 18vw, 84px);
+    height: clamp(92px, 25vw, 120px);
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .card,
+  .discard-stack,
+  .deck-pile,
+  .card--empty {
+    width: 58px;
+    height: 82px;
+    padding: 5px;
+    border-radius: 8px;
+  }
+
+  .card .card__center {
+    font-size: 1.25rem;
+  }
 }

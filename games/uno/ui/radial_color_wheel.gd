@@ -7,21 +7,21 @@ signal color_selected(color_name: String)
 signal canceled
 
 const LIGHT_QUADRANTS: Array[Dictionary] = [
-	{ "id": "red",    "label": "RED ▲",    "color": Color(0.90, 0.16, 0.16), "start": PI,        "end": PI * 1.5 },
-	{ "id": "blue",   "label": "BLUE ◆",   "color": Color(0.12, 0.44, 0.94), "start": PI * 1.5,  "end": TAU },
-	{ "id": "green",  "label": "GREEN ●",  "color": Color(0.14, 0.72, 0.32), "start": 0.0,       "end": PI * 0.5 },
-	{ "id": "yellow", "label": "YELLOW ★", "color": Color(0.96, 0.76, 0.08), "start": PI * 0.5,  "end": PI }
+	{ "id": "red",    "name": "ROT",    "sym": "▲", "label": "ROT ▲",    "color": Color(0.92, 0.22, 0.20), "color_dark": Color(0.62, 0.09, 0.10), "start": PI,        "end": PI * 1.5 },
+	{ "id": "blue",   "name": "BLAU",   "sym": "◆", "label": "BLAU ◆",   "color": Color(0.16, 0.50, 0.96), "color_dark": Color(0.06, 0.24, 0.62), "start": PI * 1.5,  "end": TAU },
+	{ "id": "green",  "name": "GRÜN",   "sym": "●", "label": "GRÜN ●",   "color": Color(0.16, 0.74, 0.36), "color_dark": Color(0.06, 0.42, 0.18), "start": 0.0,       "end": PI * 0.5 },
+	{ "id": "yellow", "name": "GELB",   "sym": "★", "label": "GELB ★",   "color": Color(0.98, 0.78, 0.12), "color_dark": Color(0.76, 0.50, 0.02), "start": PI * 0.5,  "end": PI }
 ]
 
 const DARK_QUADRANTS: Array[Dictionary] = [
-	{ "id": "pink",   "label": "PINK ▲",   "color": Color(0.94, 0.18, 0.58), "start": PI,        "end": PI * 1.5 },
-	{ "id": "teal",   "label": "TEAL ◆",   "color": Color(0.08, 0.78, 0.76), "start": PI * 1.5,  "end": TAU },
-	{ "id": "purple", "label": "PURPLE ●", "color": Color(0.56, 0.20, 0.92), "start": 0.0,       "end": PI * 0.5 },
-	{ "id": "orange", "label": "ORANGE ★", "color": Color(0.98, 0.46, 0.08), "start": PI * 0.5,  "end": PI }
+	{ "id": "pink",   "name": "PINK",   "sym": "▲", "label": "PINK ▲",   "color": Color(0.95, 0.24, 0.60), "color_dark": Color(0.60, 0.08, 0.35), "start": PI,        "end": PI * 1.5 },
+	{ "id": "teal",   "name": "TÜRKIS", "sym": "◆", "label": "TÜRKIS ◆", "color": Color(0.10, 0.80, 0.78), "color_dark": Color(0.04, 0.46, 0.48), "start": PI * 1.5,  "end": TAU },
+	{ "id": "purple", "name": "LILA",   "sym": "●", "label": "LILA ●",   "color": Color(0.62, 0.26, 0.94), "color_dark": Color(0.34, 0.10, 0.60), "start": 0.0,       "end": PI * 0.5 },
+	{ "id": "orange", "name": "ORANGE", "sym": "★", "label": "ORANGE ★", "color": Color(0.98, 0.50, 0.12), "color_dark": Color(0.72, 0.26, 0.02), "start": PI * 0.5,  "end": PI }
 ]
 
-const INNER_R: float = 48.0
-const OUTER_R: float = 148.0
+const INNER_R: float = 52.0
+const OUTER_R: float = 162.0
 
 var is_dark_side: bool = false
 var _hovered_id: String = ""
@@ -103,45 +103,80 @@ func _hit_test(delta: Vector2) -> String:
 func _draw() -> void:
 	if not visible:
 		return
-	var center = size * 0.5
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.62))
+	var center := size * 0.5
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.68))
 
-	var font = ThemeDB.fallback_font
-	var outer_base = OUTER_R * _open_anim
-	var inner_base = INNER_R * _open_anim
+	var font := ThemeDB.fallback_font
+	var outer_base := OUTER_R * _open_anim
+	var inner_base := INNER_R * _open_anim
+
+	# Outer dark-glass bezel shadow & ring
+	draw_circle(center + Vector2(0.0, 8.0), outer_base + 18.0, Color(0.0, 0.0, 0.0, 0.45))
+	draw_circle(center, outer_base + 14.0, Color(0.06, 0.08, 0.13, 0.94))
+	draw_arc(center, outer_base + 14.0, 0.0, TAU, 64, Color(1.0, 1.0, 1.0, 0.16), 2.0, true)
+
+	var hovered_col := Color(0.98, 0.78, 0.24, 0.92)
+	var hovered_name := "DUNKEL" if is_dark_side else "FARBE"
 
 	for q in get_active_quadrants():
-		var qid = str(q["id"])
-		var is_hov = (qid == _hovered_id)
-		var r_out = outer_base + (12.0 if is_hov else 0.0)
-		var col: Color = q["color"]
+		var qid := str(q["id"])
+		var is_hov := (qid == _hovered_id)
+		var r_out := outer_base + (12.0 if is_hov else 0.0)
+		var r_in := inner_base + 3.0
+		var col_top: Color = q["color"]
+		var col_bot: Color = q.get("color_dark", col_top.darkened(0.32))
 		if is_hov:
-			col = col.lightened(0.18)
+			col_top = col_top.lightened(0.16)
+			col_bot = col_bot.lightened(0.14)
+			hovered_col = col_top
+			hovered_name = str(q.get("name", qid.to_upper()))
 
-		var a0 = float(q["start"]) + 0.045
-		var a1 = float(q["end"]) - 0.045
-		var pts = PackedVector2Array()
-		var segs = 20
+		var a0 := float(q["start"])
+		var a1 := float(q["end"])
+		var segs := 32
+		var pts := PackedVector2Array()
+		var vcols := PackedColorArray()
 		for i in range(segs + 1):
-			var a = lerpf(a0, a1, float(i) / float(segs))
+			var a := lerpf(a0, a1, float(i) / float(segs))
 			pts.append(center + Vector2(cos(a), sin(a)) * r_out)
+			vcols.append(col_top)
 		for i in range(segs, -1, -1):
-			var a = lerpf(a0, a1, float(i) / float(segs))
-			pts.append(center + Vector2(cos(a), sin(a)) * inner_base)
+			var a := lerpf(a0, a1, float(i) / float(segs))
+			pts.append(center + Vector2(cos(a), sin(a)) * r_in)
+			vcols.append(col_bot)
 
-		draw_colored_polygon(pts, col)
+		draw_polygon(pts, vcols)
+		draw_arc(center, r_out - 2.0, a0, a1, 24, Color(1.0, 1.0, 1.0, 0.45 if is_hov else 0.22), 2.5 if is_hov else 1.5, true)
+		var sep_dir := Vector2(cos(a0), sin(a0))
+		draw_line(center + sep_dir * r_in, center + sep_dir * outer_base, Color(0.06, 0.08, 0.13, 0.78), 2.0, true)
 		if is_hov:
-			draw_polyline(pts, Color.WHITE, 3.0, true)
+			draw_polyline(pts, Color(1.0, 1.0, 1.0, 0.92), 2.8, true)
 
-		var mid_a = (a0 + a1) * 0.5
-		var lbl_pos = center + Vector2(cos(mid_a), sin(mid_a)) * ((inner_base + r_out) * 0.5)
-		var lbl = str(q["label"])
-		var fsize = 14
-		var tsize = font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
-		draw_string(font, lbl_pos - Vector2(tsize.x * 0.5, -tsize.y * 0.3), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color.WHITE)
+		var mid_a := (a0 + a1) * 0.5
+		var rad_mid := lerpf(r_in, r_out, 0.52)
+		var lbl_pos := center + Vector2(cos(mid_a), sin(mid_a)) * rad_mid
+		var sym := str(q.get("sym", "●"))
+		var qname := str(q.get("name", str(q["label"])))
 
-	draw_circle(center, inner_base - 2.0, Color(0.06, 0.08, 0.14, 0.96))
-	draw_arc(center, inner_base - 2.0, 0.0, TAU, 36, Color(0.98, 0.78, 0.24, 0.85), 2.5, true)
-	var hub_txt = "DARK" if is_dark_side else "COLOR"
-	var h_size = font.get_string_size(hub_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 14)
-	draw_string(font, center - Vector2(h_size.x * 0.5, -h_size.y * 0.3), hub_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.97, 1.0))
+		var sym_size := font.get_string_size(sym, HORIZONTAL_ALIGNMENT_CENTER, -1, 24)
+		var sym_pos := lbl_pos + Vector2(-sym_size.x * 0.5, -2.0)
+		draw_string(font, sym_pos + Vector2(0.0, 1.5), sym, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.0, 0.0, 0.0, 0.45))
+		draw_string(font, sym_pos, sym, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+
+		var name_size := font.get_string_size(qname, HORIZONTAL_ALIGNMENT_CENTER, -1, 13)
+		var name_pos := lbl_pos + Vector2(-name_size.x * 0.5, 16.0)
+		draw_string(font, name_pos + Vector2(0.0, 1.5), qname, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.0, 0.0, 0.0, 0.50))
+		draw_string(font, name_pos, qname, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 1.0, 1.0, 0.96))
+
+	# Center hub with live hovered preview
+	draw_circle(center, inner_base, Color(0.06, 0.08, 0.14, 0.98))
+	draw_arc(center, inner_base, 0.0, TAU, 48, hovered_col, 3.5, true)
+	var h_size := font.get_string_size(hovered_name, HORIZONTAL_ALIGNMENT_CENTER, -1, 14)
+	draw_string(font, center - Vector2(h_size.x * 0.5, -h_size.y * 0.32), hovered_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.96, 0.98, 1.0))
+
+	# Clean subtitle hint pill below the wheel
+	var hint_txt := "Farbe wählen · ESC zum Abbrechen"
+	var hint_sz := font.get_string_size(hint_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 13)
+	var hint_rect := Rect2(center.x - hint_sz.x * 0.5 - 14.0, center.y + outer_base + 24.0, hint_sz.x + 28.0, 26.0)
+	draw_rect(hint_rect, Color(0.06, 0.08, 0.14, 0.88))
+	draw_string(font, Vector2(center.x - hint_sz.x * 0.5, hint_rect.position.y + 18.0), hint_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.84, 0.88, 0.96))

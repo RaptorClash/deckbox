@@ -15,31 +15,59 @@ const GAME_DISPLAY_NAMES: Dictionary = {
 
 var _stats_svc: RefCounted
 
-@onready var matches_card: PanelContainer = $VBoxContainer/SummaryRow/MatchesCard
-@onready var wins_card: PanelContainer = $VBoxContainer/SummaryRow/WinsCard
-@onready var winrate_card: PanelContainer = $VBoxContainer/SummaryRow/WinRateCard
-@onready var streak_card: PanelContainer = $VBoxContainer/SummaryRow/StreakCard
-@onready var playtime_card: PanelContainer = $VBoxContainer/SummaryRow/PlayTimeCard
+@onready var matches_card: PanelContainer = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/MatchesCard
+@onready var wins_card: PanelContainer = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinsCard
+@onready var winrate_card: PanelContainer = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinRateCard
+@onready var streak_card: PanelContainer = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/StreakCard
+@onready var playtime_card: PanelContainer = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/PlayTimeCard
 
-@onready var matches_val: Label = $VBoxContainer/SummaryRow/MatchesCard/Box/Val
-@onready var wins_val: Label = $VBoxContainer/SummaryRow/WinsCard/Box/Val
-@onready var winrate_val: Label = $VBoxContainer/SummaryRow/WinRateCard/Box/Val
-@onready var streak_val: Label = $VBoxContainer/SummaryRow/StreakCard/Box/Val
-@onready var playtime_val: Label = $VBoxContainer/SummaryRow/PlayTimeCard/Box/Val
+@onready var matches_val: Label = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/MatchesCard/Box/Val
+@onready var wins_val: Label = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinsCard/Box/Val
+@onready var winrate_val: Label = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinRateCard/Box/Val
+@onready var streak_val: Label = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/StreakCard/Box/Val
+@onready var playtime_val: Label = $VBoxContainer/StatsScroll/StatsContent/SummaryRow/PlayTimeCard/Box/Val
 
-@onready var donut_host: CenterContainer = $VBoxContainer/ChartsRow/DonutPanel/DonutVBox/DonutBox
-@onready var bar_host: CenterContainer = $VBoxContainer/ChartsRow/BarPanel/BarVBox/BarBox
-@onready var opponents_list: VBoxContainer = $VBoxContainer/OpponentsPanel/OpponentsVBox/OpponentsScroll/OpponentsList
+@onready var donut_host: CenterContainer = $VBoxContainer/StatsScroll/StatsContent/ChartsRow/DonutPanel/DonutVBox/DonutBox
+@onready var bar_host: CenterContainer = $VBoxContainer/StatsScroll/StatsContent/ChartsRow/BarPanel/BarVBox/BarBox
+@onready var opponents_list: VBoxContainer = $VBoxContainer/StatsScroll/StatsContent/OpponentsPanel/OpponentsVBox/OpponentsScroll/OpponentsList
 
 var _donut_chart: Control
 var _bar_chart: Control
 
+var _active_style: String = "warm_slate"
+
 func _ready() -> void:
-	theme = UIThemeScript.create_theme()
-	_apply_kpi_card_styles()
+	var prof_svc = load("res://core/profile/profile_service.gd").new()
+	var prof = prof_svc.load_profile()
+	apply_ui_style(str(prof.get("ui_style", "warm_slate")))
 	_stats_svc = StatsServiceScript.new()
 	_init_charts()
 	apply_language()
+	resized.connect(apply_responsive_layout)
+	apply_responsive_layout()
+
+func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1020.0, 560.0)
+	var summary := get_node_or_null("VBoxContainer/StatsScroll/StatsContent/SummaryRow") as GridContainer
+	if summary != null:
+		summary.columns = 5 if vp.x >= 960.0 else (3 if vp.x >= 620.0 else 2)
+	var charts := get_node_or_null("VBoxContainer/StatsScroll/StatsContent/ChartsRow") as BoxContainer
+	if charts != null:
+		charts.vertical = vp.x < 920.0
+	if _donut_chart != null:
+		var d_sz := 170.0 if vp.x < 760.0 else 210.0
+		_donut_chart.custom_minimum_size = Vector2(d_sz, d_sz)
+	if _bar_chart != null:
+		var bar_w := clampf(vp.x * 0.36 if vp.x >= 920.0 else vp.x - 80.0, 210.0, 380.0)
+		var bar_h := 170.0 if vp.x < 760.0 else 210.0
+		_bar_chart.custom_minimum_size = Vector2(bar_w, bar_h)
+
+func apply_ui_style(style_id: String) -> void:
+	_active_style = UIThemeScript.normalize_style_id(style_id)
+	theme = UIThemeScript.create_theme(_active_style)
+	_apply_kpi_card_styles()
 
 func _set_rel_text(rel_path: String, key: String) -> void:
 	var n = get_node_or_null(rel_path)
@@ -50,28 +78,31 @@ func apply_language() -> void:
 	_set_rel_text("VBoxContainer/HeaderPanel/Header/Title", "stats.title")
 	_set_rel_text("VBoxContainer/HeaderPanel/Header/RefreshButton", "stats.refresh")
 	_set_rel_text("VBoxContainer/HeaderPanel/Header/BackButton", "stats.back")
-	_set_rel_text("VBoxContainer/SummaryRow/MatchesCard/Box/Title", "stats.matches")
-	_set_rel_text("VBoxContainer/SummaryRow/WinsCard/Box/Title", "stats.wins")
-	_set_rel_text("VBoxContainer/SummaryRow/WinRateCard/Box/Title", "stats.winrate")
-	_set_rel_text("VBoxContainer/SummaryRow/StreakCard/Box/Title", "stats.streak")
-	_set_rel_text("VBoxContainer/SummaryRow/PlayTimeCard/Box/Title", "stats.playtime")
-	_set_rel_text("VBoxContainer/ChartsRow/DonutPanel/DonutVBox/ChartTitle", "stats.donut_title")
-	_set_rel_text("VBoxContainer/ChartsRow/BarPanel/BarVBox/ChartTitle", "stats.bar_title")
-	_set_rel_text("VBoxContainer/OpponentsPanel/OpponentsVBox/OpponentsLabel", "stats.opponents_title")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/SummaryRow/MatchesCard/Box/Title", "stats.matches")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinsCard/Box/Title", "stats.wins")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/SummaryRow/WinRateCard/Box/Title", "stats.winrate")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/SummaryRow/StreakCard/Box/Title", "stats.streak")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/SummaryRow/PlayTimeCard/Box/Title", "stats.playtime")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/ChartsRow/DonutPanel/DonutVBox/ChartTitle", "stats.donut_title")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/ChartsRow/BarPanel/BarVBox/ChartTitle", "stats.bar_title")
+	_set_rel_text("VBoxContainer/StatsScroll/StatsContent/OpponentsPanel/OpponentsVBox/OpponentsLabel", "stats.opponents_title")
 	if _stats_svc != null:
 		refresh_stats()
 
 func _apply_kpi_card_styles() -> void:
+	var pal := UIThemeScript.get_palette(_active_style)
 	var card_accents = {
-		matches_card: Color(0.32, 0.74, 1.0, 0.55),
-		wins_card: Color(0.24, 0.88, 0.52, 0.65),
-		winrate_card: Color(0.28, 0.82, 1.0, 0.65),
-		streak_card: UIThemeScript.COL_BORDER_GOLD,
-		playtime_card: Color(0.68, 0.45, 1.0, 0.55)
+		matches_card: pal["accent_2"],
+		wins_card: pal["good"],
+		winrate_card: pal["accent"],
+		streak_card: pal["warn"],
+		playtime_card: pal["border_strong"]
 	}
 	for card in card_accents.keys():
 		if card != null:
-			card.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(UIThemeScript.COL_GLASS_SURFACE, card_accents[card], 14, 14))
+			var sb := UIThemeScript.make_card_panel(_active_style, false, 14)
+			sb.border_color = card_accents[card]
+			card.add_theme_stylebox_override("panel", sb)
 
 func _init_charts() -> void:
 	if donut_host and VectorChartsScript != null:
@@ -135,11 +166,14 @@ func refresh_stats() -> void:
 	# Populate Opponents List
 	if opponents_list:
 		for child in opponents_list.get_children():
+			opponents_list.remove_child(child)
 			child.queue_free()
 
 		var opps: Dictionary = _stats_svc._data.get("opponents", {})
 		if opps.is_empty():
 			var empty_lbl = Label.new()
+			empty_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+			empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			empty_lbl.text = I18nServiceScript.t("stats.no_opponents")
 			empty_lbl.modulate = Color(0.68, 0.75, 0.86)
 			opponents_list.add_child(empty_lbl)

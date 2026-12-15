@@ -152,3 +152,60 @@ func test_pack_editor_3d_preview_designs_game_target_import_export_and_no_preset
 	var imp_res: Dictionary = editor.import_pack_or_design_from_file(share_path)
 	assert_true(bool(imp_res.get("success", false)), "Design import must succeed")
 	assert_has(tex_gen.get_available_skin_ids(), "shared_crimson_royal", "Imported design must register into CardTextureGenerator")
+
+func test_pack_editor_four_subtabs_custom_card_edit_and_deck_builder() -> void:
+	var editor = load(SCENE_PATH).instantiate()
+	add_child_autofree(editor)
+
+	var subtabs_row = editor.get_node_or_null("VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/SubtabsRow")
+	assert_not_null(subtabs_row)
+	assert_eq(subtabs_row.get_child_count(), 4, "Card Studio must expose 4 pill subtabs (Custom Karten, Eigene Decks, Karten-Design, Paket-Infos)")
+	assert_not_null(editor.tab_decks_btn, "TabDecksBtn must exist")
+	assert_not_null(editor.decks_tab, "Decks subtab must exist")
+
+	# Custom card creation, editing, and persistence
+	var test_cards_path := "user://test_editor_custom_cards.json"
+	var test_decks_dir := "user://test_editor_decks/"
+	editor.set_storage_paths_for_test(test_decks_dir, test_cards_path)
+
+	editor.card_id_edit.text = "test_bolt"
+	editor.card_name_edit.text = "Blitzstrahl"
+	editor._on_add_card_pressed()
+	assert_eq(editor.model.get_custom_cards().size(), 1)
+
+	# Edit existing card by selecting it and updating name
+	editor.select_custom_card_for_edit("test_bolt")
+	editor.card_name_edit.text = "Super Blitzstrahl"
+	editor._on_add_card_pressed()
+	assert_eq(editor.model.get_custom_cards().size(), 1, "Editing existing card ID must update in place instead of failing duplicate")
+	assert_eq(editor.model.get_custom_cards()[0]["name"], "Super Blitzstrahl")
+
+	# Deck Builder: Standard-108 load, reset to 0, set counts, save/load/duplicate/delete
+	editor.open_decks_subtab()
+	editor.load_standard_108_into_deck_builder()
+	assert_eq(editor.get_deck_builder_total_count(), 108, "Standard-108 preset must sum to 108 cards")
+
+	editor.reset_deck_builder_to_zero()
+	assert_eq(editor.get_deck_builder_total_count(), 0, "Reset to 0 must clear all card counts")
+
+	editor.deck_name_edit.text = "Blitz Deck"
+	editor.set_deck_card_count("standard", "red", "7", 4)
+	editor.set_deck_card_count("custom", "wild", "test_bolt", 2)
+	assert_eq(editor.get_deck_builder_total_count(), 6)
+
+	var save_res: Dictionary = editor.save_current_deck_from_builder()
+	assert_true(save_res.get("success", false), "Saving custom deck must succeed")
+	var saved_id := str(save_res.get("id", ""))
+	assert_false(saved_id.is_empty())
+
+	var dup_res: Dictionary = editor.duplicate_saved_deck(saved_id)
+	assert_true(dup_res.get("success", false), "Duplicating saved deck must succeed")
+	assert_eq(editor.deck_service.list_decks("uno").size(), 2)
+
+	assert_true(editor.delete_saved_deck(str(dup_res.get("id", ""))))
+	assert_true(editor.delete_saved_deck(saved_id))
+	var gcards := ProjectSettings.globalize_path(test_cards_path)
+	if FileAccess.file_exists(gcards):
+		DirAccess.remove_absolute(gcards)
+	if FileAccess.file_exists(gcards + ".bak"):
+		DirAccess.remove_absolute(gcards + ".bak")

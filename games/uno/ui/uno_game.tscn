@@ -49,36 +49,42 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="TopLeftBar" type="HBoxContainer" parent="HudLayer"]
+clip_contents = true
 layout_mode = 1
 offset_left = 16.0
 offset_top = 14.0
 offset_right = 760.0
 offset_bottom = 60.0
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="BackButton" type="Button" parent="HudLayer/TopLeftBar"]
-custom_minimum_size = Vector2(90, 40)
+custom_minimum_size = Vector2(82, 38)
 layout_mode = 2
+clip_text = true
 text = "← Hub"
 
 [node name="TurnPill" type="PanelContainer" parent="HudLayer/TopLeftBar"]
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 
 [node name="TurnLabel" type="Label" parent="HudLayer/TopLeftBar/TurnPill"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
+clip_text = true
 text = "Am Zug: Spieler 1 (↻)"
 
 [node name="StatusPill" type="PanelContainer" parent="HudLayer/TopLeftBar"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.85
 mouse_filter = 2
 
 [node name="StatusBox" type="HBoxContainer" parent="HudLayer/TopLeftBar/StatusPill"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="ColorDot" type="ColorRect" parent="HudLayer/TopLeftBar/StatusPill/StatusBox"]
 custom_minimum_size = Vector2(18, 18)
@@ -89,7 +95,9 @@ color = Color(0.9, 0.16, 0.16, 1)
 
 [node name="ActiveColorLabel" type="Label" parent="HudLayer/TopLeftBar/StatusPill/StatusBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
+clip_text = true
 text = "ROT • Stapel: 79"
 
 [node name="PenaltyLabel" type="Label" parent="HudLayer/TopLeftBar/StatusPill/StatusBox"]
@@ -99,12 +107,26 @@ theme_override_colors/font_color = Color(1, 0.45, 0.2, 1)
 theme_override_font_sizes/font_size = 15
 text = "+4 STAPEL!"
 
+[node name="HostRosterPanel" type="PanelContainer" parent="HudLayer"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 66.0
+offset_right = 560.0
+offset_bottom = 104.0
+mouse_filter = 2
+
+[node name="HostRosterFlow" type="HFlowContainer" parent="HudLayer/HostRosterPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
 [node name="TopRightControls" type="HBoxContainer" parent="HudLayer"]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -380.0
+offset_left = -460.0
 offset_top = 14.0
 offset_right = -16.0
 offset_bottom = 58.0
@@ -113,14 +135,22 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
 
-[node name="ViewModeQuickBtn" type="Button" parent="HudLayer/TopRightControls"]
-custom_minimum_size = Vector2(130, 40)
+[node name="RulesBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(96, 38)
 layout_mode = 2
+clip_text = true
+text = "? Regeln"
+
+[node name="ViewModeQuickBtn" type="Button" parent="HudLayer/TopRightControls"]
+custom_minimum_size = Vector2(120, 38)
+layout_mode = 2
+clip_text = true
 text = "Ansicht: Full 3D"
 
 [node name="SettingsToggleBtn" type="Button" parent="HudLayer/TopRightControls"]
-custom_minimum_size = Vector2(120, 40)
+custom_minimum_size = Vector2(106, 38)
 layout_mode = 2
+clip_text = true
 text = "⚙ Optionen"
 
 [node name="QuickSettingsDrawer" type="PanelContainer" parent="HudLayer"]
@@ -450,12 +480,14 @@ alignment = 1
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
+autowrap_mode = 3
 text = "Gerät an nächsten Spieler geben"
 
 [node name="CurtainHint" type="Label" parent="CurtainOverlay/CurtainBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
+autowrap_mode = 3
 text = "Andere Spieler sollten nicht auf den Bildschirm schauen."
 
 [node name="RevealButton" type="Button" parent="CurtainOverlay/CurtainBox"]
@@ -483,18 +515,26 @@ alignment = 1
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
+autowrap_mode = 3
 text = "Runde beendet!"
 
-[node name="Actions" type="HBoxContainer" parent="RoundOverOverlay/RoundBox"]
+[node name="Actions" type="HFlowContainer" parent="RoundOverOverlay/RoundBox"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 10
 alignment = 1
 
 [node name="PlayAgainBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
 custom_minimum_size = Vector2(180, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Nochmal spielen"
+text = "Nächste Runde"
+
+[node name="ManageLobbyBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
+custom_minimum_size = Vector2(210, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "⚙ Rollen & Lobby verwalten"
 
 [node name="BackHubBtn" type="Button" parent="RoundOverOverlay/RoundBox/Actions"]
 custom_minimum_size = Vector2(180, 52)
@@ -528,10 +568,11 @@ theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 text = "Aufgedeckte Karten des Gegners:"
 
-[node name="RevealedCardsRow" type="HBoxContainer" parent="ChallengeRevealOverlay/RevealBox"]
+[node name="RevealedCardsRow" type="HFlowContainer" parent="ChallengeRevealOverlay/RevealBox"]
 custom_minimum_size = Vector2(0, 175)
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
 alignment = 1
 
 [node name="CloseChallengeBtn" type="Button" parent="ChallengeRevealOverlay/RevealBox"]
@@ -565,5 +606,6 @@ text = "Weiter spielen"
 [connection signal="canceled" from="RadialColorWheel" to="." method="_on_color_choice_canceled"]
 [connection signal="pressed" from="CurtainOverlay/CurtainBox/RevealButton" to="." method="reveal_pass_and_play"]
 [connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/PlayAgainBtn" to="." method="_on_play_again_pressed"]
+[connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/ManageLobbyBtn" to="." method="_on_manage_lobby_pressed"]
 [connection signal="pressed" from="RoundOverOverlay/RoundBox/Actions/BackHubBtn" to="." method="_on_back_button_pressed"]
 [connection signal="pressed" from="ChallengeRevealOverlay/RevealBox/CloseChallengeBtn" to="." method="_on_close_challenge_overlay_pressed"]

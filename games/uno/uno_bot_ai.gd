@@ -164,3 +164,13 @@ func _build_play(c: Dictionary, hand: Array, active_side: String, difficulty: St
 		else:
 			act["called_uno"] = true
 	return act
+
+func should_catch_uno(difficulty: String = "normal", p_rng: RandomNumberGenerator = null) -> bool:
+	var diff := difficulty.to_lower().strip_edges()
+	var prob := 0.55
+	if diff == "easy":
+		prob = 0.15
+	elif diff == "hard" or diff == "tactical":
+		prob = 0.95
+	var roll := p_rng.randf() if p_rng != null else randf()
+	return roll < prob

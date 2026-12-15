@@ -15,6 +15,8 @@ const VersionHandshakeScript = preload("res://core/network/version_handshake.gd"
 const WebRtcManagerScript = preload("res://core/network/webrtc_manager.gd")
 const QRCodeScript = preload("res://core/network/qr_code.gd")
 const FriendsServiceScript = preload("res://core/network/friends_service.gd")
+const TunnelManagerScript = preload("res://core/network/tunnel_manager.gd")
+const DeckServiceScript = preload("res://core/packs/deck_service.gd")
 const ReleaseUpdaterScript = preload("res://core/updater/release_updater.gd")
 const ExternalLoaderScript = preload("res://core/cartridge/external_loader.gd")
 const CartridgeRegistryScript = preload("res://core/cartridge/cartridge_registry.gd")
@@ -22,6 +24,8 @@ const CardTextureGenScript = preload("res://core/visuals/card_texture_generator.
 const UIThemeScript = preload("res://core/visuals/deckbox_ui_theme.gd")
 const SoundEffectsPlayerScript = preload("res://core/audio/sound_effects_player.gd")
 const KeybindServiceScript = preload("res://core/input/keybind_service.gd")
+const AudioControlsScript = preload("res://core/qol/audio_controls.gd")
+const RulesBookDialogScript = preload("res://scenes/components/rules_book_dialog.gd")
 const UnoGameScene = preload("res://games/uno/ui/uno_game.tscn")
 const CardMeshScene = preload("res://assets/3d/card_rounded.glb")
 
@@ -38,6 +42,8 @@ var _lan_discovery: RefCounted
 var _room_manager: RefCounted
 var _handshake: RefCounted
 var _webrtc: RefCounted
+var _tunnel_mgr: RefCounted
+var _deck_svc: RefCounted
 var _friends_svc: RefCounted
 var _updater: RefCounted
 var _ext_loader: RefCounted
@@ -60,150 +66,214 @@ var _settings_showcase_root: Node3D = null
 var _lounge_orbit_angle: float = 0.0
 var _menu_sfx: Node = null
 var _keybind_svc: RefCounted = null
+var _audio_controls: RefCounted = null
 var _awaiting_rebind_action: String = ""
+var active_ui_style: String = "warm_slate"
+var _rules_dialog: Control = null
+var _wizard_mode: bool = true
+var _wizard_where: String = "local"
+var _active_settings_subtab: String = "design"
+var _active_match_setup_subtab: String = "general"
+var _online_tunnel_expanded: bool = false
+var _hero_game_id: String = "uno"
 
-@onready var hub_shell: VBoxContainer = $HubShell
+const _CS_BASE := "HubShell/WorkspaceVBox/ContentMargin/ContentStack"
+
+@onready var hub_shell: HBoxContainer = $HubShell
 @onready var active_match_host: Control = $ActiveMatchHost
-@onready var version_badge: Label = $HubShell/TopBarPanel/TopBar/VersionBadge
+@onready var sidebar_panel: PanelContainer = $HubShell/SidebarPanel
+@onready var content_margin: MarginContainer = $HubShell/WorkspaceVBox/ContentMargin
+@onready var content_stack: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack
+@onready var topbar_panel: PanelContainer = $HubShell/WorkspaceVBox/TopBarPanel
+@onready var topbar_title: Label = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TitleCol/TopBarTitle
+@onready var topbar_sub: Label = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TitleCol/TopBarSub
+@onready var topbar_actions: HBoxContainer = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TopBarActions
+@onready var open_join_modal_btn: Button = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TopBarActions/OpenJoinModalBtn
+@onready var open_mod_modal_btn: Button = $HubShell/WorkspaceVBox/TopBarPanel/TopBar/TopBarActions/OpenModModalBtn
+@onready var version_badge: Label = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow/BrandTextCol/VersionBadge
+@onready var sidebar_player_name: Label = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow/UserTextCol/SidebarPlayerName
+@onready var sidebar_avatar_lbl: Label = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow/AvatarBadge/AvatarLbl
 
-@onready var play_tab_btn: Button = $HubShell/TopBarPanel/TopBar/PlayTabBtn
-@onready var friends_tab_btn: Button = $HubShell/TopBarPanel/TopBar/FriendsTabBtn
-@onready var packs_tab_btn: Button = $HubShell/TopBarPanel/TopBar/PacksTabBtn
-@onready var profile_tab_btn: Button = $HubShell/TopBarPanel/TopBar/ProfileTabBtn
-@onready var stats_tab_btn: Button = $HubShell/TopBarPanel/TopBar/StatsTabBtn
-@onready var settings_tab_btn: Button = $HubShell/TopBarPanel/TopBar/SettingsTabBtn
-@onready var updater_tab_btn: Button = $HubShell/TopBarPanel/TopBar/UpdaterTabBtn
+@onready var play_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/PlayTabBtn
+@onready var friends_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/FriendsTabBtn
+@onready var packs_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/PacksTabBtn
+@onready var profile_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/ProfileTabBtn
+@onready var stats_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/StatsTabBtn
+@onready var settings_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/SettingsTabBtn
+@onready var updater_tab_btn: Button = $HubShell/SidebarPanel/SidebarMargin/SidebarVBox/NavList/UpdaterTabBtn
 
-@onready var play_tab: Control = $HubShell/ContentStack/PlayTab
-@onready var friends_tab: Control = $HubShell/ContentStack/FriendsTab
-@onready var pack_editor_tab: Control = $HubShell/ContentStack/PackEditorTab
-@onready var profile_tab: Control = $HubShell/ContentStack/ProfileTab
-@onready var stats_tab: Control = $HubShell/ContentStack/StatsTab
-@onready var settings_tab: Control = $HubShell/ContentStack/SettingsTab
-@onready var updater_tab: Control = $HubShell/ContentStack/UpdaterTab
+@onready var play_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab
+@onready var friends_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab
+@onready var pack_editor_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PackEditorTab
+@onready var profile_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/ProfileTab
+@onready var stats_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/StatsTab
+@onready var settings_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab
+@onready var updater_tab: Control = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab
 
-# Step 1: Game Selector Gallery
-@onready var game_selector_view: VBoxContainer = $HubShell/ContentStack/PlayTab/GameSelectorView
-@onready var game_search_edit: LineEdit = $HubShell/ContentStack/PlayTab/GameSelectorView/GalleryHeaderPanel/HeaderBox/HeaderRow/GameSearchEdit
-@onready var games_grid: GridContainer = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid
-@onready var alle_ablegen_card: PanelContainer = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard
-@onready var select_uno_btn: Button = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/AlleAblegenCard/CardBox/SelectUnoBtn
-@onready var join_address_edit: LineEdit = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow/JoinAddressEdit
-@onready var lan_rooms_list: ItemList = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanRoomsList
-@onready var join_status_label: Label = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinStatusLabel
-@onready var online_help_btn: Button = $HubShell/ContentStack/PlayTab/GameSelectorView/BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinHeaderRow/OnlineHelpBtn
-@onready var pck_path_edit: LineEdit = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ExternalRow/PckPathEdit
-@onready var ext_status_label: Label = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ExternalStatusLabel
-@onready var mod_help_btn: Button = $HubShell/ContentStack/PlayTab/GameSelectorView/GamesScroll/GamesGrid/ExternalModuleCard/CardBox/ModHelpBtn
+# Step 1: Game Selector Gallery + Modals
+@onready var game_selector_view: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView
+@onready var game_search_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/MoreHeaderRow/GameSearchEdit
+@onready var games_grid: GridContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid
+@onready var alle_ablegen_card: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard
+@onready var select_uno_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/ActionRow/SelectUnoBtn
+@onready var uno_rules_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/ActionRow/UnoRulesBtn
+@onready var quick_connect_card: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard
+@onready var quick_join_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/QuickJoinBtn
+
+@onready var join_game_modal: Control = $JoinGameModal
+@onready var join_address_edit: LineEdit = $JoinGameModal/Center/Card/VBox/JoinAddressRow/JoinAddressEdit
+@onready var lan_rooms_list: ItemList = $JoinGameModal/Center/Card/VBox/LanRoomsList
+@onready var join_status_label: Label = $JoinGameModal/Center/Card/VBox/JoinStatusLabel
+@onready var online_help_btn: Button = $JoinGameModal/Center/Card/VBox/HeaderRow/OnlineHelpBtn
+@onready var external_module_modal: Control = $ExternalModuleModal
+@onready var pck_path_edit: LineEdit = $ExternalModuleModal/Center/Card/VBox/ExternalRow/PckPathEdit
+@onready var ext_status_label: Label = $ExternalModuleModal/Center/Card/VBox/ExternalStatusLabel
+@onready var mod_help_btn: Button = $ExternalModuleModal/Center/Card/VBox/HeaderRow/ModHelpBtn
 @onready var mod_help_overlay: PanelContainer = $ModHelpOverlay
 @onready var mod_help_label: Label = $ModHelpOverlay/HelpBox/HelpScroll/ModHelpLabel
 
 # Step 2: Match Setup (Rules & Lobby ONLY)
-@onready var match_setup_view: VBoxContainer = $HubShell/ContentStack/PlayTab/MatchSetupView
-@onready var mode_option: OptionButton = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModeOption
-@onready var player_count_spin: SpinBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow/PlayerCountSpin
-@onready var unlimited_lan_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/PlayerCountRow/UnlimitedLanCheck
-@onready var human_count_spin: SpinBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumansRow/HumanCountSpin
-@onready var bot_count_spin: SpinBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotsRow/BotCountSpin
-@onready var bot_difficulty_option: OptionButton = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/BotDifficultyRow/BotDifficultyOption
-@onready var human_names_grid: GridContainer = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumanNamesGrid
-@onready var no_mercy_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/NoMercyCheck
-@onready var flip_mode_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/FlipModeCheck
-@onready var include_custom_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/IncludeCustomCheck
-@onready var mercy_limit_spin: SpinBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ExpansionsGrid/MercyLimitRow/MercyLimitSpin
-@onready var stack_d2_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid/StackD2Check
-@onready var stack_d4_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid/StackD4Check
-@onready var jump_in_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid/JumpInCheck
-@onready var seven_zero_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid/SevenZeroCheck
-@onready var draw_match_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid/DrawMatchCheck
-@onready var play_to_end_check: CheckBox = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RulesGrid/PlayToEndCheck
-@onready var launch_uno_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/LaunchUnoBtn
+@onready var match_setup_view: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView
+@onready var back_to_games_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/BackToGamesBtn
+@onready var open_settings_shortcut_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/OpenSettingsShortcutBtn
+@onready var match_rules_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/MatchRulesBtn
+@onready var wizard_mode_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/WizardModeBtn
+@onready var manual_mode_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/SetupTopBar/BarRow/ManualModeBtn
+@onready var setup_tab_general_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupSubtabsRow/SetupTabGeneralBtn
+@onready var setup_tab_rules_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupSubtabsRow/SetupTabRulesBtn
+@onready var wizard_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox
+@onready var where_local_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereLocalBtn
+@onready var where_lan_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereLanBtn
+@onready var where_online_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow/WhereOnlineBtn
+@onready var pro_help_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/ProHelpBtn
+@onready var pro_help_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/ProHelpLabel
+@onready var manual_row_box: BoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow
+@onready var mode_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow/ModeOption
+@onready var player_count_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow/PlayerCountSpin
+@onready var unlimited_lan_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ManualRow/UnlimitedLanCheck
+@onready var deck_row_box: HBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow
+@onready var deck_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/DeckRow/DeckOption
+@onready var roster_config_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox
+@onready var human_count_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid/HumanCountSpin
+@onready var bot_count_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid/BotCountSpin
+@onready var bot_difficulty_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid/BotDifficultyOption
+@onready var human_names_grid: GridContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/HumanNamesGrid
+@onready var active_rules_summary_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ActiveRulesSummaryBtn
+@onready var modes_rules_split_box: BoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit
+@onready var no_mercy_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/NoMercyCheck
+@onready var flip_mode_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/FlipModeCheck
+@onready var include_custom_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/IncludeCustomCheck
+@onready var mercy_limit_spin: SpinBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard/ExpansionsGrid/MercyLimitRow/MercyLimitSpin
+@onready var stack_d2_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid/StackD2Check
+@onready var stack_d4_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid/StackD4Check
+@onready var jump_in_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid/JumpInCheck
+@onready var seven_zero_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid/SevenZeroCheck
+@onready var draw_match_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid/DrawMatchCheck
+@onready var play_to_end_check: CheckBox = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid/PlayToEndCheck
+@onready var launch_uno_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/LaunchUnoBtn
 
 @onready var preview_viewport: SubViewport = $LoungeViewportContainer/PreviewViewport
-@onready var host_lan_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow/HostLanBtn
-@onready var lan_ip_option: OptionButton = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/HostControlsRow/LanIpOption
-@onready var room_pin_label: Label = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/RoomPinLabel
-@onready var join_url_label: Label = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow/JoinUrlLabel
-@onready var copy_join_url_btn: Button = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/JoinUrlRow/CopyJoinUrlBtn
-@onready var table_url_label: Label = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/TableUrlLabel
-@onready var stun_label: Label = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/StunLabel
-@onready var qr_backplate: PanelContainer = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter/QrBackplate
-@onready var qr_texture_rect: TextureRect = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/QrCenter/QrBackplate/QRTextureRect
-@onready var lobby_roster_panel: PanelContainer = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel
-@onready var host_role_option: OptionButton = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/HostRoleOption
-@onready var lobby_clients_list: VBoxContainer = $HubShell/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll/LobbyClientsList
+@onready var host_lan_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/HostControlsRow/HostLanBtn
+@onready var lan_ip_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/HostControlsRow/LanIpOption
+@onready var room_pin_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/RoomPinLabel
+@onready var join_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/JoinUrlRow/JoinUrlLabel
+@onready var copy_join_url_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/JoinUrlRow/CopyJoinUrlBtn
+@onready var table_url_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TableUrlLabel
+@onready var stun_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/StunLabel
+@onready var online_tunnel_toggle_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/OnlineTunnelToggleBtn
+@onready var tunnel_row: HBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow
+@onready var tunnel_toggle_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow/TunnelToggleBtn
+@onready var tunnel_download_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelRow/TunnelDownloadBtn
+@onready var tunnel_url_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelUrlEdit
+@onready var tunnel_status_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/TunnelStatusLabel
+@onready var qr_backplate: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/QrCenter/QrBackplate
+@onready var qr_texture_rect: TextureRect = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/QrCenter/QrBackplate/QRTextureRect
+@onready var lobby_roster_panel: PanelContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel
+@onready var lobby_roster_title: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyRosterTitle
+@onready var host_role_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/HostRoleOption
+@onready var lobby_clients_list: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyClientsScroll/LobbyClientsList
 
-# Settings Tab (Visuals, 3D Table, Keybinds, TURN & Export/Import Left; 3D Live Preview Right)
-@onready var language_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LanguageRow/LanguageOption
-@onready var view_mode_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ViewModeRow/ViewModeOption
-@onready var skin_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SkinRow/SkinOption
-@onready var theme_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ThemeRow/ThemeOption
-@onready var location_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/LocationRow/LocationOption
-@onready var jukebox_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/JukeboxRow/JukeboxOption
-@onready var keybinds_box: VBoxContainer = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/KeybindsBox
-@onready var quality_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/QualityRow/QualityOption
-@onready var bot_speed_option: OptionButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SpeedRow/BotSpeedOption
-@onready var colorblind_check: CheckButton = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/ColorblindCheck
-@onready var turn_url_edit: LineEdit = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/TurnUrlEdit
-@onready var turn_user_edit: LineEdit = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/TurnCredsRow/TurnUserEdit
-@onready var turn_pass_edit: LineEdit = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/TurnCredsRow/TurnPassEdit
-@onready var settings_transfer_edit: LineEdit = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/SettingsTransferRow/SettingsTransferEdit
-@onready var settings_status_label: Label = $HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow/SettingsStatusLabel
-@onready var settings_preview_viewport: SubViewport = $HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/SettingsPreviewContainer/SettingsPreviewViewport
-@onready var preview_theme_btn: Button = $HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow/PreviewThemeBtn
-@onready var preview_loc_btn: Button = $HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/PreviewSwitchersRow/PreviewLocBtn
-@onready var turn_help_panel: PanelContainer = $HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/TurnHelpPanel
+# Settings Tab (4 Subtabs: Design & 3D, Audio, Controls, Network & Updates)
+@onready var settings_subtabs_bar: HBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsSubtabs
+@onready var ui_style_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeHdrRow/UiStyleOption
+@onready var language_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LangCol/LanguageOption
+@onready var view_mode_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ViewCol/ViewModeOption
+@onready var skin_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SkinCol/SkinOption
+@onready var theme_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/ThemeCol/ThemeOption
+@onready var location_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/LocationCol/LocationOption
+@onready var jukebox_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/JukeboxOption
+@onready var master_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/MasterSlider
+@onready var music_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/MusicSlider
+@onready var sfx_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/SfxSlider
+@onready var anim_slider: HSlider = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/AudioSlidersGrid/AnimSlider
+@onready var swipe_throw_check: CheckButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/SwipeThrowCheck
+@onready var keybinds_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/KeybindsScroll/KeybindsBox
+@onready var quality_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/QualityCol/QualityOption
+@onready var bot_speed_option: OptionButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid/SpeedCol/BotSpeedOption
+@onready var colorblind_check: CheckButton = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/ColorblindCheck
+@onready var turn_url_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnUrlEdit
+@onready var turn_user_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnCredsRow/TurnUserEdit
+@onready var turn_pass_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/TurnCredsRow/TurnPassEdit
+@onready var settings_transfer_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/SettingsTransferEdit
+@onready var settings_status_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/SettingsFooterRow/SettingsStatusLabel
+@onready var settings_preview_viewport: SubViewport = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/SettingsPreviewContainer/SettingsPreviewViewport
+@onready var preview_theme_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PreviewThemeBtn
+@onready var preview_loc_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PreviewLocBtn
 
-@onready var my_uuid_label: Label = $HubShell/ContentStack/FriendsTab/FriendsBox/MyUuidLabel
-@onready var my_friend_qr_rect: TextureRect = $HubShell/ContentStack/FriendsTab/FriendsBox/FriendQrRow/MyFriendQrRect
-@onready var my_friend_payload_edit: LineEdit = $HubShell/ContentStack/FriendsTab/FriendsBox/FriendQrRow/MyFriendPayloadEdit
-@onready var add_friend_payload_edit: LineEdit = $HubShell/ContentStack/FriendsTab/FriendsBox/AddFriendRow/AddFriendPayloadEdit
-@onready var friends_list_box: VBoxContainer = $HubShell/ContentStack/FriendsTab/FriendsBox/FriendsScroll/FriendsListBox
-@onready var friends_status_label: Label = $HubShell/ContentStack/FriendsTab/FriendsBox/FriendsStatusLabel
+@onready var my_uuid_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/InfoCol/MyUuidLabel
+@onready var copy_friend_code_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/InfoCol/CopyFriendCodeBtn
+@onready var my_friend_qr_rect: TextureRect = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/FriendQrBack/MyFriendQrRect
+@onready var my_friend_payload_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/InfoCol/MyFriendPayloadEdit
+@onready var add_friend_payload_edit: LineEdit = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow/AddFriendPayloadEdit
+@onready var paste_friend_code_btn: Button = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow/PasteFriendCodeBtn
+@onready var friends_list_box: VBoxContainer = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/FriendsListCard/ListVBox/FriendsScroll/FriendsListBox
+@onready var friends_status_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendsStatusLabel
 
-@onready var updater_status_label: Label = $HubShell/ContentStack/UpdaterTab/UpdaterBox/UpdaterStatusLabel
-@onready var releases_list: ItemList = $HubShell/ContentStack/UpdaterTab/UpdaterBox/ReleasesList
+@onready var updater_status_label: Label = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox/UpdaterStatusLabel
+@onready var releases_list: ItemList = $HubShell/WorkspaceVBox/ContentMargin/ContentStack/UpdaterTab/UpdaterBox/ReleasesList
 @onready var github_http_req: HTTPRequest = $GitHubReleasesRequest
 
 var _tabs_map: Dictionary = {}
 var _tab_buttons_map: Dictionary = {}
+var turn_time_limit_option: OptionButton = null
 
 func _ready() -> void:
-	theme = UIThemeScript.create_theme()
-	if select_uno_btn != null:
-		select_uno_btn.add_theme_stylebox_override("normal", UIThemeScript.make_accent_button())
-		select_uno_btn.add_theme_stylebox_override("hover", UIThemeScript.make_accent_button(Color(1.0, 0.56, 0.20, 1.0), Color.WHITE))
-	if launch_uno_btn != null:
-		launch_uno_btn.add_theme_stylebox_override("normal", UIThemeScript.make_accent_button())
-		launch_uno_btn.add_theme_stylebox_override("hover", UIThemeScript.make_accent_button(Color(1.0, 0.56, 0.20, 1.0), Color.WHITE))
-	if alle_ablegen_card != null:
-		alle_ablegen_card.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(UIThemeScript.COL_GLASS_SURFACE, UIThemeScript.COL_BORDER_GOLD, 16, 16))
-	if turn_help_panel != null:
-		turn_help_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.04, 0.06, 0.11, 0.92), Color(0.28, 0.72, 1.0, 0.30), 12, 12))
-	if qr_backplate != null:
-		qr_backplate.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.96, 0.97, 0.99, 1.0), UIThemeScript.COL_BORDER_GOLD, 16, 10))
-		qr_backplate.visible = false
-	if lobby_roster_panel != null:
-		lobby_roster_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.05, 0.08, 0.14, 0.88), Color(0.32, 0.72, 1.0, 0.35), 10, 10))
-	if mod_help_overlay != null:
-		mod_help_overlay.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.04, 0.06, 0.12, 0.97), UIThemeScript.COL_BORDER_GOLD, 16, 16))
+	_profile_svc = ProfileServiceScript.new()
+	var init_prof: Dictionary = _profile_svc.load_profile()
+	active_ui_style = UIThemeScript.normalize_style_id(str(init_prof.get("ui_style", "warm_slate")))
+	theme = UIThemeScript.create_theme(active_ui_style)
+
+	_rules_dialog = RulesBookDialogScript.new()
+	add_child(_rules_dialog)
+	_wire_mockup_signals()
+	select_settings_subtab("design")
 	if copy_join_url_btn != null:
 		copy_join_url_btn.disabled = true
 
-	_profile_svc = ProfileServiceScript.new()
 	_http_host = HttpHostScript.new()
 	_ws_host = WsHostScript.new()
+	_http_host.set_ws_host(_ws_host)
 	_lan_discovery = LanDiscoveryScript.new()
 	_handshake = VersionHandshakeScript.new()
 	_webrtc = WebRtcManagerScript.new()
+	_tunnel_mgr = TunnelManagerScript.new()
+	_deck_svc = DeckServiceScript.new()
 	_friends_svc = FriendsServiceScript.new()
 	_updater = ReleaseUpdaterScript.new()
 	_ext_loader = ExternalLoaderScript.new()
 	_registry = CartridgeRegistryScript.new()
 	_registry.auto_register_builtin_cartridges()
 	_keybind_svc = KeybindServiceScript.new()
+	_audio_controls = AudioControlsScript.new()
 	_menu_sfx = SoundEffectsPlayerScript.new()
 	add_child(_menu_sfx)
+	if _tunnel_mgr != null:
+		if _tunnel_mgr.has_signal("tunnel_ready"):
+			_tunnel_mgr.tunnel_ready.connect(_on_tunnel_ready)
+		if _tunnel_mgr.has_signal("tunnel_stopped"):
+			_tunnel_mgr.tunnel_stopped.connect(_on_tunnel_stopped)
+		if _tunnel_mgr.has_signal("tunnel_error"):
+			_tunnel_mgr.tunnel_error.connect(_on_tunnel_error)
 
 	_ws_host.packet_received.connect(_on_ws_packet_received)
 	if _ws_host.has_signal("client_disconnected"):
@@ -218,7 +288,7 @@ func _ready() -> void:
 		"friends": friends_tab,
 		"pack_editor": pack_editor_tab,
 		"profile": profile_tab,
-		"stats": stats_tab,
+		"stats": profile_tab,
 		"settings": settings_tab,
 		"updater": updater_tab
 	}
@@ -241,13 +311,22 @@ func _ready() -> void:
 		games_grid.resized.connect(_update_games_grid_columns)
 		_update_games_grid_columns()
 	_wire_embedded_screens()
+	set_ui_style(active_ui_style, false)
+	select_match_setup_subtab("general")
+	_set_setup_wizard_mode(true)
+	_set_online_tunnel_expanded(false)
+	_update_active_rules_summary()
+	_refresh_lobby_roster_ui()
 	_refresh_friends_ui()
 	_update_3d_preview()
 	_update_jukebox_music()
 	show_game_selector()
 	select_tab("play")
+	resized.connect(apply_responsive_layout)
 	if not DisplayServer.get_name().to_lower().contains("headless"):
+		DisplayServer.window_set_min_size(Vector2i(860, 560))
 		_start_lan_discovery_listener()
+	apply_responsive_layout()
 
 func _input(event: InputEvent) -> void:
 	if _awaiting_rebind_action.is_empty():
@@ -282,6 +361,8 @@ func _process(delta: float) -> void:
 			_http_host.poll()
 		if _ws_host != null:
 			_ws_host.poll()
+		if _tunnel_mgr != null and _tunnel_mgr.is_running():
+			_tunnel_mgr.poll()
 	if (_is_hosting or _is_listening_lan) and _lan_discovery != null:
 		_lan_discovery.poll()
 	if _preview_showcase_root != null and is_instance_valid(_preview_showcase_root):
@@ -298,6 +379,213 @@ func _process(delta: float) -> void:
 				if not dir.is_zero_approx():
 					cam.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), cam_pos)
 
+func _wire_mockup_signals() -> void:
+	# Sidebar Nav
+	if play_tab_btn != null:
+		play_tab_btn.pressed.connect(func(): select_tab("play"))
+	if friends_tab_btn != null:
+		friends_tab_btn.pressed.connect(func(): select_tab("friends"))
+	if packs_tab_btn != null:
+		packs_tab_btn.pressed.connect(func(): select_tab("pack_editor"))
+	if profile_tab_btn != null:
+		profile_tab_btn.pressed.connect(func(): select_tab("profile"))
+	if stats_tab_btn != null:
+		stats_tab_btn.pressed.connect(func(): select_tab("stats"))
+	if settings_tab_btn != null:
+		settings_tab_btn.pressed.connect(func(): select_tab("settings"))
+	if updater_tab_btn != null:
+		updater_tab_btn.pressed.connect(func(): select_tab("updater"))
+
+	# Settings Theme Option Cards
+	var card_map := {
+		"CardWarmSlate": "warm_slate",
+		"CardDaylight": "daylight",
+		"CardMidnight": "midnight",
+		"CardEmeraldFelt": "emerald_felt"
+	}
+	var cards_grid := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid")
+	if cards_grid != null:
+		for cname in card_map.keys():
+			var cb := cards_grid.get_node_or_null(cname)
+			if cb is Button:
+				var sid: String = card_map[cname]
+				cb.pressed.connect(func(): set_ui_style(sid, true))
+
+	# TopBar & Quick-Connect Modals
+	if open_join_modal_btn != null:
+		open_join_modal_btn.pressed.connect(open_join_modal)
+	if quick_join_btn != null:
+		quick_join_btn.pressed.connect(open_join_modal)
+	if open_mod_modal_btn != null:
+		open_mod_modal_btn.pressed.connect(open_external_module_modal)
+	_connect_btn("JoinGameModal/Center/Card/VBox/HeaderRow/CloseJoinBtn", close_modals)
+	_connect_btn("ExternalModuleModal/Center/Card/VBox/HeaderRow/CloseModBtn", close_modals)
+	_connect_btn("JoinGameModal/Center/Card/VBox/HeaderRow/OnlineHelpBtn", _on_toggle_online_help_pressed)
+	_connect_btn("JoinGameModal/Center/Card/VBox/JoinAddressRow/JoinDirectBtn", _on_join_direct_pressed)
+	_connect_btn("JoinGameModal/Center/Card/VBox/LanJoinBtns/JoinLanRoomBtn", _on_join_selected_lan_room_pressed)
+	_connect_btn("JoinGameModal/Center/Card/VBox/LanJoinBtns/RefreshLanBtn", _on_refresh_lan_rooms_pressed)
+	_connect_btn("ExternalModuleModal/Center/Card/VBox/ExternalRow/LoadPckBtn", _on_load_external_pck_pressed)
+	_connect_btn("ExternalModuleModal/Center/Card/VBox/HeaderRow/ModHelpBtn", _on_toggle_mod_help_pressed)
+	_connect_btn("ModHelpOverlay/HelpBox/CloseModHelpBtn", _on_toggle_mod_help_pressed)
+
+	# Gallery & Match Setup
+	if game_search_edit != null:
+		game_search_edit.text_changed.connect(_on_game_search_changed)
+	if select_uno_btn != null:
+		select_uno_btn.pressed.connect(func(): select_game(get_hero_game_id()))
+	if uno_rules_btn != null:
+		uno_rules_btn.pressed.connect(func(): open_game_rules(get_hero_game_id()))
+	_connect_btn(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox/BtnRow/GridSelectUnoBtn", func(): select_game("uno"))
+	_connect_btn(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/GamesGrid/AlleAblegenCard/CardBox/BtnRow/GridUnoRulesBtn", func(): open_game_rules("uno"))
+	if match_rules_btn != null:
+		match_rules_btn.pressed.connect(open_selected_game_rules)
+	if wizard_mode_btn != null:
+		wizard_mode_btn.pressed.connect(func(): _set_setup_wizard_mode(true))
+	if manual_mode_btn != null:
+		manual_mode_btn.pressed.connect(func(): _set_setup_wizard_mode(false))
+	if setup_tab_general_btn != null:
+		setup_tab_general_btn.pressed.connect(func(): select_match_setup_subtab("general"))
+	if setup_tab_rules_btn != null:
+		setup_tab_rules_btn.pressed.connect(func(): select_match_setup_subtab("rules"))
+	if active_rules_summary_btn != null:
+		active_rules_summary_btn.pressed.connect(func(): select_match_setup_subtab("rules"))
+	if online_tunnel_toggle_btn != null:
+		online_tunnel_toggle_btn.pressed.connect(func(): _set_online_tunnel_expanded(not _online_tunnel_expanded))
+	if host_role_option != null:
+		host_role_option.item_selected.connect(func(_idx: int): _refresh_lobby_roster_ui())
+	if where_local_btn != null:
+		where_local_btn.pressed.connect(func(): _select_wizard_where("local"))
+	if where_lan_btn != null:
+		where_lan_btn.pressed.connect(func(): _select_wizard_where("lan"))
+	if where_online_btn != null:
+		where_online_btn.pressed.connect(func(): _select_wizard_where("online"))
+	if pro_help_btn != null:
+		pro_help_btn.pressed.connect(_on_toggle_pro_help_pressed)
+	_connect_btn(_CS_BASE + "/PlayTab/MatchSetupView/SetupTopBar/BarRow/BackToGamesBtn", show_game_selector)
+	_connect_btn(_CS_BASE + "/PlayTab/MatchSetupView/SetupTopBar/BarRow/OpenSettingsShortcutBtn", func(): select_tab("settings"))
+	if mode_option != null:
+		mode_option.item_selected.connect(_on_mode_option_selected)
+	if player_count_spin != null:
+		player_count_spin.value_changed.connect(_on_player_count_spin_changed)
+	if human_count_spin != null:
+		human_count_spin.value_changed.connect(_on_roster_counts_changed)
+	if bot_count_spin != null:
+		bot_count_spin.value_changed.connect(_on_roster_counts_changed)
+	if no_mercy_check != null:
+		no_mercy_check.toggled.connect(_on_no_mercy_toggled)
+	for rule_chk in [no_mercy_check, flip_mode_check, include_custom_check, stack_d2_check, stack_d4_check, jump_in_check, seven_zero_check, draw_match_check, play_to_end_check]:
+		if rule_chk != null:
+			rule_chk.toggled.connect(func(_v: bool): _update_active_rules_summary())
+	if launch_uno_btn != null:
+		launch_uno_btn.pressed.connect(func(): start_uno_match())
+	if host_lan_btn != null:
+		host_lan_btn.pressed.connect(_on_host_lan_btn_pressed)
+	if lan_ip_option != null:
+		lan_ip_option.item_selected.connect(_on_lan_ip_selected)
+	if copy_join_url_btn != null:
+		copy_join_url_btn.pressed.connect(_on_copy_join_url_pressed)
+	if tunnel_toggle_btn != null:
+		tunnel_toggle_btn.pressed.connect(_on_tunnel_toggle_pressed)
+	if tunnel_download_btn != null:
+		tunnel_download_btn.pressed.connect(func(): OS.shell_open(TunnelManagerScript.CLOUDFLARED_DOWNLOAD_URL))
+	if tunnel_url_edit != null:
+		tunnel_url_edit.text_changed.connect(apply_manual_tunnel_url)
+
+	# Settings 4 Subtabs & Controls
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabDesignBtn", func(): select_settings_subtab("design"))
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabAudioBtn", func(): select_settings_subtab("audio"))
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabControlsBtn", func(): select_settings_subtab("controls"))
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabNetworkBtn", func(): select_settings_subtab("network"))
+	if ui_style_option != null:
+		ui_style_option.item_selected.connect(_on_ui_style_selected)
+	if language_option != null:
+		language_option.item_selected.connect(_on_language_option_selected)
+	if skin_option != null:
+		skin_option.item_selected.connect(_on_preview_setting_changed)
+	if theme_option != null:
+		theme_option.item_selected.connect(_on_preview_setting_changed)
+	if location_option != null:
+		location_option.item_selected.connect(_on_preview_setting_changed)
+	if jukebox_option != null:
+		jukebox_option.item_selected.connect(_on_jukebox_option_selected)
+	if quality_option != null:
+		quality_option.item_selected.connect(_on_preview_setting_changed)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/KeybindsResetBtn", _on_reset_keybinds_pressed)
+	if swipe_throw_check != null:
+		swipe_throw_check.toggled.connect(func(_on: bool): save_settings())
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/SaveAudioBtn", save_settings)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/SettingsFooterRow/SaveVisualSettingsBtn", save_settings)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PrevThemeBtn", preview_prev_theme)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PreviewThemeBtn", preview_next_theme)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PrevLocBtn", preview_prev_location)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewSwitchersRow/PreviewLocBtn", preview_next_location)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/ProTurnToggleBtn", _on_toggle_pro_turn_box)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox/SaveNetBtn", save_settings)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/UpdatesBtnRow/OpenUpdaterBtn", func(): select_tab("updater"))
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/UpdatesBtnRow/ExportSettingsBtn", _on_export_settings_btn_pressed)
+	_connect_btn(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/UpdatesCard/UpdatesVBox/UpdatesBtnRow/ImportSettingsBtn", _on_import_settings_btn_pressed)
+
+	# Friends & Updater
+	if copy_friend_code_btn != null:
+		copy_friend_code_btn.pressed.connect(_on_copy_friend_code_pressed)
+	if paste_friend_code_btn != null:
+		paste_friend_code_btn.pressed.connect(_on_paste_friend_code_pressed)
+	_connect_btn(_CS_BASE + "/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow/AddFriendBtn", _on_add_friend_pressed)
+	_connect_btn(_CS_BASE + "/UpdaterTab/UpdaterBox/UpdaterHeaderRow/UpdaterBackBtn", func(): select_tab("settings"))
+	_connect_btn(_CS_BASE + "/UpdaterTab/UpdaterBox/CheckUpdatesBtn", _on_check_updates_pressed)
+
+func _connect_btn(rel_path: String, cb: Callable) -> void:
+	var n := get_node_or_null(rel_path)
+	if n is Button:
+		n.pressed.connect(cb)
+
+func _on_toggle_pro_turn_box() -> void:
+	var box := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/TurnProBox")
+	if box != null:
+		box.visible = not box.visible
+
+func open_join_modal() -> void:
+	close_modals()
+	if join_game_modal != null:
+		join_game_modal.visible = true
+	_on_refresh_lan_rooms_pressed()
+
+func open_external_module_modal() -> void:
+	close_modals()
+	if external_module_modal != null:
+		external_module_modal.visible = true
+
+func close_modals() -> void:
+	if join_game_modal != null:
+		join_game_modal.visible = false
+	if external_module_modal != null:
+		external_module_modal.visible = false
+	if mod_help_overlay != null:
+		mod_help_overlay.visible = false
+
+func select_settings_subtab(sub_id: String) -> bool:
+	var map := {
+		"design": { "panel": _CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign", "btn": _CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabDesignBtn" },
+		"audio": { "panel": _CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio", "btn": _CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabAudioBtn" },
+		"controls": { "panel": _CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls", "btn": _CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabControlsBtn" },
+		"network": { "panel": _CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork", "btn": _CS_BASE + "/SettingsTab/SettingsSubtabs/SubtabNetworkBtn" }
+	}
+	var key := sub_id.to_lower().strip_edges()
+	if not map.has(key):
+		return false
+	_active_settings_subtab = key
+	for k in map.keys():
+		var p := get_node_or_null(map[k]["panel"])
+		var b := get_node_or_null(map[k]["btn"])
+		if p != null:
+			p.visible = (k == key)
+		if b is Button:
+			if k == key:
+				UIThemeScript.apply_primary_button(b, active_ui_style)
+			else:
+				UIThemeScript.apply_secondary_button(b, active_ui_style)
+	return true
+
 func is_game_selected() -> bool:
 	return not _selected_game_id.is_empty()
 
@@ -306,12 +594,92 @@ func select_game(game_id: String) -> bool:
 	if gid.is_empty():
 		return false
 	_selected_game_id = gid
+	if gid != "base_cartridge":
+		_hero_game_id = gid
+		if _profile_svc != null:
+			_profile_svc.update_profile({ "last_selected_game": gid })
+		refresh_hero_card()
+	_refresh_deck_option()
 	if game_selector_view != null:
 		game_selector_view.visible = false
 	if match_setup_view != null:
 		match_setup_view.visible = true
+	if match_rules_btn != null:
+		match_rules_btn.visible = not _get_rules_book_for_game(_selected_game_id).is_empty()
+	select_match_setup_subtab("general")
+	_update_active_rules_summary()
+	_refresh_lobby_roster_ui()
 	select_tab("play")
+	apply_responsive_layout()
 	return true
+
+func get_hero_game_id() -> String:
+	if _hero_game_id.is_empty() or _hero_game_id == "base_cartridge":
+		if _profile_svc != null:
+			_hero_game_id = str(_profile_svc.get_profile().get("last_selected_game", "uno")).to_lower().strip_edges()
+		if _hero_game_id.is_empty() or _hero_game_id == "base_cartridge":
+			_hero_game_id = "uno"
+	return _hero_game_id
+
+func refresh_hero_card() -> void:
+	var gid := get_hero_game_id()
+	if alle_ablegen_card == null:
+		return
+	var badge_lbl := alle_ablegen_card.get_node_or_null("CardBox/BadgeRow/BadgePill/Badge") as Label
+	var title_lbl := alle_ablegen_card.get_node_or_null("CardBox/FeaturedBody/FeaturedLeft/Title") as Label
+	var desc_lbl := alle_ablegen_card.get_node_or_null("CardBox/FeaturedBody/FeaturedLeft/Desc") as Label
+	if gid == "uno":
+		if badge_lbl != null:
+			badge_lbl.text = I18nServiceScript.t("gallery.ready_badge")
+		if title_lbl != null:
+			title_lbl.text = I18nServiceScript.t("gallery.alle_ablegen_title")
+		if desc_lbl != null:
+			desc_lbl.text = I18nServiceScript.t("gallery.alle_ablegen_desc")
+		if select_uno_btn != null:
+			select_uno_btn.text = I18nServiceScript.t("gallery.select_btn")
+	else:
+		var disp := gid.capitalize()
+		var min_p := 2
+		var max_p := 8
+		if _registry != null and _registry.has_method("get_available_cartridges"):
+			for info in _registry.get_available_cartridges():
+				if info is Dictionary and str(info.get("game_id", "")).to_lower() == gid:
+					disp = str(info.get("display_name", disp))
+					min_p = int(info.get("min_players", 2))
+					max_p = int(info.get("max_players", 8))
+					break
+		if badge_lbl != null:
+			badge_lbl.text = "● ZULETZT GEWÄHLT • %d–%d SPIELER" % [min_p, max_p]
+		if title_lbl != null:
+			title_lbl.text = "📦 %s" % disp
+		if desc_lbl != null:
+			desc_lbl.text = "Zuletzt ausgewähltes Modul (%s). Sofort startbereit für Solo, LAN & Web-Lite." % gid
+		if select_uno_btn != null:
+			select_uno_btn.text = "▶ %s auswählen" % disp
+	if uno_rules_btn != null:
+		uno_rules_btn.visible = not _get_rules_book_for_game(gid).is_empty()
+
+func _refresh_deck_option() -> void:
+	if deck_option == null:
+		return
+	var prev_id := _get_selected_meta(deck_option, "__standard__")
+	deck_option.clear()
+	deck_option.add_item("Standard-Deck (nach Regeln)", 0)
+	deck_option.set_item_metadata(0, "__standard__")
+	if _deck_svc != null:
+		var gid := _selected_game_id if not _selected_game_id.is_empty() else get_hero_game_id()
+		var decks: Array[Dictionary] = _deck_svc.list_decks(gid)
+		for i in range(decks.size()):
+			var d: Dictionary = decks[i]
+			var did := str(d.get("id", ""))
+			var cnt := 0
+			for item in d.get("cards", []):
+				if item is Dictionary:
+					cnt += int(item.get("count", 0))
+			var idx := i + 1
+			deck_option.add_item("%s (%d Karten)" % [str(d.get("name", did)), cnt], idx)
+			deck_option.set_item_metadata(idx, did)
+	_select_option_by_meta(deck_option, prev_id)
 
 func show_game_selector() -> void:
 	_selected_game_id = ""
@@ -319,8 +687,304 @@ func show_game_selector() -> void:
 		game_selector_view.visible = true
 	if match_setup_view != null:
 		match_setup_view.visible = false
+	_update_topbar_context()
+
+func _get_rules_book_for_game(game_id: String) -> Dictionary:
+	var gid := game_id.to_lower().strip_edges()
+	if gid.is_empty() or _registry == null:
+		return {}
+	var manifest: Dictionary = _registry.get_cartridge_manifest(gid)
+	if manifest.has("rules_book") and manifest["rules_book"] is Dictionary:
+		var m_rb: Dictionary = manifest["rules_book"]
+		if not m_rb.is_empty():
+			return m_rb
+	var inst = _registry.create_cartridge(gid)
+	if inst != null and inst.has_method("get_rules_book"):
+		var rb = inst.get_rules_book()
+		if rb is Dictionary:
+			return rb
+	return {}
+
+func open_game_rules(game_id: String) -> bool:
+	var rb := _get_rules_book_for_game(game_id)
+	if rb.is_empty() or _rules_dialog == null:
+		return false
+	return _rules_dialog.open_for_rules(rb, I18nServiceScript.get_active_language(), active_ui_style)
+
+func open_selected_game_rules() -> bool:
+	return open_game_rules(_selected_game_id)
+
+func _populate_ui_style_option() -> void:
+	if ui_style_option == null:
+		return
+	ui_style_option.clear()
+	var styles := [
+		["warm_slate", "ui.style.warm_slate"],
+		["daylight", "ui.style.daylight"],
+		["midnight", "ui.style.midnight"],
+		["emerald_felt", "ui.style.emerald_felt"]
+	]
+	for i in range(styles.size()):
+		ui_style_option.add_item(I18nServiceScript.t(styles[i][1]), i)
+		ui_style_option.set_item_metadata(i, styles[i][0])
+	_select_option_by_meta(ui_style_option, active_ui_style)
+
+func set_ui_style(style_id: String, persist: bool = false) -> String:
+	active_ui_style = UIThemeScript.normalize_style_id(style_id)
+	var new_theme := UIThemeScript.create_theme(active_ui_style)
+	theme = new_theme
+	var pal := UIThemeScript.get_palette(active_ui_style)
+	var scrim = get_node_or_null("BackdropScrim")
+	if scrim is ColorRect:
+		scrim.color = pal["bg"]
+	for sub in [pack_editor_tab, profile_tab, stats_tab]:
+		if sub != null and sub.has_method("apply_ui_style"):
+			sub.apply_ui_style(active_ui_style)
+	if _rules_dialog != null:
+		_rules_dialog.theme = new_theme
+	_select_option_by_meta(ui_style_option, active_ui_style)
+	_apply_mockup_styles()
+	select_tab(_active_tab_id)
+	select_settings_subtab(_active_settings_subtab)
+	if persist and _profile_svc != null:
+		_profile_svc.update_profile({"ui_style": active_ui_style})
+	return active_ui_style
+
+func _apply_mockup_styles() -> void:
+	var pal := UIThemeScript.get_palette(active_ui_style)
+	if sidebar_panel != null:
+		sidebar_panel.add_theme_stylebox_override("panel", UIThemeScript.make_sidebar_panel(active_ui_style))
+	if topbar_panel != null:
+		topbar_panel.add_theme_stylebox_override("panel", UIThemeScript.make_topbar_panel(active_ui_style))
+	if topbar_sub != null:
+		topbar_sub.add_theme_color_override("font_color", pal["text_secondary"])
+
+	# Brand Mark & Footer Boxes
+	var brand_mark := get_node_or_null("HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow/BrandMarkPanel")
+	if brand_mark is PanelContainer:
+		brand_mark.add_theme_stylebox_override("panel", UIThemeScript.make_pill_button(pal["accent"], Color.TRANSPARENT, 12, 0, 0))
+	var brand_lbl := get_node_or_null("HubShell/SidebarPanel/SidebarMargin/SidebarVBox/BrandRow/BrandMarkPanel/BrandMarkLbl")
+	if brand_lbl is Label:
+		brand_lbl.add_theme_color_override("font_color", pal["accent_ink"])
+	if version_badge != null:
+		version_badge.add_theme_color_override("font_color", pal["text_muted"])
+
+	var user_chip := get_node_or_null("HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip")
+	if user_chip is PanelContainer:
+		user_chip.add_theme_stylebox_override("panel", UIThemeScript.make_card_panel(active_ui_style, false, 12))
+	var avatar_badge := get_node_or_null("HubShell/SidebarPanel/SidebarMargin/SidebarVBox/SidebarFooter/UserChip/UserChipRow/AvatarBadge")
+	if avatar_badge is PanelContainer:
+		avatar_badge.add_theme_stylebox_override("panel", UIThemeScript.make_badge_pill(pal["accent_soft"], Color.TRANSPARENT))
+
+	# Theme Option Cards in Settings
+	var card_map := {
+		"CardWarmSlate": "warm_slate",
+		"CardDaylight": "daylight",
+		"CardMidnight": "midnight",
+		"CardEmeraldFelt": "emerald_felt"
+	}
+	var cards_grid := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid")
+	if cards_grid != null:
+		for cname in card_map.keys():
+			var cb := cards_grid.get_node_or_null(cname)
+			if cb is Button:
+				var is_sel: bool = (card_map[cname] == active_ui_style)
+				var cs := UIThemeScript.make_soft_panel(active_ui_style, is_sel, 12)
+				cb.add_theme_stylebox_override("normal", cs)
+				cb.add_theme_stylebox_override("hover", UIThemeScript.make_soft_panel(active_ui_style, true, 12))
+				cb.add_theme_color_override("font_color", pal["text_primary"])
+
+	# Hero Homescreen Cards & MiniCardFan
+	if alle_ablegen_card != null:
+		alle_ablegen_card.add_theme_stylebox_override("panel", UIThemeScript.make_card_panel(active_ui_style, true, 20))
+	if quick_connect_card != null:
+		quick_connect_card.add_theme_stylebox_override("panel", UIThemeScript.make_card_panel(active_ui_style, false, 20))
+	var badge_pill := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/BadgeRow/BadgePill")
+	if badge_pill is PanelContainer:
+		badge_pill.add_theme_stylebox_override("panel", UIThemeScript.make_badge_pill(pal["good_soft"], Color.TRANSPARENT))
+	var badge_lbl := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/BadgeRow/BadgePill/Badge")
+	if badge_lbl is Label:
+		badge_lbl.add_theme_color_override("font_color", pal["good"])
+	var q_pill := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/QuickBadgePill")
+	if q_pill is PanelContainer:
+		q_pill.add_theme_stylebox_override("panel", UIThemeScript.make_badge_pill(pal["accent_soft"], Color.TRANSPARENT))
+	var q_lbl := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/QuickBadgePill/Lbl")
+	if q_lbl is Label:
+		q_lbl.add_theme_color_override("font_color", pal["accent"])
+
+	for chip_idx in range(1, 5):
+		var cp := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/ChipsRow/Chip%d" % chip_idx)
+		if cp is PanelContainer:
+			cp.add_theme_stylebox_override("panel", UIThemeScript.make_chip_style(active_ui_style))
+	for step_idx in range(1, 4):
+		var sp := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step%d" % step_idx)
+		if sp is PanelContainer:
+			sp.add_theme_stylebox_override("panel", UIThemeScript.make_soft_panel(active_ui_style, false, 10))
+		var num_lbl := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/QuickConnectCard/QuickBox/Step%d/Row/Num" % step_idx)
+		if num_lbl is Label:
+			num_lbl.add_theme_color_override("font_color", pal["accent"])
+
+	var fan_styles := {
+		"FanCard1": [Color("#2b6fd6"), Color(1, 1, 1, 0.9)],
+		"FanCard2": [Color("#181b24"), Color("#f3c65f")],
+		"FanCard3": [Color("#d63a3a"), Color(1, 1, 1, 0.9)]
+	}
+	for fname in fan_styles.keys():
+		var fc := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow/AlleAblegenCard/CardBox/FeaturedBody/MiniCardFan/" + fname)
+		if fc is PanelContainer:
+			var fs: Array = fan_styles[fname]
+			var sb := UIThemeScript.make_pill_button(fs[0], fs[1], 12, 8, 8)
+			sb.set_border_width_all(2)
+			sb.shadow_color = Color(0, 0, 0, 0.35)
+			sb.shadow_size = 10
+			fc.add_theme_stylebox_override("panel", sb)
+
+	# Primary & Secondary Buttons
+	UIThemeScript.apply_primary_button(select_uno_btn, active_ui_style)
+	UIThemeScript.apply_secondary_button(uno_rules_btn, active_ui_style)
+	UIThemeScript.apply_secondary_button(quick_join_btn, active_ui_style)
+	UIThemeScript.apply_secondary_button(open_join_modal_btn, active_ui_style)
+	UIThemeScript.apply_ghost_button(open_mod_modal_btn, active_ui_style)
+	UIThemeScript.apply_primary_button(launch_uno_btn, active_ui_style)
+
+	var save_vis := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/SettingsFooterRow/SaveVisualSettingsBtn")
+	if save_vis is Button:
+		UIThemeScript.apply_primary_button(save_vis, active_ui_style)
+
+	# Soft panels in Match Setup
+	for mp in [
+		_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/ModesCard",
+		_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit/RulesCard",
+		_CS_BASE + "/PlayTab/MatchSetupView/Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel"
+	]:
+		var node := get_node_or_null(mp)
+		if node is PanelContainer:
+			node.add_theme_stylebox_override("panel", UIThemeScript.make_soft_panel(active_ui_style, false, 14))
+
+	if qr_backplate != null:
+		qr_backplate.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.98, 0.98, 0.99, 1.0), pal["border_strong"], 16, 10))
+	var f_qr_back := get_node_or_null(_CS_BASE + "/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendQrRow/FriendQrBack")
+	if f_qr_back is PanelContainer:
+		f_qr_back.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.98, 0.98, 0.99, 1.0), pal["border"], 12, 8))
+
+	# Modals
+	for modal_card_path in [
+		"JoinGameModal/Center/Card",
+		"ExternalModuleModal/Center/Card",
+		"ModHelpOverlay"
+	]:
+		var mc := get_node_or_null(modal_card_path)
+		if mc is PanelContainer:
+			mc.add_theme_stylebox_override("panel", UIThemeScript.make_modal_panel(active_ui_style, 22))
+	if _profile_svc != null:
+		var sprof: Dictionary = _profile_svc.get_profile()
+		if sidebar_player_name != null:
+			sidebar_player_name.text = str(sprof.get("display_name", "Spieler"))
+		if sidebar_avatar_lbl != null:
+			var av_id := str(sprof.get("avatar_id", "avatar_default_01"))
+			if profile_tab != null and profile_tab.has_method("get_avatar_emoji"):
+				sidebar_avatar_lbl.text = profile_tab.get_avatar_emoji(av_id)
+
+func _on_ui_style_selected(index: int) -> void:
+	if ui_style_option == null or index < 0 or index >= ui_style_option.item_count:
+		return
+	var sid := str(ui_style_option.get_item_metadata(index))
+	if not sid.is_empty():
+		set_ui_style(sid, true)
+
+func select_match_setup_subtab(sub_id: String) -> bool:
+	var key := sub_id.to_lower().strip_edges()
+	if not (key in ["general", "rules"]):
+		return false
+	_active_match_setup_subtab = key
+	var show_general := (key == "general")
+	if wizard_box != null:
+		wizard_box.visible = show_general and _wizard_mode
+	if manual_row_box != null:
+		manual_row_box.visible = show_general and not _wizard_mode
+	if deck_row_box != null:
+		deck_row_box.visible = show_general
+	if roster_config_box != null:
+		roster_config_box.visible = show_general
+	if active_rules_summary_btn != null:
+		active_rules_summary_btn.visible = show_general
+	if modes_rules_split_box != null:
+		modes_rules_split_box.visible = (key == "rules")
+	if setup_tab_general_btn != null:
+		if show_general:
+			UIThemeScript.apply_primary_button(setup_tab_general_btn, active_ui_style)
+		else:
+			UIThemeScript.apply_secondary_button(setup_tab_general_btn, active_ui_style)
+	if setup_tab_rules_btn != null:
+		if not show_general:
+			UIThemeScript.apply_primary_button(setup_tab_rules_btn, active_ui_style)
+		else:
+			UIThemeScript.apply_secondary_button(setup_tab_rules_btn, active_ui_style)
+	_update_active_rules_summary()
+	return true
+
+func _update_active_rules_summary() -> void:
+	if active_rules_summary_btn == null:
+		return
+	var items := _build_rules_summary_list()
+	var is_de := I18nServiceScript.get_active_language().begins_with("de")
+	if is_de:
+		active_rules_summary_btn.text = "📜 Regeln & Modi: %s  — Anpassen →" % " · ".join(items)
+	else:
+		active_rules_summary_btn.text = "📜 Rules & Modes: %s  — Customize →" % " · ".join(items)
+
+func _set_online_tunnel_expanded(expanded: bool) -> void:
+	_online_tunnel_expanded = expanded
+	if stun_label != null:
+		stun_label.visible = expanded
+	if tunnel_row != null:
+		tunnel_row.visible = expanded
+	if tunnel_url_edit != null:
+		tunnel_url_edit.visible = expanded
+	if online_tunnel_toggle_btn != null:
+		online_tunnel_toggle_btn.text = ("🌐 Internet-Tunnel & Online ▾" if expanded else "🌐 Internet-Tunnel & Online (Optional) ▸")
+
+func _set_setup_wizard_mode(wizard_on: bool) -> void:
+	_wizard_mode = wizard_on
+	if wizard_box != null:
+		wizard_box.visible = wizard_on and (_active_match_setup_subtab == "general")
+	if manual_row_box != null:
+		manual_row_box.visible = (not wizard_on) and (_active_match_setup_subtab == "general")
+	if wizard_mode_btn != null:
+		wizard_mode_btn.disabled = wizard_on
+	if manual_mode_btn != null:
+		manual_mode_btn.disabled = not wizard_on
+
+func _select_wizard_where(where_id: String) -> void:
+	_wizard_where = where_id
+	if where_local_btn != null:
+		where_local_btn.disabled = (where_id == "local")
+	if where_lan_btn != null:
+		where_lan_btn.disabled = (where_id == "lan")
+	if where_online_btn != null:
+		where_online_btn.disabled = (where_id == "online")
+	_set_online_tunnel_expanded(where_id == "online")
+	if pro_help_btn != null:
+		pro_help_btn.visible = (where_id == "online" or where_id == "lan")
+	if pro_help_label != null and not pro_help_btn.visible:
+		pro_help_label.visible = false
+	if mode_option != null:
+		if where_id == "local":
+			_select_option_by_meta(mode_option, "solo")
+			_on_mode_option_selected(0)
+		else:
+			_select_option_by_meta(mode_option, "lan_host")
+			_on_mode_option_selected(2)
+	_refresh_lobby_roster_ui()
+
+func _on_toggle_pro_help_pressed() -> void:
+	if pro_help_label == null:
+		return
+	pro_help_label.text = I18nServiceScript.t("settings.turn_help")
+	pro_help_label.visible = not pro_help_label.visible
 
 func _init_play_options() -> void:
+	_populate_ui_style_option()
 	_populate_language_option()
 
 	if mode_option != null:
@@ -391,6 +1055,8 @@ func _init_play_options() -> void:
 		host_role_option.select(0)
 
 	var prof = _profile_svc.load_profile()
+	active_ui_style = UIThemeScript.normalize_style_id(str(prof.get("ui_style", "warm_slate")))
+	_select_option_by_meta(ui_style_option, active_ui_style)
 	var active_lang = I18nServiceScript.ensure_initialized(str(prof.get("language", "")))
 	_select_option_by_meta(language_option, active_lang)
 	_select_option_by_meta(view_mode_option, str(prof.get("view_mode", "full_3d")))
@@ -411,10 +1077,34 @@ func _init_play_options() -> void:
 		turn_user_edit.text = str(prof.get("turn_username", ""))
 	if turn_pass_edit != null:
 		turn_pass_edit.text = str(prof.get("turn_credential", ""))
+	if swipe_throw_check != null:
+		swipe_throw_check.button_pressed = bool(prof.get("swipe_throw_enabled", true))
+	var m_vol := float(prof.get("master_volume", 1.0))
+	var mu_vol := float(prof.get("music_volume", 0.8))
+	var s_vol := float(prof.get("sfx_volume", 0.9))
+	var a_spd := float(prof.get("animation_speed", 1.0))
+	if master_slider != null:
+		master_slider.value = m_vol * 100.0
+	if music_slider != null:
+		music_slider.value = mu_vol * 100.0
+	if sfx_slider != null:
+		sfx_slider.value = s_vol * 100.0
+	if anim_slider != null:
+		anim_slider.value = a_spd
+	if _audio_controls != null:
+		_audio_controls.set_bus_volume("Master", m_vol)
+		_audio_controls.set_bus_volume("Music", mu_vol)
+		_audio_controls.set_bus_volume("SFX", s_vol)
+		_audio_controls.set_animation_speed(a_spd)
+	_hero_game_id = str(prof.get("last_selected_game", "uno")).to_lower().strip_edges()
+	if _hero_game_id.is_empty() or _hero_game_id == "base_cartridge":
+		_hero_game_id = "uno"
 	_custom_human_names = [str(prof.get("display_name", "Player 1"))]
 	_rebuild_human_name_inputs()
 	_refresh_lobby_roster_ui()
 	_rebuild_dynamic_game_cards()
+	refresh_hero_card()
+	_refresh_deck_option()
 	_apply_turn_config_from_inputs()
 	apply_language()
 
@@ -459,7 +1149,7 @@ func _set_rel_placeholder(rel_path: String, key: String, params: Dictionary = {}
 		n.placeholder_text = I18nServiceScript.t(key, params)
 
 func apply_language() -> void:
-	# Top Navigation Bar
+	# Sidebar Navigation
 	if play_tab_btn != null:
 		play_tab_btn.text = I18nServiceScript.t("nav.play")
 	if friends_tab_btn != null:
@@ -467,25 +1157,47 @@ func apply_language() -> void:
 	if packs_tab_btn != null:
 		packs_tab_btn.text = I18nServiceScript.t("nav.pack_editor")
 	if profile_tab_btn != null:
-		profile_tab_btn.text = I18nServiceScript.t("nav.profile")
+		profile_tab_btn.text = I18nServiceScript.t("nav.profile_stats")
 	if stats_tab_btn != null:
 		stats_tab_btn.text = I18nServiceScript.t("nav.stats")
 	if settings_tab_btn != null:
 		settings_tab_btn.text = I18nServiceScript.t("nav.settings")
 	if updater_tab_btn != null:
 		updater_tab_btn.text = I18nServiceScript.t("nav.updater")
+	if uno_rules_btn != null:
+		uno_rules_btn.text = I18nServiceScript.t("ui.rules.btn")
+	if match_rules_btn != null:
+		match_rules_btn.text = I18nServiceScript.t("ui.rules.btn")
+	var is_de := I18nServiceScript.get_active_language().begins_with("de")
+	if wizard_mode_btn != null:
+		wizard_mode_btn.text = "🧭 Assistent" if is_de else "🧭 Wizard"
+	if manual_mode_btn != null:
+		manual_mode_btn.text = "🎛 Manuell" if is_de else "🎛 Manual"
+	if setup_tab_general_btn != null:
+		setup_tab_general_btn.text = "⚡ Spiel & Spieler" if is_de else "⚡ Match & Players"
+	if setup_tab_rules_btn != null:
+		setup_tab_rules_btn.text = "📜 Regeln & Modi" if is_de else "📜 Rules & Modes"
+	_set_rel_text(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardTitle", "ui.setup.where_title")
+	if where_local_btn != null:
+		where_local_btn.text = I18nServiceScript.t("ui.setup.where_local")
+	if where_lan_btn != null:
+		where_lan_btn.text = I18nServiceScript.t("ui.setup.where_lan")
+	if where_online_btn != null:
+		where_online_btn.text = I18nServiceScript.t("ui.setup.where_online")
+	if pro_help_btn != null:
+		pro_help_btn.text = I18nServiceScript.t("ui.setup.pro_help_toggle")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeHdrRow/UiStyleLabel", "ui.settings.ui_style_label")
+	_populate_ui_style_option()
 
-	# Step 1: Game Selector Gallery
-	var gs = "HubShell/ContentStack/PlayTab/GameSelectorView/"
-	_set_rel_text(gs + "GalleryHeaderPanel/HeaderBox/HeaderRow/GalleryTitle", "gallery.title")
-	_set_rel_text(gs + "GalleryHeaderPanel/HeaderBox/GallerySubtitle", "gallery.subtitle")
-	_set_rel_placeholder(gs + "GalleryHeaderPanel/HeaderBox/HeaderRow/GameSearchEdit", "gallery.search_placeholder")
-	var gg = gs + "GamesScroll/GamesGrid/"
-	_set_rel_text(gg + "AlleAblegenCard/CardBox/Badge", "gallery.ready_badge")
-	_set_rel_text(gg + "AlleAblegenCard/CardBox/Title", "gallery.alle_ablegen_title")
-	_set_rel_text(gg + "AlleAblegenCard/CardBox/Desc", "gallery.alle_ablegen_desc")
+	# Step 1: Game Selector Gallery & Modals
+	var gv := _CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/"
+	_set_rel_placeholder(gv + "MoreHeaderRow/GameSearchEdit", "gallery.search_placeholder")
+	_set_rel_text(gv + "HeroRow/AlleAblegenCard/CardBox/BadgeRow/BadgePill/Badge", "gallery.ready_badge")
+	_set_rel_text(gv + "HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/Title", "gallery.alle_ablegen_title")
+	_set_rel_text(gv + "HeroRow/AlleAblegenCard/CardBox/FeaturedBody/FeaturedLeft/Desc", "gallery.alle_ablegen_desc")
 	if select_uno_btn != null:
 		select_uno_btn.text = I18nServiceScript.t("gallery.select_btn")
+	var gg := gv + "GamesGrid/"
 	_set_rel_text(gg + "WizardCard/CardBox/Badge", "gallery.wizard_badge")
 	_set_rel_text(gg + "WizardCard/CardBox/Title", "gallery.wizard_title")
 	_set_rel_text(gg + "WizardCard/CardBox/Desc", "gallery.wizard_desc")
@@ -494,56 +1206,59 @@ func apply_language() -> void:
 	_set_rel_text(gg + "DoppelkopfCard/CardBox/Title", "gallery.doko_title")
 	_set_rel_text(gg + "DoppelkopfCard/CardBox/Desc", "gallery.doko_desc")
 	_set_rel_text(gg + "DoppelkopfCard/CardBox/SoonBtn", "gallery.soon_btn")
-	_set_rel_text(gg + "ExternalModuleCard/CardBox/Title", "gallery.mod_title")
-	_set_rel_placeholder(gg + "ExternalModuleCard/CardBox/ExternalRow/PckPathEdit", "gallery.mod_placeholder")
-	_set_rel_text(gg + "ExternalModuleCard/CardBox/ExternalRow/LoadPckBtn", "gallery.mod_load_btn")
+
+	_set_rel_text("ExternalModuleModal/Center/Card/VBox/HeaderRow/Title", "gallery.mod_title")
+	_set_rel_placeholder("ExternalModuleModal/Center/Card/VBox/ExternalRow/PckPathEdit", "gallery.mod_placeholder")
+	_set_rel_text("ExternalModuleModal/Center/Card/VBox/ExternalRow/LoadPckBtn", "gallery.mod_load_btn")
 	if mod_help_btn != null:
 		mod_help_btn.text = I18nServiceScript.t("gallery.mod_help_btn")
 	if ext_status_label != null:
 		ext_status_label.text = I18nServiceScript.t("gallery.mod_ready")
 
-	_set_rel_text(gs + "BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinHeaderRow/JoinTitle", "gallery.join_title")
-	_set_rel_placeholder(gs + "BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow/JoinAddressEdit", "gallery.join_placeholder")
-	_set_rel_text(gs + "BottomJoinRow/QuickJoinPanel/JoinBox/JoinDirectCol/JoinAddressRow/JoinDirectBtn", "gallery.join_browser_btn")
+	_set_rel_text("JoinGameModal/Center/Card/VBox/HeaderRow/Title", "gallery.join_title")
+	_set_rel_placeholder("JoinGameModal/Center/Card/VBox/JoinAddressRow/JoinAddressEdit", "gallery.join_placeholder")
+	_set_rel_text("JoinGameModal/Center/Card/VBox/JoinAddressRow/JoinDirectBtn", "gallery.join_browser_btn")
 	if online_help_btn != null:
 		online_help_btn.text = I18nServiceScript.t("ui.gallery.online_help_btn")
-	_set_rel_text(gs + "BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanJoinBtns/JoinLanRoomBtn", "gallery.room_open_btn")
-	_set_rel_text(gs + "BottomJoinRow/QuickJoinPanel/JoinBox/LanRoomsRow/LanJoinBtns/RefreshLanBtn", "gallery.lan_search_btn")
+	_set_rel_text("JoinGameModal/Center/Card/VBox/LanJoinBtns/JoinLanRoomBtn", "gallery.room_open_btn")
+	_set_rel_text("JoinGameModal/Center/Card/VBox/LanJoinBtns/RefreshLanBtn", "gallery.lan_search_btn")
 	if join_status_label != null and not join_status_label.text.begins_with("🌐"):
 		join_status_label.text = I18nServiceScript.t("gallery.join_tip")
 	if mod_help_label != null:
 		mod_help_label.text = get_external_module_help_text()
 
 	# Step 2: Match Setup
-	var ms = "HubShell/ContentStack/PlayTab/MatchSetupView/"
-	_set_rel_text(ms + "SetupTopBar/BarRow/BackToGamesBtn", "setup.back_btn")
+	var ms := _CS_BASE + "/PlayTab/MatchSetupView/"
+	if back_to_games_btn != null:
+		back_to_games_btn.text = "← Zurück" if is_de else "← Back"
 	_set_rel_text(ms + "SetupTopBar/BarRow/GameHeader", "setup.header")
-	_set_rel_text(ms + "SetupTopBar/BarRow/OpenSettingsShortcutBtn", "setup.settings_shortcut")
-	var sb = ms + "Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/"
-	_set_rel_text(sb + "ModeLabel", "setup.mode_label")
+	if open_settings_shortcut_btn != null:
+		open_settings_shortcut_btn.text = "⚙ Tisch & Grafik" if is_de else "⚙ Table & GFX"
+	var sb := ms + "Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/"
+	_set_rel_text(sb + "ManualRow/ModeLabel", "setup.mode_label")
 	if mode_option != null and mode_option.item_count >= 3:
 		mode_option.set_item_text(0, I18nServiceScript.t("setup.mode_solo"))
 		mode_option.set_item_text(1, I18nServiceScript.t("setup.mode_pnp"))
 		mode_option.set_item_text(2, I18nServiceScript.t("setup.mode_lan"))
-	_set_rel_text(sb + "PlayerCountRow/PlayerCountLabel", "setup.players_label")
+	_set_rel_text(sb + "ManualRow/PlayerCountLabel", "setup.players_label")
 	if unlimited_lan_check != null:
 		unlimited_lan_check.text = I18nServiceScript.t("setup.unlimited_lan")
-	_set_rel_text(sb + "RosterConfigBox/HumansRow/HumansLabel", "setup.humans_label")
-	_set_rel_text(sb + "RosterConfigBox/BotsRow/BotsLabel", "setup.bots_label")
-	_set_rel_text(sb + "RosterConfigBox/BotDifficultyRow/BotDifficultyLabel", "setup.bot_difficulty")
+	_set_rel_text(sb + "RosterConfigBox/RosterGrid/HumansLabel", "setup.humans_label")
+	_set_rel_text(sb + "RosterConfigBox/RosterGrid/BotsLabel", "setup.bots_label")
+	_set_rel_text(sb + "RosterConfigBox/RosterGrid/BotDifficultyLabel", "setup.bot_difficulty")
 	if bot_difficulty_option != null and bot_difficulty_option.item_count >= 3:
 		bot_difficulty_option.set_item_text(0, I18nServiceScript.t("setup.diff_easy"))
 		bot_difficulty_option.set_item_text(1, I18nServiceScript.t("setup.diff_normal"))
 		bot_difficulty_option.set_item_text(2, I18nServiceScript.t("setup.diff_hard"))
-	_set_rel_text(sb + "ExpansionsHeader", "setup.expansions_label")
+	_set_rel_text(sb + "ModesRulesSplit/ModesCard/ExpansionsGrid/ExpansionsHeader", "setup.expansions_label")
 	if no_mercy_check != null:
 		no_mercy_check.text = I18nServiceScript.t("setup.no_mercy")
 	if flip_mode_check != null:
 		flip_mode_check.text = I18nServiceScript.t("setup.flip")
 	if include_custom_check != null:
 		include_custom_check.text = I18nServiceScript.t("setup.custom_cards")
-	_set_rel_text(sb + "ExpansionsGrid/MercyLimitRow/MercyLbl", "setup.ko_limit")
-	_set_rel_text(sb + "RulesHeader", "setup.rules_label")
+	_set_rel_text(sb + "ModesRulesSplit/ModesCard/ExpansionsGrid/MercyLimitRow/MercyLbl", "setup.ko_limit")
+	_set_rel_text(sb + "ModesRulesSplit/RulesCard/RulesGrid/RulesHeader", "setup.rules_label")
 	if stack_d2_check != null:
 		stack_d2_check.text = I18nServiceScript.t("setup.stack_d2")
 	if stack_d4_check != null:
@@ -556,11 +1271,12 @@ func apply_language() -> void:
 		draw_match_check.text = I18nServiceScript.t("setup.draw_match")
 	if play_to_end_check != null:
 		play_to_end_check.text = I18nServiceScript.t("ui.setup.play_until_end")
+	_ensure_turn_time_limit_setup_row()
 	if launch_uno_btn != null:
 		launch_uno_btn.text = I18nServiceScript.t("setup.launch_btn")
 
-	_set_rel_text(ms + "Columns/LobbyPanel/LobbyBox/LobbyHeader", "lobby.header")
-	_set_rel_text(ms + "Columns/LobbyPanel/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyRosterTitle", "lobby.roster_title")
+	_set_rel_text(ms + "Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyHeader", "lobby.header")
+	_set_rel_text(ms + "Columns/LobbyPanel/LobbyScroll/LobbyBox/LobbyRosterPanel/LobbyRosterBox/LobbyRosterTitle", "lobby.roster_title")
 	if host_role_option != null and host_role_option.item_count >= 2:
 		host_role_option.set_item_text(0, I18nServiceScript.t("lobby.role_host_player"))
 		host_role_option.set_item_text(1, I18nServiceScript.t("lobby.role_host_table"))
@@ -578,53 +1294,53 @@ func apply_language() -> void:
 		if table_url_label != null:
 			table_url_label.text = I18nServiceScript.t("lobby.table_url_empty")
 
-	# Settings Tab
-	var st_vis = "HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsLeftScroll/VisualBox/"
-	var st_foot = "HubShell/ContentStack/SettingsTab/SettingsColumns/VisualSettingsPanel/LeftOuterVBox/SettingsFooterRow/"
-	_set_rel_text(st_vis + "VisualTitle", "settings.visual_title")
-	_set_rel_text(st_vis + "LanguageRow/LanguageLabel", "settings.language_label")
-	_set_rel_text(st_vis + "ViewModeRow/ViewLabel", "settings.view_mode")
-	_set_rel_text(st_vis + "SkinRow/SkinLabel", "settings.card_skin")
-	_set_rel_text(st_vis + "ThemeRow/ThemeLabel", "settings.table_theme")
-	_set_rel_text(st_vis + "LocationRow/LocationLabel", "ui.settings.location_label")
-	_set_rel_text(st_vis + "JukeboxRow/JukeboxLabel", "ui.settings.jukebox_label")
-	_set_rel_text(st_vis + "QualityRow/QualityLabel", "settings.quality")
-	_set_rel_text(st_vis + "SpeedRow/SpeedLabel", "settings.bot_speed")
+	# Settings Tab (4 Subtabs)
+	var st_des := _CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/"
+	_set_rel_text(st_des + "VisualTitle", "settings.visual_title")
+	_set_rel_text(st_des + "OptionsGrid/LangCol/LanguageLabel", "settings.language_label")
+	_set_rel_text(st_des + "OptionsGrid/ViewCol/ViewLabel", "settings.view_mode")
+	_set_rel_text(st_des + "OptionsGrid/SkinCol/SkinLabel", "settings.card_skin")
+	_set_rel_text(st_des + "OptionsGrid/ThemeCol/ThemeLabel", "settings.table_theme")
+	_set_rel_text(st_des + "OptionsGrid/LocationCol/LocationLabel", "ui.settings.location_label")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabAudio/AudioScroll/AudioVBox/JukeboxLabel", "ui.settings.jukebox_label")
+	_set_rel_text(st_des + "OptionsGrid/QualityCol/QualityLabel", "settings.quality")
+	_set_rel_text(st_des + "OptionsGrid/SpeedCol/SpeedLabel", "settings.bot_speed")
 	if colorblind_check != null:
 		colorblind_check.text = I18nServiceScript.t("settings.colorblind")
-	_set_rel_text(st_vis + "KeybindsTitle", "ui.settings.keybinds_title")
-	_set_rel_text(st_vis + "KeybindsHint", "ui.settings.keybinds_hint")
-	_set_rel_text(st_vis + "KeybindsResetBtn", "ui.settings.keybinds_reset")
-	_set_rel_text(st_vis + "TurnTitle", "settings.net_title")
-	_set_rel_text(st_vis + "TurnUrlLbl", "settings.turn_label")
-	_set_rel_placeholder(st_vis + "TurnUrlEdit", "settings.turn_url_placeholder")
-	_set_rel_placeholder(st_vis + "TurnCredsRow/TurnUserEdit", "settings.turn_user_placeholder")
-	_set_rel_placeholder(st_vis + "TurnCredsRow/TurnPassEdit", "settings.turn_pass_placeholder")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/TitleCol/KeybindsTitle", "ui.settings.keybinds_title")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/TitleCol/KeybindsHint", "ui.settings.keybinds_hint")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader/KeybindsResetBtn", "ui.settings.keybinds_reset")
+	var st_net := _CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork/NetCard/NetVBox/"
+	_set_rel_text(st_net + "TurnTitle", "settings.net_title")
+	_set_rel_text(st_net + "TurnProBox/TurnUrlLbl", "settings.turn_label")
+	_set_rel_placeholder(st_net + "TurnProBox/TurnUrlEdit", "settings.turn_url_placeholder")
+	_set_rel_placeholder(st_net + "TurnProBox/TurnCredsRow/TurnUserEdit", "settings.turn_user_placeholder")
+	_set_rel_placeholder(st_net + "TurnProBox/TurnCredsRow/TurnPassEdit", "settings.turn_pass_placeholder")
 	_populate_location_and_jukebox_options()
 	_rebuild_keybinds_ui()
-	_set_rel_text(st_foot + "SaveVisualSettingsBtn", "settings.save_visual_btn")
-
-	var st_net = "HubShell/ContentStack/SettingsTab/SettingsColumns/NetworkSettingsPanel/NetBox/"
-	_set_rel_text(st_net + "NetTitle", "ui.settings.preview_3d_title")
-	_set_rel_text(st_net + "TurnHelpPanel/TurnHelpScroll/TurnHelpLabel", "settings.turn_help")
+	_set_rel_text(st_des + "SettingsFooterRow/SaveVisualSettingsBtn", "settings.save_visual_btn")
+	_set_rel_text(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignRightPanel/PreviewVBox/PreviewTitle", "ui.settings.preview_3d_title")
 
 	# Friends & Updater Tabs
-	_set_rel_text("HubShell/ContentStack/FriendsTab/FriendsBox/FriendsTitle", "friends.title")
-	_set_rel_text("HubShell/ContentStack/FriendsTab/FriendsBox/AddFriendRow/AddFriendBtn", "friends.add_btn")
-	_set_rel_text("HubShell/ContentStack/UpdaterTab/UpdaterBox/UpdaterHeader", "updater.title")
-	_set_rel_text("HubShell/ContentStack/UpdaterTab/UpdaterBox/CheckUpdatesBtn", "updater.check_btn")
+	_set_rel_text(_CS_BASE + "/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/FriendsTitle", "friends.title")
+	_set_rel_text(_CS_BASE + "/FriendsTab/FriendsColumns/MyCodeCard/FriendsBox/AddFriendRow/AddFriendBtn", "friends.add_btn")
+	_set_rel_text(_CS_BASE + "/UpdaterTab/UpdaterBox/UpdaterHeaderRow/UpdaterHeader", "updater.title")
+	_set_rel_text(_CS_BASE + "/UpdaterTab/UpdaterBox/CheckUpdatesBtn", "updater.check_btn")
 
 	_apply_turn_config_from_inputs()
 	_refresh_lan_rooms_list()
 	_refresh_friends_ui()
 	_refresh_lobby_roster_ui()
 	_rebuild_human_name_inputs()
+	_update_active_rules_summary()
+	_update_topbar_context()
 	if stats_tab != null and stats_tab.has_method("apply_language"):
 		stats_tab.apply_language()
 	if profile_tab != null and profile_tab.has_method("apply_language"):
 		profile_tab.apply_language()
 	if _active_uno_view != null and _active_uno_view.has_method("apply_language"):
 		_active_uno_view.apply_language()
+	apply_responsive_layout()
 
 func get_external_module_help_text() -> String:
 	return I18nServiceScript.t("ui.gallery.mod_help_only")
@@ -667,9 +1383,97 @@ func _update_games_grid_columns() -> void:
 		return
 	var w := games_grid.size.x
 	if w > 100.0:
-		games_grid.columns = clampi(int(w / 230.0), 2, 5)
+		games_grid.columns = clampi(int(w / 300.0), 1, 3)
 	else:
-		games_grid.columns = 4
+		games_grid.columns = 2
+
+func apply_responsive_layout(target_size: Vector2 = Vector2.ZERO) -> void:
+	var vp_size := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		vp_size = Vector2(1280.0, 720.0)
+	vp_size.x = maxf(vp_size.x, 320.0)
+	vp_size.y = maxf(vp_size.y, 240.0)
+
+	var is_compact := vp_size.x < 1040.0
+	var is_narrow := vp_size.x < 920.0
+	var is_ultrawide := vp_size.x > 1680.0
+
+	var sidebar_w := 196.0 if is_compact else (248.0 if vp_size.x >= 1440.0 else 232.0)
+	if sidebar_panel != null:
+		sidebar_panel.custom_minimum_size = Vector2(sidebar_w, 0.0)
+
+	if content_margin != null:
+		var h_pad := 14 if is_compact else (maxi(24, int((vp_size.x - sidebar_w - 1400.0) * 0.5)) if is_ultrawide else 20)
+		var v_pad := 12 if vp_size.y < 660.0 else 16
+		content_margin.add_theme_constant_override("margin_left", h_pad)
+		content_margin.add_theme_constant_override("margin_right", h_pad)
+		content_margin.add_theme_constant_override("margin_top", v_pad)
+		content_margin.add_theme_constant_override("margin_bottom", v_pad)
+
+	var hero_row := get_node_or_null(_CS_BASE + "/PlayTab/GameSelectorView/GalleryScroll/GalleryVBox/HeroRow") as BoxContainer
+	if hero_row != null:
+		hero_row.vertical = is_compact
+	var setup_cols := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns") as BoxContainer
+	if setup_cols != null:
+		setup_cols.vertical = vp_size.x < 1060.0
+	var modes_split := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/ModesRulesSplit") as BoxContainer
+	if modes_split != null:
+		modes_split.vertical = vp_size.x < 1160.0
+	var wizard_where_row := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/WizardBox/WizardWhereRow") as BoxContainer
+	if wizard_where_row != null:
+		wizard_where_row.vertical = vp_size.x < 1120.0
+	if manual_row_box != null:
+		manual_row_box.vertical = vp_size.x < 1160.0
+	var roster_grid := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/Columns/SetupPanel/SetupOuter/SetupScroll/SetupBox/RosterConfigBox/RosterGrid") as GridContainer
+	if roster_grid != null:
+		roster_grid.columns = 1 if is_compact else 3
+	var friends_cols := get_node_or_null(_CS_BASE + "/FriendsTab/FriendsColumns") as BoxContainer
+	if friends_cols != null:
+		friends_cols.vertical = is_compact
+	var design_split := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit") as BoxContainer
+	if design_split != null:
+		design_split.vertical = is_compact
+	var net_split := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabNetwork") as BoxContainer
+	if net_split != null:
+		net_split.vertical = is_compact
+	var ctrl_hdr := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabControls/ControlsVBox/ControlsHeader") as BoxContainer
+	if ctrl_hdr != null:
+		ctrl_hdr.vertical = is_narrow
+
+	var theme_grid := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/ThemeCardsPanel/ThemeVBox/ThemeCardsGrid") as GridContainer
+	if theme_grid != null:
+		theme_grid.columns = 2 if is_compact else 4
+	var opts_grid := get_node_or_null(_CS_BASE + "/SettingsTab/SettingsPanels/SubtabDesign/DesignVBox/DesignSplit/DesignLeftPanel/LeftVBox/OptionsGrid") as GridContainer
+	if opts_grid != null:
+		opts_grid.columns = 1 if is_narrow else 2
+	var bar_row := get_node_or_null(_CS_BASE + "/PlayTab/MatchSetupView/SetupTopBar/BarRow") as BoxContainer
+	if bar_row != null:
+		bar_row.vertical = vp_size.x < 860.0
+
+	var modal_w := clampf(vp_size.x - 48.0, 280.0, 560.0)
+	var join_card := get_node_or_null("JoinGameModal/Center/Card") as Control
+	if join_card != null:
+		join_card.custom_minimum_size = Vector2(modal_w, 0.0)
+	var mod_card := get_node_or_null("ExternalModuleModal/Center/Card") as Control
+	if mod_card != null:
+		mod_card.custom_minimum_size = Vector2(clampf(vp_size.x - 48.0, 280.0, 540.0), 0.0)
+	if mod_help_overlay != null:
+		var help_w := clampf(vp_size.x - 48.0, 280.0, 700.0)
+		var help_h := clampf(vp_size.y - 48.0, 220.0, 440.0)
+		mod_help_overlay.offset_left = -help_w * 0.5
+		mod_help_overlay.offset_right = help_w * 0.5
+		mod_help_overlay.offset_top = -help_h * 0.5
+		mod_help_overlay.offset_bottom = help_h * 0.5
+
+	_update_games_grid_columns()
+	var child_w := content_stack.size.x if (content_stack != null and content_stack.size.x > 100.0) else maxf(260.0, vp_size.x - sidebar_w - 40.0)
+	var child_h := content_stack.size.y if (content_stack != null and content_stack.size.y > 100.0) else maxf(200.0, vp_size.y - 110.0)
+	var child_sz := Vector2(child_w, child_h)
+	for sub in [pack_editor_tab, profile_tab, stats_tab]:
+		if sub != null and sub.has_method("apply_responsive_layout"):
+			sub.apply_responsive_layout(child_sz)
+	if _rules_dialog != null and _rules_dialog.has_method("apply_responsive_layout"):
+		_rules_dialog.apply_responsive_layout(vp_size)
 
 func _rebuild_dynamic_game_cards() -> void:
 	if games_grid == null or _registry == null:
@@ -710,10 +1514,17 @@ func _rebuild_dynamic_game_cards() -> void:
 			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vbox.add_child(desc_lbl)
 			var play_btn = Button.new()
-			play_btn.custom_minimum_size = Vector2(0, 44)
+			play_btn.custom_minimum_size = Vector2(0, 38)
 			play_btn.text = "▶ %s" % str(info.get("display_name", gid))
 			play_btn.pressed.connect(func(): select_game(gid))
 			vbox.add_child(play_btn)
+			var dyn_rules := _get_rules_book_for_game(gid)
+			if not dyn_rules.is_empty():
+				var rb_btn = Button.new()
+				rb_btn.custom_minimum_size = Vector2(0, 28)
+				rb_btn.text = I18nServiceScript.t("ui.rules.btn")
+				rb_btn.pressed.connect(func(): open_game_rules(gid))
+				vbox.add_child(rb_btn)
 			card_p.add_child(vbox)
 			games_grid.add_child(card_p)
 
@@ -800,6 +1611,7 @@ func _on_mode_option_selected(_index: int) -> void:
 		player_count_spin.value = float(clampi(int(human_count_spin.value) + int(bot_count_spin.value), 2, 32))
 	_syncing_counts = false
 	_rebuild_human_name_inputs()
+	_refresh_lobby_roster_ui()
 
 func _on_player_count_spin_changed(val: float) -> void:
 	if _syncing_counts:
@@ -816,6 +1628,7 @@ func _on_player_count_spin_changed(val: float) -> void:
 		bot_count_spin.value = float(total - h_cnt)
 	_syncing_counts = false
 	_rebuild_human_name_inputs()
+	_refresh_lobby_roster_ui()
 
 func _on_roster_counts_changed(_val: float) -> void:
 	if _syncing_counts:
@@ -827,6 +1640,7 @@ func _on_roster_counts_changed(_val: float) -> void:
 		player_count_spin.value = float(clampi(h_cnt + b_cnt, 2, 32))
 	_syncing_counts = false
 	_rebuild_human_name_inputs()
+	_refresh_lobby_roster_ui()
 
 func _init_lan_ip_options() -> void:
 	if lan_ip_option == null or _http_host == null:
@@ -868,6 +1682,7 @@ func _apply_turn_config_from_inputs() -> void:
 			stun_label.text = I18nServiceScript.t("lobby.stun_turn", {"turn": t_url})
 
 func save_settings() -> void:
+	var style_m = _get_selected_meta(ui_style_option, active_ui_style)
 	var lang_m = _get_selected_meta(language_option, I18nServiceScript.get_active_language())
 	var view_m = _get_selected_meta(view_mode_option, "full_3d")
 	var skin_m = _get_selected_meta(skin_option, "classic_arcade")
@@ -880,7 +1695,20 @@ func save_settings() -> void:
 	var t_url = turn_url_edit.text.strip_edges() if turn_url_edit != null else ""
 	var t_user = turn_user_edit.text.strip_edges() if turn_user_edit != null else ""
 	var t_pass = turn_pass_edit.text if turn_pass_edit != null else ""
+	var swipe_on = swipe_throw_check.button_pressed if swipe_throw_check != null else true
+	var m_vol := (master_slider.value / 100.0) if master_slider != null else 1.0
+	var mu_vol := (music_slider.value / 100.0) if music_slider != null else 0.8
+	var s_vol := (sfx_slider.value / 100.0) if sfx_slider != null else 0.9
+	var a_spd := anim_slider.value if anim_slider != null else 1.0
 
+	if _audio_controls != null:
+		_audio_controls.set_bus_volume("Master", m_vol)
+		_audio_controls.set_bus_volume("Music", mu_vol)
+		_audio_controls.set_bus_volume("SFX", s_vol)
+		_audio_controls.set_animation_speed(a_spd)
+
+	if style_m != active_ui_style:
+		set_ui_style(style_m, false)
 	if not lang_m.is_empty():
 		I18nServiceScript.set_language(lang_m)
 		apply_language()
@@ -891,6 +1719,7 @@ func save_settings() -> void:
 	var ok = false
 	if _profile_svc != null:
 		ok = _profile_svc.update_profile({
+			"ui_style": active_ui_style,
 			"language": lang_m,
 			"view_mode": view_m,
 			"card_skin": skin_m,
@@ -901,6 +1730,11 @@ func save_settings() -> void:
 			"quality_preset": quality_m,
 			"bot_speed": speed_m,
 			"colorblind_mode": cb_mode,
+			"swipe_throw_enabled": swipe_on,
+			"master_volume": m_vol,
+			"music_volume": mu_vol,
+			"sfx_volume": s_vol,
+			"animation_speed": a_spd,
 			"turn_url": t_url,
 			"turn_username": t_user,
 			"turn_credential": t_pass
@@ -1057,6 +1891,8 @@ func import_settings_from_file(file_path: String) -> bool:
 	return true
 
 func _apply_profile_to_settings_ui(prof: Dictionary) -> void:
+	if prof.has("ui_style"):
+		set_ui_style(str(prof.get("ui_style", "warm_slate")), false)
 	var lang := str(prof.get("language", ""))
 	if not lang.is_empty():
 		I18nServiceScript.set_language(lang)
@@ -1077,6 +1913,16 @@ func _apply_profile_to_settings_ui(prof: Dictionary) -> void:
 		turn_user_edit.text = str(prof.get("turn_username", ""))
 	if turn_pass_edit != null:
 		turn_pass_edit.text = str(prof.get("turn_credential", ""))
+	if swipe_throw_check != null:
+		swipe_throw_check.button_pressed = bool(prof.get("swipe_throw_enabled", true))
+	if master_slider != null:
+		master_slider.value = float(prof.get("master_volume", 1.0)) * 100.0
+	if music_slider != null:
+		music_slider.value = float(prof.get("music_volume", 0.8)) * 100.0
+	if sfx_slider != null:
+		sfx_slider.value = float(prof.get("sfx_volume", 0.9)) * 100.0
+	if anim_slider != null:
+		anim_slider.value = float(prof.get("animation_speed", 1.0))
 	if _keybind_svc != null and prof.get("keybinds", null) is Dictionary:
 		_keybind_svc.load_from_dict(prof["keybinds"])
 	apply_language()
@@ -1162,6 +2008,7 @@ func _rebuild_keybinds_ui() -> void:
 		row.add_theme_constant_override("separation", 8)
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.text = I18nServiceScript.t("ui.keybind.%s" % act_id)
 		lbl.add_theme_font_size_override("font_size", 12)
 		row.add_child(lbl)
@@ -1203,18 +2050,64 @@ func _wire_embedded_screens() -> void:
 			profile_tab.back_requested.connect(func(): select_tab("play"))
 		if profile_tab.has_signal("profile_saved"):
 			profile_tab.profile_saved.connect(_on_profile_saved)
-	if stats_tab != null and stats_tab.has_signal("back_requested"):
-		stats_tab.back_requested.connect(func(): select_tab("play"))
-	if pack_editor_tab != null and pack_editor_tab.has_signal("design_saved"):
-		pack_editor_tab.design_saved.connect(func(skin_id: String):
-			_populate_skin_option()
-			_select_option_by_meta(skin_option, skin_id)
-			_update_3d_preview()
-		)
+		var p_hdr = profile_tab.get_node_or_null("VBoxContainer/Header")
+		if p_hdr != null and p_hdr.get_node_or_null("GoStatsBtn") == null:
+			var go_stats = Button.new()
+			go_stats.name = "GoStatsBtn"
+			go_stats.text = I18nServiceScript.t("nav.stats")
+			go_stats.pressed.connect(func(): select_tab("stats"))
+			p_hdr.add_child(go_stats)
+	if stats_tab != null:
+		if stats_tab.has_signal("back_requested"):
+			stats_tab.back_requested.connect(func(): select_tab("play"))
+		var s_hdr = stats_tab.get_node_or_null("VBoxContainer/HeaderPanel/Header")
+		if s_hdr != null and s_hdr.get_node_or_null("GoProfileBtn") == null:
+			var go_prof = Button.new()
+			go_prof.name = "GoProfileBtn"
+			go_prof.text = I18nServiceScript.t("nav.profile")
+			go_prof.pressed.connect(func(): select_tab("profile"))
+			s_hdr.add_child(go_prof)
+	if pack_editor_tab != null:
+		if pack_editor_tab.has_signal("design_saved"):
+			pack_editor_tab.design_saved.connect(func(skin_id: String):
+				_populate_skin_option()
+				_select_option_by_meta(skin_option, skin_id)
+				_update_3d_preview()
+			)
+		if pack_editor_tab.has_signal("decks_changed"):
+			pack_editor_tab.decks_changed.connect(_refresh_deck_option)
 
 func _on_profile_saved(prof: Dictionary) -> void:
 	_apply_profile_to_settings_ui(prof)
+	_apply_mockup_styles()
 	_refresh_friends_ui()
+	_refresh_lobby_roster_ui()
+
+func _update_topbar_context() -> void:
+	var meta := {
+		"play": ["Spielen", "Wähle ein Spiel für deine Runde oder tritt einem laufenden Tisch bei."],
+		"lobby": ["Spielen", "Wähle ein Spiel für deine Runde oder tritt einem laufenden Tisch bei."],
+		"pack_editor": ["Karten-Studio", "Entwirf eigene Karten & Designs und prüfe sie live in 3D."],
+		"friends": ["Freunde", "Lade Freunde per Freundes-Code oder QR direkt an deinen Tisch ein."],
+		"profile": ["Profil & Statistik", "Anzeigename, Backups, Bilanzen und direkte Duelle."],
+		"stats": ["Profil & Statistik", "Statistiken, Siegraten und Match-Historie."],
+		"settings": ["Einstellungen", "UI-Stil, 3D-Tisch, Audio, Steuerung und Netzwerk."],
+		"updater": ["Updates & Versionen", "Prüfe neue DeckBox-Releases auf GitHub."]
+	}
+	var entry: Array = meta.get(_active_tab_id, ["DeckBox", ""])
+	var in_match_setup := (match_setup_view != null and match_setup_view.visible and (_active_tab_id == "play" or _active_tab_id == "lobby"))
+	if in_match_setup:
+		if topbar_title != null:
+			topbar_title.text = "%s — Match-Setup" % _get_selected_game_display_name()
+		if topbar_sub != null:
+			topbar_sub.text = "Richte Mitspieler, Hausregeln und WLAN-Lobby für deine Runde ein."
+	else:
+		if topbar_title != null:
+			topbar_title.text = str(entry[0])
+		if topbar_sub != null:
+			topbar_sub.text = str(entry[1])
+	if topbar_actions != null:
+		topbar_actions.visible = ((_active_tab_id == "play" or _active_tab_id == "lobby") and not in_match_setup)
 
 func select_tab(tab_id: String) -> bool:
 	var key = tab_id.to_lower().strip_edges()
@@ -1232,16 +2125,33 @@ func select_tab(tab_id: String) -> bool:
 		if node != null:
 			node.visible = (node == _tabs_map[key])
 
+	var pal := UIThemeScript.get_palette(active_ui_style)
+	var highlight_key: String = str(key)
+	if key == "stats":
+		highlight_key = "profile"
+	elif key == "updater":
+		highlight_key = "settings"
+
 	for k in _tab_buttons_map.keys():
 		var btn: Button = _tab_buttons_map[k]
 		if btn != null:
-			if k == key:
-				btn.add_theme_stylebox_override("normal", UIThemeScript.make_pill_button(Color(0.16, 0.26, 0.44, 0.96), UIThemeScript.COL_BORDER_GOLD, 12, 16, 9))
-			else:
-				btn.remove_theme_stylebox_override("normal")
+			var is_act: bool = (str(k) == highlight_key)
+			btn.add_theme_stylebox_override("normal", UIThemeScript.make_nav_button_style(active_ui_style, is_act, false))
+			btn.add_theme_stylebox_override("hover", UIThemeScript.make_nav_button_style(active_ui_style, is_act, true))
+			btn.add_theme_color_override("font_color", pal["accent"] if is_act else pal["text_secondary"])
+			btn.add_theme_color_override("font_hover_color", pal["accent"] if is_act else pal["text_primary"])
 
-	if key == "stats" and stats_tab != null and stats_tab.has_method("refresh_stats"):
-		stats_tab.refresh_stats()
+	_update_topbar_context()
+
+	if key == "stats":
+		if profile_tab != null:
+			if profile_tab.has_method("select_subtab"):
+				profile_tab.select_subtab("stats")
+			elif profile_tab.has_method("refresh_stats"):
+				profile_tab.refresh_stats()
+	elif key == "profile":
+		if profile_tab != null and profile_tab.has_method("select_subtab"):
+			profile_tab.select_subtab("profile")
 	elif key == "friends":
 		_refresh_friends_ui()
 
@@ -1254,6 +2164,7 @@ func start_lan_host(http_port: int = ConstantsScript.DEFAULT_PORT, ws_port: int 
 	stop_lan_host()
 	_init_lan_ip_options()
 
+	_http_host.set_ws_host(_ws_host)
 	var http_err = _http_host.start(http_port, "*", "res://web_lite")
 	if http_err != OK and http_port != 0:
 		http_err = _http_host.start(0, "*", "res://web_lite")
@@ -1280,9 +2191,10 @@ func start_lan_host(http_port: int = ConstantsScript.DEFAULT_PORT, ws_port: int 
 
 	_http_host.set_room_metadata({
 		"room_code": room_code,
-		"ws_port": actual_ws_port,
+		"ws_port": actual_http_port,
+		"legacy_ws_port": actual_ws_port,
 		"role": "player",
-		"game_name": I18nServiceScript.t("stats.game_uno")
+		"game_name": _get_selected_game_display_name()
 	})
 
 	_webrtc.initialize_session(room_code, "", true, "host")
@@ -1308,8 +2220,9 @@ func _refresh_host_urls_and_qr() -> void:
 	var room_code: String = _room_manager.room_code
 	var max_p: int = _room_manager.max_players
 
-	var short_url = _http_host.get_serve_url("", "player", true)
-	var table_url = "http://%s:%d/?room=%s&role=table&ws=%d" % [lan_ip, actual_http_port, room_code, actual_ws_port]
+	var short_url: String = _http_host.get_serve_url("", "player", true)
+	var pub_base: String = str(_http_host.get_public_base_url())
+	var table_url = ("%s/?room=%s&role=table" % [pub_base, room_code]) if not pub_base.is_empty() else ("http://%s:%d/?room=%s&role=table" % [lan_ip, actual_http_port, room_code])
 
 	_handshake.configure_host({
 		"app_version": ConstantsScript.APP_VERSION,
@@ -1347,7 +2260,10 @@ func _refresh_host_urls_and_qr() -> void:
 	}
 
 func stop_lan_host() -> void:
+	if _tunnel_mgr != null:
+		_tunnel_mgr.stop_tunnel()
 	if _http_host != null:
+		_http_host.set_public_base_url("")
 		_http_host.stop()
 	if _ws_host != null:
 		_ws_host.stop()
@@ -1385,6 +2301,63 @@ func _on_copy_join_url_pressed() -> void:
 	DisplayServer.clipboard_set(url)
 	if join_url_label != null:
 		join_url_label.text = I18nServiceScript.t("lobby.copied_fmt", {"url": url})
+
+func _on_tunnel_toggle_pressed() -> void:
+	if _tunnel_mgr == null:
+		return
+	if _tunnel_mgr.is_running():
+		_tunnel_mgr.stop_tunnel()
+		return
+	if not _is_hosting:
+		start_lan_host()
+	var port: int = _http_host.get_port() if _http_host != null else ConstantsScript.DEFAULT_PORT
+	var res: Dictionary = _tunnel_mgr.start_tunnel(port)
+	if res.get("success", false):
+		if tunnel_toggle_btn != null:
+			tunnel_toggle_btn.text = "⏹ Tunnel stoppen"
+		if tunnel_status_label != null:
+			tunnel_status_label.visible = true
+			tunnel_status_label.text = "⏳ Starte Cloudflare Quick Tunnel..."
+	else:
+		if tunnel_status_label != null:
+			tunnel_status_label.visible = true
+			tunnel_status_label.text = "ℹ %s" % str(res.get("message", "cloudflared nicht gefunden."))
+
+func _on_tunnel_ready(url: String) -> void:
+	if tunnel_url_edit != null:
+		tunnel_url_edit.text = url
+	apply_manual_tunnel_url(url)
+	if tunnel_toggle_btn != null:
+		tunnel_toggle_btn.text = "⏹ Tunnel stoppen"
+	if tunnel_status_label != null:
+		tunnel_status_label.visible = true
+		tunnel_status_label.text = "✅ Internet-Tunnel aktiv: %s" % url
+
+func _on_tunnel_stopped() -> void:
+	if _http_host != null:
+		_http_host.set_public_base_url("")
+	if _is_hosting:
+		_refresh_host_urls_and_qr()
+	if tunnel_toggle_btn != null:
+		tunnel_toggle_btn.text = "🌐 Internet-Tunnel starten"
+	if tunnel_status_label != null:
+		tunnel_status_label.visible = false
+		tunnel_status_label.text = ""
+
+func _on_tunnel_error(msg: String) -> void:
+	if tunnel_status_label != null:
+		tunnel_status_label.visible = true
+		tunnel_status_label.text = "⚠ %s" % msg
+
+func apply_manual_tunnel_url(raw_url: String) -> void:
+	if _http_host == null:
+		return
+	var norm: String = TunnelManagerScript.normalize_public_url(raw_url)
+	_http_host.set_public_base_url(norm)
+	if _profile_svc != null:
+		_profile_svc.update_profile({ "tunnel_url_override": norm })
+	if _is_hosting:
+		_refresh_host_urls_and_qr()
 
 # --- LAN Discovery & Direct Join for PC Players ---
 
@@ -1455,19 +2428,31 @@ func _open_join_url(url: String) -> void:
 	if join_status_label != null:
 		join_status_label.text = I18nServiceScript.t("gallery.join_opened", {"url": url})
 
-func register_lobby_client(peer_id: int, player_name: String, role: String = "player", seat_index: int = -1, player_id: String = "", token: String = "") -> void:
+func register_lobby_client(peer_id: int, player_name: String, role: String = "player", seat_index: int = -1, player_id: String = "", token: String = "", requested_role: String = "") -> void:
 	var pid = player_id if not player_id.is_empty() else ("ws_%d" % peer_id)
+	var req_r = requested_role if not requested_role.is_empty() else role
 	_connected_lobby_clients[peer_id] = {
 		"peer_id": peer_id,
 		"name": player_name if not player_name.is_empty() else ("Spieler %d" % peer_id),
 		"role": role,
+		"requested_role": req_r,
 		"seat_index": seat_index,
 		"player_id": pid,
 		"token": token
 	}
 	_refresh_lobby_roster_ui()
+	_broadcast_lobby_state()
+
+func can_edit_lobby_roles() -> bool:
+	if _active_uno_view == null:
+		return true
+	if _active_uno_view.cartridge == null:
+		return true
+	return bool(_active_uno_view.cartridge.is_round_over())
 
 func set_lobby_client_role(peer_id: int, new_role: String) -> bool:
+	if not can_edit_lobby_roles():
+		return false
 	if not _connected_lobby_clients.has(peer_id):
 		return false
 	var r = new_role.to_lower().strip_edges()
@@ -1496,9 +2481,10 @@ func set_lobby_client_role(peer_id: int, new_role: String) -> bool:
 			}
 		}
 		_ws_host.send_to(peer_id, upd_resp)
-		if _active_uno_view != null and _active_uno_view.cartridge != null:
+		if _active_uno_view != null and _active_uno_view.cartridge != null and not _active_uno_view.cartridge.is_round_over():
 			_broadcast_match_state_to_ws_clients()
 	_refresh_lobby_roster_ui()
+	_broadcast_lobby_state()
 	return true
 
 func _on_ws_client_disconnected(peer_id: int, _player_id: String, _code: int, _reason: String) -> void:
@@ -1512,13 +2498,28 @@ func _refresh_lobby_roster_ui() -> void:
 	for child in lobby_clients_list.get_children():
 		lobby_clients_list.remove_child(child)
 		child.queue_free()
-	if _connected_lobby_clients.is_empty():
-		var empty_lbl = Label.new()
-		empty_lbl.text = I18nServiceScript.t("lobby.no_clients_yet")
-		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty_lbl.add_theme_color_override("font_color", Color(0.68, 0.76, 0.88))
-		lobby_clients_list.add_child(empty_lbl)
-		return
+
+	var total_players := 0
+	var host_role := _get_selected_meta(host_role_option, "player")
+	var host_names := get_human_player_names()
+	for i in range(host_names.size()):
+		if host_role == "table" and i > 0:
+			continue
+		var h_row := HBoxContainer.new()
+		h_row.add_theme_constant_override("separation", 8)
+		var h_lbl := Label.new()
+		h_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		h_lbl.clip_text = true
+		if host_role == "table":
+			h_lbl.text = "🖥 %s (Tisch-Ansicht)" % host_names[i]
+			h_lbl.add_theme_color_override("font_color", Color(0.85, 0.88, 0.94))
+		else:
+			var tag := "Host" if i == 0 else "Lokal"
+			h_lbl.text = "👑 %s (%s)" % [host_names[i], tag]
+			h_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45) if i == 0 else Color(0.82, 0.92, 1.0))
+			total_players += 1
+		h_row.add_child(h_lbl)
+		lobby_clients_list.add_child(h_row)
 
 	var roles = ["player", "table", "spectator"]
 	var role_labels = [
@@ -1526,18 +2527,26 @@ func _refresh_lobby_roster_ui() -> void:
 		I18nServiceScript.t("lobby.role_table"),
 		I18nServiceScript.t("lobby.role_spectator")
 	]
+	var roles_locked := not can_edit_lobby_roles()
 	for peer_id in _connected_lobby_clients.keys():
 		var client: Dictionary = _connected_lobby_clients[peer_id]
 		var row = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var name_lbl = Label.new()
 		name_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-		name_lbl.text = "📱 %s" % str(client.get("name", "Player"))
+		name_lbl.clip_text = true
+		var req_role := str(client.get("requested_role", client.get("role", "player")))
+		var cur_role = str(client.get("role", "player"))
+		if cur_role == "player":
+			total_players += 1
+		var req_hint := (" (Wunsch: %s)" % req_role) if req_role != cur_role else ""
+		name_lbl.text = "📱 %s%s" % [str(client.get("name", "Player")), req_hint]
 		row.add_child(name_lbl)
 
 		var opt = OptionButton.new()
-		opt.custom_minimum_size = Vector2(145, 30)
-		var cur_role = str(client.get("role", "player"))
+		opt.custom_minimum_size = Vector2(118, 28)
+		opt.clip_text = true
+		opt.disabled = roles_locked
 		var sel_idx = 0
 		for ri in range(roles.size()):
 			opt.add_item(role_labels[ri], ri)
@@ -1552,8 +2561,208 @@ func _refresh_lobby_roster_ui() -> void:
 		row.add_child(opt)
 		lobby_clients_list.add_child(row)
 
+	var bot_c := maxi(0, int(bot_count_spin.value)) if bot_count_spin != null else 0
+	for bi in range(bot_c):
+		var b_lbl := Label.new()
+		b_lbl.clip_text = true
+		b_lbl.text = "🤖 Bot %d (KI-Spieler)" % (bi + 1)
+		b_lbl.add_theme_color_override("font_color", Color(0.68, 0.78, 0.90))
+		lobby_clients_list.add_child(b_lbl)
+		total_players += 1
+
+	if _connected_lobby_clients.is_empty():
+		var hint_lbl := Label.new()
+		hint_lbl.text = I18nServiceScript.t("lobby.no_clients_yet")
+		hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint_lbl.add_theme_font_size_override("font_size", 11)
+		hint_lbl.add_theme_color_override("font_color", Color(0.58, 0.66, 0.78))
+		lobby_clients_list.add_child(hint_lbl)
+
+	if lobby_roster_title != null:
+		lobby_roster_title.text = "Aktuelle Spieler am Tisch (%d)" % total_players
+
+func _get_selected_game_display_name() -> String:
+	var gid := _selected_game_id if not _selected_game_id.is_empty() else "uno"
+	if _registry != null and _registry.has_method("get_available_cartridges"):
+		for info in _registry.get_available_cartridges():
+			if info is Dictionary and str(info.get("game_id", "")).to_lower() == gid:
+				return str(info.get("display_name", gid.capitalize()))
+	return I18nServiceScript.t("stats.game_uno") if gid == "uno" else gid.capitalize()
+
+func _build_rules_summary_list() -> Array[String]:
+	var summary: Array[String] = []
+	if no_mercy_check != null and no_mercy_check.button_pressed:
+		summary.append("Gnadenlos")
+	if flip_mode_check != null and flip_mode_check.button_pressed:
+		summary.append("Flip!")
+	if include_custom_check != null and include_custom_check.button_pressed:
+		summary.append("Eigene Karten")
+	if stack_d2_check != null and stack_d2_check.button_pressed:
+		summary.append("+2 Stapeln")
+	if stack_d4_check != null and stack_d4_check.button_pressed:
+		summary.append("+4 Stapeln")
+	if jump_in_check != null and jump_in_check.button_pressed:
+		summary.append("Jump-In")
+	if seven_zero_check != null and seven_zero_check.button_pressed:
+		summary.append("7/0 Regel")
+	if draw_match_check != null and draw_match_check.button_pressed:
+		summary.append("Ziehen bis passt")
+	var t_lim := int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30
+	if t_lim > 0:
+		summary.append("⏱ %ds Zuglimit" % t_lim)
+	if summary.is_empty():
+		summary.append("Klassisch")
+	return summary
+
+func _ensure_turn_time_limit_setup_row() -> void:
+	if turn_time_limit_option != null:
+		return
+	var rules_grid := get_node_or_null("HubShell/WorkspaceVBox/ContentMargin/ContentStack/PlayTab/MatchSetupView/Columns/SetupScroll/SetupBox/ModesRulesSplit/RulesCard/RulesGrid") as VBoxContainer
+	if rules_grid == null:
+		return
+	var row := HBoxContainer.new()
+	row.name = "TurnTimerRow"
+	row.add_theme_constant_override("separation", 8)
+	var lbl := Label.new()
+	lbl.text = "⏱ Zug-Zeitlimit:"
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl)
+	turn_time_limit_option = OptionButton.new()
+	turn_time_limit_option.name = "TurnTimeLimitOption"
+	turn_time_limit_option.custom_minimum_size = Vector2(150, 32)
+	var presets := [
+		["Aus (Kein Limit)", 0],
+		["15 Sek.", 15],
+		["20 Sek.", 20],
+		["30 Sek.", 30],
+		["45 Sek.", 45],
+		["60 Sek.", 60]
+	]
+	for idx in range(presets.size()):
+		turn_time_limit_option.add_item(str(presets[idx][0]), idx)
+		turn_time_limit_option.set_item_metadata(idx, int(presets[idx][1]))
+	turn_time_limit_option.select(3)
+	turn_time_limit_option.item_selected.connect(func(_idx: int): _update_active_rules_summary())
+	row.add_child(turn_time_limit_option)
+	rules_grid.add_child(row)
+
+func build_lobby_state_payload() -> Dictionary:
+	var phase := "lobby"
+	var round_res_out: Dictionary = {}
+	if _active_uno_view != null and _active_uno_view.cartridge != null:
+		var cart = _active_uno_view.cartridge
+		if cart.is_round_over():
+			phase = "round_over"
+			var raw_res: Dictionary = cart.get_round_results()
+			var win_id := str(raw_res.get("winner_player_id", ""))
+			var win_p: Dictionary = cart.player_map.get(win_id, {})
+			var placements_out: Array[Dictionary] = []
+			for pid_raw in raw_res.get("placements", []):
+				var pid := str(pid_raw)
+				var p_info: Dictionary = cart.player_map.get(pid, {})
+				placements_out.append({ "player_id": pid, "name": str(p_info.get("name", pid)) })
+			round_res_out = {
+				"winner_player_id": win_id,
+				"winner_name": str(win_p.get("name", win_id)),
+				"score_earned": int(raw_res.get("score_earned", 0)),
+				"placements": placements_out
+			}
+		else:
+			phase = "in_game"
+
+	var roster: Array[Dictionary] = []
+	var host_role := _get_selected_meta(host_role_option, "player")
+	var host_names := get_human_player_names()
+	var seat_counter := 0
+	if host_role != "table":
+		for hn in host_names:
+			roster.append({
+				"peer_id": 0,
+				"player_id": "p%d" % seat_counter,
+				"name": hn,
+				"role": "player",
+				"requested_role": "player",
+				"seat_index": seat_counter,
+				"is_host": seat_counter == 0,
+				"is_bot": false
+			})
+			seat_counter += 1
+	else:
+		roster.append({
+			"peer_id": 0,
+			"player_id": "host_table",
+			"name": host_names[0] if not host_names.is_empty() else "Host",
+			"role": "table",
+			"requested_role": "table",
+			"seat_index": -1,
+			"is_host": true,
+			"is_bot": false
+		})
+
+	for peer_id in _connected_lobby_clients.keys():
+		var cl: Dictionary = _connected_lobby_clients[peer_id]
+		var r := str(cl.get("role", "spectator"))
+		var s_idx := seat_counter if r == "player" else -1
+		if r == "player":
+			seat_counter += 1
+		roster.append({
+			"peer_id": int(peer_id),
+			"player_id": str(cl.get("player_id", "ws_%d" % int(peer_id))),
+			"name": str(cl.get("name", "Spieler")),
+			"role": r,
+			"requested_role": str(cl.get("requested_role", r)),
+			"seat_index": s_idx,
+			"is_host": false,
+			"is_bot": false
+		})
+
+	var bot_c := maxi(0, int(bot_count_spin.value)) if bot_count_spin != null else 0
+	for bi in range(bot_c):
+		roster.append({
+			"peer_id": -1,
+			"player_id": "bot_%d" % bi,
+			"name": "Bot %d" % (bi + 1),
+			"role": "player",
+			"requested_role": "player",
+			"seat_index": seat_counter,
+			"is_host": false,
+			"is_bot": true
+		})
+		seat_counter += 1
+
+	var gid := _selected_game_id if not _selected_game_id.is_empty() else "uno"
+	var sel_deck_name := "Standard-Deck"
+	if deck_option != null and deck_option.selected > 0:
+		sel_deck_name = deck_option.get_item_text(deck_option.selected)
+	return {
+		"phase": phase,
+		"game_id": gid,
+		"game_name": _get_selected_game_display_name(),
+		"deck_name": sel_deck_name,
+		"mode": _get_selected_meta(mode_option, "lan_host"),
+		"rules_summary": _build_rules_summary_list(),
+		"roster": roster,
+		"round_results": round_res_out
+	}
+
+func _broadcast_lobby_state() -> void:
+	if not _is_hosting or _ws_host == null:
+		return
+	var payload := build_lobby_state_payload()
+	_ws_host.broadcast(_ws_host.build_envelope("LOBBY_STATE_UPDATE", payload))
+
 func _on_active_match_state_changed(_pub_state: Dictionary) -> void:
 	_broadcast_match_state_to_ws_clients()
+	if _active_uno_view != null and _active_uno_view.cartridge != null and _active_uno_view.cartridge.is_round_over():
+		_refresh_lobby_roster_ui()
+		_broadcast_lobby_state()
+
+func _on_active_match_event_occurred(event_data: Dictionary) -> void:
+	if _ws_host == null or not _is_hosting:
+		return
+	if event_data.is_empty():
+		return
+	_ws_host.broadcast(_ws_host.build_envelope("MATCH_EVENT", event_data))
 
 func _broadcast_match_state_to_ws_clients() -> void:
 	if _ws_host == null or _active_uno_view == null or _active_uno_view.cartridge == null:
@@ -1578,24 +2787,44 @@ func _on_ws_packet_received(peer_id: int, envelope: Dictionary) -> void:
 		var req_payload: Dictionary = envelope.get("payload", {})
 		var sender_id = str(envelope.get("sender", ""))
 		var req_name = str(req_payload.get("player_name", "Spieler %d" % peer_id))
+		var req_role = str(req_payload.get("role", "spectator")).to_lower().strip_edges()
+		if not (req_role in ["player", "table", "spectator"]):
+			req_role = "spectator"
 		var resp = _handshake.evaluate_join_request(envelope)
 		var resp_payload: Dictionary = resp.get("payload", {})
 		if resp_payload.get("status") == "ACCEPTED":
-			var assigned_role = str(resp_payload.get("role", req_payload.get("role", "player")))
+			var assigned_role = str(resp_payload.get("role", req_role))
 			var seat_idx = int(resp_payload.get("seat_index", -1))
 			var tok = str(resp_payload.get("reconnect_token", ""))
 			var use_pid = sender_id if not sender_id.is_empty() else ("ws_%d" % peer_id)
 			if _ws_host != null:
 				_ws_host.register_client_session(peer_id, use_pid, assigned_role, tok)
-			register_lobby_client(peer_id, req_name, assigned_role, seat_idx, use_pid, tok)
+			register_lobby_client(peer_id, req_name, assigned_role, seat_idx, use_pid, tok, req_role)
 		if _ws_host != null:
 			_ws_host.send_to(peer_id, resp)
 			if resp_payload.get("status") == "ACCEPTED":
-				if _active_uno_view != null and _active_uno_view.cartridge != null:
+				_ws_host.send_to(peer_id, _ws_host.build_envelope("LOBBY_STATE_UPDATE", build_lobby_state_payload()))
+				if _active_uno_view != null and _active_uno_view.cartridge != null and not _active_uno_view.cartridge.is_round_over():
 					_broadcast_match_state_to_ws_clients()
 				else:
 					_ws_host.send_to(peer_id, _ws_host.build_envelope("STATUS_UPDATE", { "status": "waiting" }))
-	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE"]:
+	elif msg_type == "LOBBY_UPDATE_PREFS":
+		if not can_edit_lobby_roles():
+			if _ws_host != null:
+				_ws_host.send_to(peer_id, _ws_host.build_envelope("LOBBY_PREFS_REJECTED", { "error": "ROUND_IN_PROGRESS" }))
+			return
+		var prefs: Dictionary = envelope.get("payload", {}) if envelope.get("payload") is Dictionary else {}
+		if _connected_lobby_clients.has(peer_id):
+			var cl: Dictionary = _connected_lobby_clients[peer_id]
+			var new_name := str(prefs.get("player_name", "")).strip_edges().substr(0, 24)
+			if not new_name.is_empty():
+				cl["name"] = new_name
+			var req_r := str(prefs.get("requested_role", "")).to_lower().strip_edges()
+			if req_r in ["player", "table", "spectator"]:
+				cl["requested_role"] = req_r
+			_refresh_lobby_roster_ui()
+			_broadcast_lobby_state()
+	elif msg_type in ["ACTION_PLAY_CARD", "ACTION_DRAW_CARD", "ACTION_JUMP_IN", "ACTION_CALL_UNO", "ACTION_CATCH_UNO", "ACTION_CHALLENGE_PLUS_FOUR", "ACTION_SORT_HAND", "ACTION_SHUFFLE_HAND", "ACTION_SEND_EMOTE"]:
 		if _active_uno_view != null and _active_uno_view.has_method("execute_remote_player_action"):
 			var client: Dictionary = _connected_lobby_clients.get(peer_id, {})
 			var pid = str(client.get("player_id", str(envelope.get("sender", ""))))
@@ -1636,6 +2865,19 @@ func _gather_match_options() -> Dictionary:
 
 	var prof = _profile_svc.get_profile()
 	var cb_mode = colorblind_check.button_pressed if colorblind_check != null else bool(prof.get("colorblind_mode", true))
+	var swipe_on = swipe_throw_check.button_pressed if swipe_throw_check != null else bool(prof.get("swipe_throw_enabled", true))
+
+	var selected_deck_id := _get_selected_meta(deck_option, "__standard__")
+	var selected_deck_name := "Standard-Deck"
+	var custom_deck_cards: Array[Dictionary] = []
+	if selected_deck_id != "__standard__" and _deck_svc != null:
+		var loaded_deck: Dictionary = _deck_svc.load_deck(selected_deck_id)
+		if not loaded_deck.is_empty():
+			selected_deck_name = str(loaded_deck.get("name", selected_deck_id))
+			var d_skin := str(loaded_deck.get("card_skin", ""))
+			if not d_skin.is_empty():
+				skin_m = d_skin
+			custom_deck_cards = _deck_svc.expand_deck_cards(loaded_deck, custom_cards_arr)
 	var human_names = get_human_player_names()
 	var bot_c = maxi(0, int(bot_count_spin.value)) if bot_count_spin != null else 0
 
@@ -1695,6 +2937,7 @@ func _gather_match_options() -> Dictionary:
 		"bot_difficulty": diff_m,
 		"players_roster": roster,
 		"view_mode": view_m,
+		"ui_style": active_ui_style,
 		"card_skin": skin_m,
 		"theme": theme_m,
 		"location_id": loc_m,
@@ -1703,6 +2946,9 @@ func _gather_match_options() -> Dictionary:
 		"quality": quality,
 		"bot_speed": speed_m,
 		"colorblind_mode": cb_mode,
+		"swipe_throw_enabled": swipe_on,
+		"deck_name": selected_deck_name,
+		"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
 		"rules": {
 			"stacking_draw_two": stack_d2_check.button_pressed if stack_d2_check != null else false,
 			"stacking_draw_four": stack_d4_check.button_pressed if stack_d4_check != null else false,
@@ -1710,13 +2956,15 @@ func _gather_match_options() -> Dictionary:
 			"seven_zero_passing": seven_zero_check.button_pressed if seven_zero_check != null else false,
 			"draw_to_match": draw_match_check.button_pressed if draw_match_check != null else false,
 			"play_until_end": play_to_end_check.button_pressed if play_to_end_check != null else false,
+			"turn_time_limit": int(turn_time_limit_option.get_selected_metadata()) if (turn_time_limit_option != null and turn_time_limit_option.selected >= 0) else 30,
 			"expansion_no_mercy": no_mercy_on,
 			"expansion_flip": flip_on,
 			"progressive_stacking": no_mercy_on,
 			"mercy_hand_limit": mercy_limit,
 			"skip_everyone_enabled": no_mercy_on,
 			"discard_all_enabled": no_mercy_on,
-			"custom_cards": custom_cards_arr
+			"custom_cards": custom_cards_arr,
+			"custom_deck_cards": custom_deck_cards
 		}
 	}
 	if _is_hosting and not _last_host_info.is_empty():
@@ -1743,6 +2991,8 @@ func start_uno_match(custom_options: Dictionary = {}) -> bool:
 		_active_uno_view.back_requested.connect(_on_match_back_requested)
 	if _active_uno_view.has_signal("match_state_changed"):
 		_active_uno_view.match_state_changed.connect(_on_active_match_state_changed)
+	if _active_uno_view.has_signal("match_event_occurred"):
+		_active_uno_view.match_event_occurred.connect(_on_active_match_event_occurred)
 	if _active_uno_view.has_method("configure_match"):
 		_active_uno_view.configure_match(opts)
 
@@ -1753,6 +3003,8 @@ func start_uno_match(custom_options: Dictionary = {}) -> bool:
 		hub_shell.visible = false
 	active_match_host.visible = true
 	if _is_hosting:
+		_refresh_lobby_roster_ui()
+		_broadcast_lobby_state()
 		_broadcast_match_state_to_ws_clients()
 	return true
 
@@ -1761,6 +3013,8 @@ func _on_match_back_requested() -> void:
 		_active_uno_view.queue_free()
 		_active_uno_view = null
 	if _is_hosting and _ws_host != null:
+		_refresh_lobby_roster_ui()
+		_broadcast_lobby_state()
 		for peer_id in _connected_lobby_clients.keys():
 			_ws_host.send_to(peer_id, _ws_host.build_envelope("STATUS_UPDATE", { "status": "waiting" }))
 	_update_jukebox_music()
@@ -1779,34 +3033,126 @@ func _on_load_external_pck_pressed() -> void:
 		else:
 			ext_status_label.text = "Ladefehler: %s" % str(res.get("error", "Unbekannter Fehler"))
 
+func _format_short_friend_id(display_name: String, uuid: String) -> String:
+	var clean_name := display_name.strip_edges().to_upper().replace(" ", "")
+	var prefix := clean_name.substr(0, mini(4, clean_name.length()))
+	if prefix.is_empty():
+		prefix = "DBOX"
+	var hex_part := uuid.replace("-", "").to_upper().substr(0, 8)
+	return "%s-%s-%s" % [prefix, hex_part.substr(0, 4), hex_part.substr(4, 4)]
+
 func _refresh_friends_ui() -> void:
 	if _friends_svc == null:
 		return
 	_friends_svc.load_friends()
 	var prof = _profile_svc.get_profile()
-	var identity = _friends_svc.init_identity(str(prof.get("display_name", "Player")))
+	var disp_name := str(prof.get("display_name", "Player"))
+	var identity = _friends_svc.init_identity(disp_name)
 	var payload_str = _friends_svc.generate_qr_payload()
+	var short_id := _format_short_friend_id(disp_name, str(identity.get("uuid", "")))
 
 	if my_uuid_label != null:
-		my_uuid_label.text = "Deine UUID: %s (%s)" % [str(identity.get("uuid", "")), str(identity.get("display_name", "Player"))]
+		my_uuid_label.text = "%s\n(%s)" % [short_id, disp_name]
 	if my_friend_payload_edit != null:
 		my_friend_payload_edit.text = payload_str
+		my_friend_payload_edit.visible = false
 	if my_friend_qr_rect != null:
 		my_friend_qr_rect.texture = QRCodeScript.generate_texture(payload_str, 4, 2)
 
 	if friends_list_box != null:
 		for child in friends_list_box.get_children():
+			friends_list_box.remove_child(child)
 			child.queue_free()
 		var list = _friends_svc.get_friends()
 		if list.is_empty():
-			var empty_lbl = Label.new()
+			var empty_card := PanelContainer.new()
+			empty_card.size_flags_horizontal = SIZE_EXPAND_FILL
+			empty_card.add_theme_stylebox_override("panel", UIThemeScript.make_soft_panel(active_ui_style, false, 12))
+			var empty_lbl := Label.new()
+			empty_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+			empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			empty_lbl.text = I18nServiceScript.t("friends.empty")
-			friends_list_box.add_child(empty_lbl)
+			empty_card.add_child(empty_lbl)
+			friends_list_box.add_child(empty_card)
 		else:
+			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var fa := bool(a.get("favorite", false))
+				var fb := bool(b.get("favorite", false))
+				if fa != fb:
+					return fa
+				return str(a.get("display_name", "")).naturalnocasecmp_to(str(b.get("display_name", ""))) < 0
+			)
 			for f in list:
-				var lbl = Label.new()
-				lbl.text = "%s — UUID: %s" % [str(f.get("display_name", "Friend")), str(f.get("uuid", "")).substr(0, 8)]
-				friends_list_box.add_child(lbl)
+				var f_uuid := str(f.get("uuid", ""))
+				var f_name := str(f.get("display_name", "Friend"))
+				var is_fav := bool(f.get("favorite", false))
+				var card := PanelContainer.new()
+				card.add_theme_stylebox_override("panel", UIThemeScript.make_soft_panel(active_ui_style, is_fav, 12))
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 10)
+				var avatar_lbl := Label.new()
+				avatar_lbl.text = "⭐" if is_fav else "👤"
+				row.add_child(avatar_lbl)
+				var info_col := VBoxContainer.new()
+				info_col.size_flags_horizontal = SIZE_EXPAND_FILL
+				var n_lbl := Label.new()
+				n_lbl.text = f_name
+				info_col.add_child(n_lbl)
+				var id_lbl := Label.new()
+				id_lbl.text = _format_short_friend_id(f_name, f_uuid)
+				id_lbl.add_theme_font_size_override("font_size", 11)
+				info_col.add_child(id_lbl)
+				row.add_child(info_col)
+
+				var fav_btn := Button.new()
+				fav_btn.text = "★" if is_fav else "☆"
+				fav_btn.tooltip_text = "Favorit umschalten"
+				fav_btn.pressed.connect(func():
+					_friends_svc.toggle_favorite(f_uuid)
+					_friends_svc.save_friends()
+					_refresh_friends_ui()
+				)
+				row.add_child(fav_btn)
+
+				var inv_btn := Button.new()
+				inv_btn.text = "📤"
+				inv_btn.tooltip_text = "Einladungslink kopieren"
+				inv_btn.pressed.connect(func():
+					var url := str(_last_host_info.get("join_url", ""))
+					if url.is_empty():
+						url = payload_str
+					DisplayServer.clipboard_set(url)
+					if friends_status_label != null:
+						friends_status_label.text = "✅ Einladung für %s kopiert!" % f_name
+				)
+				row.add_child(inv_btn)
+
+				var del_btn := Button.new()
+				del_btn.text = "🗑"
+				del_btn.tooltip_text = "Freund entfernen"
+				del_btn.pressed.connect(func():
+					_friends_svc.remove_friend(f_uuid)
+					_friends_svc.save_friends()
+					_refresh_friends_ui()
+				)
+				row.add_child(del_btn)
+				card.add_child(row)
+				friends_list_box.add_child(card)
+
+func _on_copy_friend_code_pressed() -> void:
+	if _friends_svc == null:
+		return
+	var payload_str: String = _friends_svc.generate_qr_payload()
+	DisplayServer.clipboard_set(payload_str)
+	if friends_status_label != null:
+		friends_status_label.text = "✅ Freundes-Code in die Zwischenablage kopiert!"
+
+func _on_paste_friend_code_pressed() -> void:
+	if add_friend_payload_edit == null:
+		return
+	var clip := DisplayServer.clipboard_get().strip_edges()
+	if not clip.is_empty():
+		add_friend_payload_edit.text = clip
 
 func _on_add_friend_pressed() -> void:
 	if add_friend_payload_edit == null or _friends_svc == null:

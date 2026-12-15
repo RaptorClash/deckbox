@@ -50,6 +50,13 @@ func validate_manifest(manifest: Variant) -> Dictionary:
 
 	return { "valid": true }
 
+func extract_rules_book_from_manifest(manifest: Variant) -> Dictionary:
+	if manifest is Dictionary:
+		var rb = manifest.get("rules_book", null)
+		if rb is Dictionary:
+			return rb.duplicate(true)
+	return {}
+
 func load_cartridge_package(pck_path: String, registry: RefCounted = null) -> Dictionary:
 	var path_val = validate_package_path(pck_path)
 	if not path_val.get("valid", false):
@@ -71,6 +78,15 @@ func load_cartridge_package(pck_path: String, registry: RefCounted = null) -> Di
 			if parsed is Dictionary:
 				manifest = parsed
 
+	# Optional rules.json inside external .pck if not already embedded in manifest
+	if not manifest.has("rules_book") and FileAccess.file_exists("res://rules.json"):
+		var rfile = FileAccess.open("res://rules.json", FileAccess.READ)
+		if rfile != null:
+			var rparsed = JSON.parse_string(rfile.get_as_text())
+			rfile.close()
+			if rparsed is Dictionary:
+				manifest["rules_book"] = rparsed
+
 	var val_res = validate_manifest(manifest)
 	if not val_res.get("valid", false):
 		return { "success": false, "error": "Mounted cartridge has invalid manifest: %s" % val_res.get("error", "") }
@@ -90,5 +106,6 @@ func load_cartridge_package(pck_path: String, registry: RefCounted = null) -> Di
 	return {
 		"success": true,
 		"game_id": gid,
-		"manifest": manifest
+		"manifest": manifest,
+		"rules_book": extract_rules_book_from_manifest(manifest)
 	}
