@@ -163,3 +163,76 @@ func test_wizard_3d_trick_piles_styled_scoreboard_and_i18n_switch() -> void:
 	assert_false("Ansage" in game.turn_label.text and "Trumpfwahl" in game.turn_label.text)
 
 	I18nSvc.set_language(prev_lang)
+
+func test_all_tables_widen_for_more_players_steeper_camera_and_trick_readability() -> void:
+	for theme_scene_path in [
+		"res://scenes/tables/arcade_ps5.tscn",
+		"res://scenes/tables/cozy_wood.tscn",
+		"res://scenes/tables/clean_25d.tscn"
+	]:
+		var tbl = load(theme_scene_path).instantiate()
+		add_child_autofree(tbl)
+		tbl.configure_for_player_count(3, "full_3d", false)
+		var s3: Vector2 = tbl.get_table_scale_xz()
+		tbl.configure_for_player_count(6, "full_3d", false)
+		var s6: Vector2 = tbl.get_table_scale_xz()
+		assert_gt(s6.x, s3.x, "%s must widen horizontally for 6 players vs 3" % theme_scene_path)
+		assert_gt(s6.x, s6.y, "%s must grow wider in X than Z (pub->dining table)" % theme_scene_path)
+		assert_almost_eq(tbl.table_mesh.scale.x, s6.x, 0.001)
+		assert_almost_eq(tbl.table_mesh.scale.z, s6.y, 0.001)
+
+		var cam: Camera3D = tbl.get_camera()
+		assert_not_null(cam)
+		var cam_offset: Vector3 = cam.position - Vector3(0.0, 0.74, 0.04)
+		var elev_deg := rad_to_deg(atan2(cam_offset.y, cam_offset.z))
+		assert_gt(elev_deg, 45.0, "%s full_3d camera elevation must be steeper (>45 deg) for center readability" % theme_scene_path)
+
+	var packed = load(WIZARD_SCENE_PATH)
+	var game = packed.instantiate()
+	add_child_autofree(game)
+	game.configure_match({
+		"mode": "solo",
+		"player_count": 4,
+		"bot_speed": "instant",
+		"view_mode": "full_3d",
+		"rules": { "round_mode": "fast_5", "no_trump_game": false, "blind_first_round": true }
+	})
+
+	# Inject 2 cards into current_trick and blind opponent card, then refresh
+	game.cartridge.phase = "playing_trick"
+	var mock_trick: Array[Dictionary] = [
+		{
+			"seat": 0,
+			"player_id": "p0",
+			"play_index": 0,
+			"card": { "id": "r10", "color": "red", "value": "10" }
+		},
+		{
+			"seat": 1,
+			"player_id": "p1",
+			"play_index": 1,
+			"is_winning": true,
+			"card": { "id": "wiz_1", "color": "wild", "value": "wizard" }
+		}
+	]
+	game.cartridge.current_trick = mock_trick
+	game.cartridge.round_number = 1
+	game.refresh_display()
+
+	# Trick cards must be scaled >= 2.35 for clear readability
+	var trick_cards_found := 0
+	for ch in game.trick_cards_3d_root.get_children():
+		if not (ch is MeshInstance3D):
+			trick_cards_found += 1
+			assert_gte(ch.scale.x, 2.35, "Trick cards must be enlarged (>= 2.35) in 3D center")
+	assert_eq(trick_cards_found, 2)
+
+	# Player tags must appear for every card in the current trick (not only the winning card)
+	assert_eq(game.trick_winner_tag_layer.get_child_count(), 2, "Every trick card must get a projected player tag in trick_winner_tag_layer")
+
+	# Blind round 1 opponent card must be enlarged & angled toward camera
+	assert_gt(game.opponent_hands_3d_root.get_child_count(), 0)
+	var opp_holder: Node3D = game.opponent_hands_3d_root.get_child(0)
+	assert_gt(opp_holder.get_child_count(), 0)
+	var opp_card: Node3D = opp_holder.get_child(0)
+	assert_gte(opp_card.scale.x, 2.2, "Blind round 1 opponent visible card must be enlarged (>= 2.2)")

@@ -209,3 +209,56 @@ func test_pack_editor_four_subtabs_custom_card_edit_and_deck_builder() -> void:
 		DirAccess.remove_absolute(gcards)
 	if FileAccess.file_exists(gcards + ".bak"):
 		DirAccess.remove_absolute(gcards + ".bak")
+
+func test_pack_editor_design_image_svg_import_and_wizard_deck_skins() -> void:
+	var editor = load(SCENE_PATH).instantiate()
+	add_child_autofree(editor)
+
+	var tmp_dir := ProjectSettings.globalize_path("user://test_editor_img_tmp")
+	DirAccess.make_dir_recursive_absolute(tmp_dir)
+	var png_path := tmp_dir.path_join("custom_front.png")
+	var svg_path := tmp_dir.path_join("custom_back.svg")
+
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.2, 0.8, 0.4, 1.0))
+	assert_eq(img.save_png(png_path), OK)
+
+	var sf := FileAccess.open(svg_path, FileAccess.WRITE)
+	sf.store_string("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"180\"><rect width=\"128\" height=\"180\" fill=\"#312e81\"/></svg>")
+	sf.close()
+
+	editor.design_id_edit.text = "imported_art_skin"
+	var res_f: Dictionary = editor.import_design_image("front", png_path)
+	assert_true(bool(res_f.get("success", false)), "Importing PNG front design image must succeed")
+	var res_b: Dictionary = editor.import_design_image("back", svg_path)
+	assert_true(bool(res_b.get("success", false)), "Importing SVG back design image must succeed")
+
+	var d_dict: Dictionary = editor._build_current_design_dict()
+	assert_false(str(d_dict.get("front_image_path", "")).is_empty(), "Design dict must include front_image_path")
+	assert_false(str(d_dict.get("back_image_path", "")).is_empty(), "Design dict must include back_image_path")
+
+	# Reject missing file cleanly
+	var bad_res: Dictionary = editor.import_design_image("front", "user://does_not_exist_999.png")
+	assert_false(bool(bad_res.get("success", true)))
+
+	# Clear front image resets path
+	editor.clear_design_image("front")
+	assert_eq(str(editor._build_current_design_dict().get("front_image_path", "")), "")
+
+	# Switching target game to wizard must expose Wizard skins in deck skin dropdown
+	for i in range(editor.target_game_opt.item_count):
+		if str(editor.target_game_opt.get_item_metadata(i)) == "wizard":
+			editor.target_game_opt.select(i)
+			editor._on_target_game_selected(i)
+			break
+	var found_wizard_skin := false
+	for i in range(editor.deck_skin_opt.item_count):
+		if str(editor.deck_skin_opt.get_item_metadata(i)) == "wizard_parchment":
+			found_wizard_skin = true
+			break
+	assert_true(found_wizard_skin, "Deck skin selector must list Wizard skins when target game is wizard")
+
+	for p in [png_path, svg_path, str(res_f.get("path", "")), str(res_b.get("path", ""))]:
+		var gp := ProjectSettings.globalize_path(p)
+		if not p.is_empty() and FileAccess.file_exists(gp):
+			DirAccess.remove_absolute(gp)

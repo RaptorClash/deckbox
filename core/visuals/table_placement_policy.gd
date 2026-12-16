@@ -13,8 +13,8 @@ const MAX_NORM_X: float = 0.24
 const MAX_NORM_Y: float = 0.18
 const MAX_YAW_DEG: float = 22.0
 
-const MAX_TRICK_OFFSET_X: float = 0.36
-const MAX_TRICK_OFFSET_Z: float = 0.24
+const MAX_TRICK_OFFSET_X: float = 0.48
+const MAX_TRICK_OFFSET_Z: float = 0.28
 
 static func _safe_float(val: Variant, fallback: float = 0.0) -> float:
 	if val is int or val is float:

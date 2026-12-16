@@ -295,5 +295,18 @@ describe('CardRenderer (HTML/CSS DOM Generation & Accessibility)', () => {
       assert.equal(maskedEl.getAttribute('data-color'), null);
       assert.equal(maskedEl.getAttribute('data-value'), null);
     });
+
+    it('19. Renders inline SVG emblems on Wizard cards without leaking masked cards', () => {
+      const wizFire = renderer.renderCard({ id: 'r11', color: 'red', value: '11', playable: true }, { gameId: 'wizard', cardSkin: 'wizard_parchment' });
+      const svgEl = wizFire.querySelector('svg');
+      assert.notEqual(svgEl, null, 'Wizard suit card must render inline <svg> emblem');
+      assert.equal(svgEl.classList.contains('card__wizard-svg'), true);
+
+      const wizBoss = renderer.renderCard({ id: 'wiz_1', color: 'wild', value: 'wizard', playable: true }, { gameId: 'wizard', cardSkin: 'wizard_arcane' });
+      assert.notEqual(wizBoss.querySelector('svg'), null, 'Wizard character card must render inline <svg> emblem');
+
+      const jesCard = renderer.renderCard({ id: 'jes_1', color: 'wild', value: 'jester', playable: true }, { gameId: 'wizard', cardSkin: 'wizard_royal' });
+      assert.notEqual(jesCard.querySelector('svg'), null, 'Jester character card must render inline <svg> emblem');
+    });
   });
 });

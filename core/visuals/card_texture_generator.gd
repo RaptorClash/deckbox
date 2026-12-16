@@ -6,9 +6,11 @@ class_name CardTextureGenerator
 extends RefCounted
 
 const I18nServiceScript = preload("res://core/i18n/i18n_service.gd")
+const WizardSvgCardBuilderScript = preload("res://core/visuals/wizard_svg_card_builder.gd")
 
 const TEX_W: int = 192
 const TEX_H: int = 272
+const CUSTOM_ASSETS_DIR: String = "user://database/custom_assets"
 
 const UNO_SKIN_IDS: Array[String] = ["classic_arcade", "minimal_dark"]
 const WIZARD_SKIN_IDS: Array[String] = ["wizard_parchment", "wizard_arcane", "wizard_royal"]
@@ -113,7 +115,9 @@ static func register_custom_skin(skin_dict: Dictionary, persist: bool = true) ->
 		"accent_color": str(skin_dict.get("accent_color", "#F2C138")),
 		"back_primary": str(skin_dict.get("back_primary", "#18243E")),
 		"back_secondary": str(skin_dict.get("back_secondary", "#F2C138")),
-		"back_emblem": str(skin_dict.get("back_emblem", "DB")).substr(0, 3).to_upper()
+		"back_emblem": str(skin_dict.get("back_emblem", "DB")).substr(0, 3).to_upper(),
+		"front_image_path": str(skin_dict.get("front_image_path", "")).strip_edges(),
+		"back_image_path": str(skin_dict.get("back_image_path", "")).strip_edges()
 	}
 	if str(entry["name"]).is_empty():
 		entry["name"] = sid
@@ -207,6 +211,53 @@ static func normalize_skin(skin_id: String, game_id: String = "") -> String:
 	if s == "minimal_dark" or s == "minimal":
 		return "minimal_dark"
 	return "classic_arcade"
+
+static func load_custom_image(path: String, target_w: int, target_h: int) -> Image:
+	var clean_path := path.strip_edges()
+	if clean_path.is_empty():
+		return null
+	var gpath := ProjectSettings.globalize_path(clean_path)
+	if not FileAccess.file_exists(gpath):
+		return null
+	var ext := gpath.get_extension().to_lower()
+	var img := Image.new()
+	if ext == "svg":
+		var svg_str := FileAccess.get_file_as_string(gpath)
+		if svg_str.is_empty():
+			return null
+		if img.load_svg_from_string(svg_str, 1.0) != OK or img.is_empty():
+			return null
+	elif ext in ["png", "jpg", "jpeg", "webp", "bmp"]:
+		if img.load(gpath) != OK or img.is_empty():
+			return null
+	else:
+		return null
+
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+
+	var sw := float(img.get_width())
+	var sh := float(img.get_height())
+	if sw <= 0.0 or sh <= 0.0 or target_w <= 0 or target_h <= 0:
+		return null
+
+	# Aspect-cover crop + Lanczos resize so custom artwork fills the card cleanly without distortion
+	var target_aspect := float(target_w) / float(target_h)
+	var src_aspect := sw / sh
+	if absf(src_aspect - target_aspect) > 0.01:
+		var crop_w := int(sw)
+		var crop_h := int(sh)
+		if src_aspect > target_aspect:
+			crop_w = maxi(1, int(round(sh * target_aspect)))
+		else:
+			crop_h = maxi(1, int(round(sw / target_aspect)))
+		var cx := maxi(0, (int(sw) - crop_w) / 2)
+		var cy := maxi(0, (int(sh) - crop_h) / 2)
+		img = img.get_region(Rect2i(cx, cy, crop_w, crop_h))
+
+	if img.get_width() != target_w or img.get_height() != target_h:
+		img.resize(target_w, target_h, Image.INTERPOLATE_LANCZOS)
+	return img
 
 static func clear_cache() -> void:
 	_front_tex_cache.clear()
@@ -327,7 +378,7 @@ static func _get_or_create_material(skin: String, key: String, is_special: bool,
 	var mat = StandardMaterial3D.new()
 	mat.albedo_texture = tex
 	mat.albedo_color = tint
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.roughness = 0.74 if tint != Color(1.0, 1.0, 1.0, 1.0) else (0.34 if is_special else 0.46)
 	mat.metallic = 0.12 if (is_special and tint == Color(1.0, 1.0, 1.0, 1.0)) else 0.02
 	if tint == Color(1.0, 1.0, 1.0, 1.0):
@@ -361,13 +412,11 @@ static func _get_or_create_edge_material(skin: String) -> StandardMaterial3D:
 	return mat
 
 static func _render_front_image(col_name: String, val_name: String, skin: String, colorblind: bool, chosen_col: String = "") -> Image:
+	if skin in WIZARD_SKIN_IDS:
+		return WizardSvgCardBuilderScript.render_front_image(col_name, val_name, skin, colorblind, chosen_col)
 	var img = Image.create(TEX_W, TEX_H, false, Image.FORMAT_RGBA8)
 	if _custom_skins.has(skin):
 		_draw_custom_skin_front(img, col_name, val_name, _custom_skins[skin], colorblind, chosen_col)
-	elif skin in WIZARD_SKIN_IDS:
-		_draw_wizard_front(img, col_name, val_name, skin, colorblind, chosen_col)
-	elif skin in WIZARD_SKIN_IDS:
-		_draw_wizard_back(img, skin)
 	elif skin == "minimal_dark":
 		_draw_minimal_dark_front(img, col_name, val_name, colorblind, chosen_col)
 	else:
@@ -389,11 +438,18 @@ static func _draw_custom_skin_front(img: Image, col_name: String, val_name: Stri
 	img.fill(frame_col)
 	_fill_rounded_rect(img, Rect2i(10, 10, TEX_W - 20, TEX_H - 20), 14, blended_body)
 	_fill_rounded_rect(img, Rect2i(14, 14, TEX_W - 28, TEX_H - 28), 11, blended_body.darkened(0.12))
-	if col_name == "wild":
-		_draw_wild_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, frame_col if not chosen_col.is_empty() else accent_col, 5.0)
+	var art_img := load_custom_image(str(skin_cfg.get("front_image_path", "")), TEX_W - 28, TEX_H - 28)
+	if art_img != null:
+		img.blend_rect(art_img, Rect2i(0, 0, art_img.get_width(), art_img.get_height()), Vector2i(14, 14))
+		# Subtle suit-tinted vignette frame & top/bottom badge backing so rank stays crisp over custom art
+		_fill_rounded_rect(img, Rect2i(14, 14, 60, 42), 8, Color(blended_body.r, blended_body.g, blended_body.b, 0.72))
+		_fill_rounded_rect(img, Rect2i(TEX_W - 74, TEX_H - 56, 60, 42), 8, Color(blended_body.r, blended_body.g, blended_body.b, 0.72))
 	else:
-		_draw_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, blended_body.darkened(0.18), accent_col, 5.0)
-	_draw_center_symbol(img, val_name, cx, cy, fg, shadow, false)
+		if col_name == "wild":
+			_draw_wild_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, frame_col if not chosen_col.is_empty() else accent_col, 5.0)
+		else:
+			_draw_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, blended_body.darkened(0.18), accent_col, 5.0)
+		_draw_center_symbol(img, val_name, cx, cy, fg, shadow, false)
 	var corner_text := _get_corner_label(val_name)
 	_draw_text(img, corner_text, 20, 20, 3, fg, shadow)
 	_draw_text_rotated_180(img, corner_text, TEX_W - 20, TEX_H - 20, 3, fg, shadow)
@@ -495,6 +551,8 @@ static func _draw_minimal_dark_front(img: Image, col_name: String, val_name: Str
 		_draw_cb_shape(img, eff_col, 30, TEX_H - 30, 8.5, accent.lightened(0.2))
 
 static func _render_back_image(skin: String) -> Image:
+	if skin in WIZARD_SKIN_IDS:
+		return WizardSvgCardBuilderScript.render_back_image(skin)
 	var img = Image.create(TEX_W, TEX_H, false, Image.FORMAT_RGBA8)
 	var cx = TEX_W * 0.5
 	var cy = TEX_H * 0.5
@@ -506,13 +564,15 @@ static func _render_back_image(skin: String) -> Image:
 		var emblem := str(sc.get("back_emblem", "DB")).substr(0, 3).to_upper()
 		img.fill(frame_col)
 		_fill_rounded_rect(img, Rect2i(10, 10, TEX_W - 20, TEX_H - 20), 14, p_col)
-		_draw_ring(img, cx, cy, 48.0, 53.0, s_col)
-		_draw_tilted_oval(img, cx, cy, 52.0, 76.0, -0.34, p_col.darkened(0.22), s_col, 4.0)
-		var em_scale := 4 if emblem.length() >= 3 else 5
-		var em_w := emblem.length() * 6 * em_scale
-		_draw_text(img, emblem, int(cx - float(em_w) * 0.5), int(cy) - (em_scale * 3 + 2), em_scale, s_col, Color(0.03, 0.04, 0.07, 0.9))
-	elif skin in WIZARD_SKIN_IDS:
-		_draw_wizard_back(img, skin)
+		var back_art := load_custom_image(str(sc.get("back_image_path", "")), TEX_W - 28, TEX_H - 28)
+		if back_art != null:
+			img.blend_rect(back_art, Rect2i(0, 0, back_art.get_width(), back_art.get_height()), Vector2i(14, 14))
+		else:
+			_draw_ring(img, cx, cy, 48.0, 53.0, s_col)
+			_draw_tilted_oval(img, cx, cy, 52.0, 76.0, -0.34, p_col.darkened(0.22), s_col, 4.0)
+			var em_scale := 4 if emblem.length() >= 3 else 5
+			var em_w := emblem.length() * 6 * em_scale
+			_draw_text(img, emblem, int(cx - float(em_w) * 0.5), int(cy) - (em_scale * 3 + 2), em_scale, s_col, Color(0.03, 0.04, 0.07, 0.9))
 	elif skin == "minimal_dark":
 		var bg = Color(0.055, 0.065, 0.105, 1.0)
 		var cyan = Color(0.0, 0.85, 1.0, 1.0)

@@ -25,6 +25,19 @@ export const WIZARD_SUIT_GLYPHS = {
   wild: '✦'
 };
 
+export const WIZARD_SUIT_SVGS = {
+  red: '<svg class="card__wizard-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C40 16 52 25 52 40C52 52 43 60 32 60C21 60 12 52 12 40C12 28 20 18 26 14C25 22 29 26 31 28C29 19 30 11 32 4Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><path d="M33 20C38 28 43 34 43 42C43 50 38 55 32 55C26 55 21 50 21 42C21 35 26 29 30 26C30 30 32 33 34 34C33 28 33 24 33 20Z" fill="#fca5a5"/><ellipse cx="32" cy="45" rx="5" ry="7" fill="#fef08a"/></svg>',
+  blue: '<svg class="card__wizard-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C40 19 52 31 52 43C52 53 43 60 32 60C21 60 12 53 12 43C12 31 24 19 32 5Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5"/><path d="M32 9C26 21 17 32 17 42C17 50 23 56 31 57Z" fill="#60a5fa" opacity="0.6"/><ellipse cx="26" cy="39" rx="3.5" ry="7" transform="rotate(-18 26 39)" fill="#e0f2fe"/></svg>',
+  green: '<svg class="card__wizard-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6C46 15 53 28 51 42C49 54 40 59 32 60C24 59 15 54 13 42C11 28 18 15 32 6Z" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/><path d="M32 10L32 60M32 25L42 18M32 33L21 26M32 41L43 34" stroke="#fde047" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>',
+  yellow: '<svg class="card__wizard-svg" viewBox="0 0 64 64" aria-hidden="true"><polygon points="36,5 18,34 31,34 25,59 47,29 34,29" fill="#f59e0b" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/><polygon points="34,13 24,31 34,31 30,50 41,31 32,31" fill="#fef08a"/></svg>',
+  wild: '<svg class="card__wizard-svg" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 38,24 56,32 38,40 32,58 26,40 8,32 26,24" fill="#a855f7" stroke="#fde047" stroke-width="2.5" stroke-linejoin="round"/></svg>'
+};
+
+export const WIZARD_CHARACTER_SVGS = {
+  wizard: '<svg class="card__wizard-svg card__wizard-svg--hero" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#311068" stroke="#facc15" stroke-width="2.5"/><path d="M35 8L18 38L48 38Z" fill="#7c3aed" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="39" rx="22" ry="5" fill="#4c1d95" stroke="#fde047" stroke-width="2"/><circle cx="17" cy="40" r="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/><line x1="12" y1="56" x2="17" y2="43" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/><circle cx="34" cy="23" r="2.2" fill="#fef08a"/></svg>',
+  jester: '<svg class="card__wizard-svg card__wizard-svg--hero" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 56,32 32,58 8,32" fill="#0f172a" stroke="#facc15" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 28Q24 14 14 19Q21 25 24 34Z" fill="#0ea5e9" stroke="#facc15" stroke-width="1.8"/><path d="M32 28Q40 14 50 19Q43 25 40 34Z" fill="#ef4444" stroke="#facc15" stroke-width="1.8"/><rect x="20" y="33" width="24" height="5" rx="2.5" fill="#facc15"/><circle cx="14" cy="19" r="3.2" fill="#fde047"/><circle cx="50" cy="19" r="3.2" fill="#fde047"/></svg>'
+};
+
 export const VALUE_LABELS = {
   '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
   '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
@@ -169,10 +182,13 @@ export class CardRenderer {
     cardEl.setAttribute('aria-label', ariaText);
 
     // Corner badges with geometric symbol
-    const suitGlyph = isWizardDeck ? (WIZARD_SUIT_GLYPHS[chosenColor || color] || '✦') : '';
-    const cornerTop = this._createCornerBadge(displayLabel, symbolInfo, 'top-left', suitGlyph);
-    const centerDisplay = this._createCenterDisplay(displayLabel, symbolInfo, color, suitGlyph);
-    const cornerBottom = this._createCornerBadge(displayLabel, symbolInfo, 'bottom-right', suitGlyph);
+    const suitKey = chosenColor || color;
+    const suitGlyph = isWizardDeck ? (WIZARD_SUIT_GLYPHS[suitKey] || '✦') : '';
+    const suitSvg = isWizardDeck ? (WIZARD_SUIT_SVGS[suitKey] || WIZARD_SUIT_SVGS.wild) : '';
+    const heroSvg = isWizardDeck ? (WIZARD_CHARACTER_SVGS[sanitizedValue] || suitSvg) : '';
+    const cornerTop = this._createCornerBadge(displayLabel, symbolInfo, 'top-left', suitGlyph, suitSvg);
+    const centerDisplay = this._createCenterDisplay(displayLabel, symbolInfo, color, suitGlyph, heroSvg);
+    const cornerBottom = this._createCornerBadge(displayLabel, symbolInfo, 'bottom-right', suitGlyph, suitSvg);
 
     cardEl.appendChild(cornerTop);
     cardEl.appendChild(centerDisplay);
@@ -181,7 +197,7 @@ export class CardRenderer {
     return cardEl;
   }
 
-  _createCornerBadge(label, symbolInfo, position, suitGlyph = '') {
+  _createCornerBadge(label, symbolInfo, position, suitGlyph = '', suitSvg = '') {
     const doc = globalThis.document;
     const badge = doc.createElement('div');
     badge.classList.add('card__badge', `card__badge--${position}`);
@@ -191,7 +207,13 @@ export class CardRenderer {
     valSpan.textContent = label;
     badge.appendChild(valSpan);
 
-    if (suitGlyph) {
+    if (suitSvg) {
+      const wizSym = doc.createElement('span');
+      wizSym.classList.add('card__wizard-suit');
+      wizSym.setAttribute('aria-hidden', 'true');
+      wizSym.innerHTML = suitSvg;
+      badge.appendChild(wizSym);
+    } else if (suitGlyph) {
       const wizSym = doc.createElement('span');
       wizSym.classList.add('card__wizard-suit');
       wizSym.setAttribute('aria-hidden', 'true');
@@ -210,12 +232,18 @@ export class CardRenderer {
     return badge;
   }
 
-  _createCenterDisplay(label, symbolInfo, color, suitGlyph = '') {
+  _createCenterDisplay(label, symbolInfo, color, suitGlyph = '', heroSvg = '') {
     const doc = globalThis.document;
     const center = doc.createElement('div');
     center.classList.add('card__center');
 
-    if (suitGlyph) {
+    if (heroSvg) {
+      const wizCrest = doc.createElement('span');
+      wizCrest.classList.add('card__wizard-crest');
+      wizCrest.setAttribute('aria-hidden', 'true');
+      wizCrest.innerHTML = heroSvg;
+      center.appendChild(wizCrest);
+    } else if (suitGlyph) {
       const wizCrest = doc.createElement('span');
       wizCrest.classList.add('card__wizard-crest');
       wizCrest.setAttribute('aria-hidden', 'true');

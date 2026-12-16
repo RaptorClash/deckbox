@@ -132,10 +132,11 @@ describe('Web-Lite Wizard Support', () => {
     assert.equal(c13.getAttribute('data-value'), '13');
     assert.match(c13.textContent, /13/);
 
-    const wiz = renderer.renderCard({ id: 'w1', color: 'wild', value: 'wizard', playable: true }, { isWinning: true });
+    const wiz = renderer.renderCard({ id: 'w1', color: 'wild', value: 'wizard', playable: true }, { isWinning: true, gameId: 'wizard', cardSkin: 'wizard_parchment' });
     assert.equal(wiz.classList.contains('card--wizard'), true);
     assert.equal(wiz.classList.contains('card--winning'), true);
     assert.notEqual(wiz.querySelector('.card__winning-crown'), null);
+    assert.notEqual(wiz.querySelector('.card__wizard-svg'), null);
 
     const jes = renderer.renderCard({ id: 'j1', color: 'wild', value: 'jester', playable: true });
     assert.equal(jes.classList.contains('card--jester'), true);

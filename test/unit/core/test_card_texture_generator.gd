@@ -200,6 +200,62 @@ func test_dedicated_wizard_skins_separation_and_distinct_artwork() -> void:
 		assert_not_null(w_tex)
 		assert_not_null(j_tex)
 		assert_not_null(b_tex)
+		assert_eq(f_tex.get_width(), 512, "Wizard %s front texture must be 512px wide" % wskin)
+		assert_eq(f_tex.get_height(), 720, "Wizard %s front texture must be 720px tall" % wskin)
+		assert_eq(b_tex.get_width(), 512, "Wizard %s back texture must be 512px wide" % wskin)
+		assert_eq(b_tex.get_height(), 720, "Wizard %s back texture must be 720px tall" % wskin)
 		assert_ne(f_tex.get_image().get_data(), uno_red7_img.get_data(), "Wizard %s front must differ completely from UNO classic_arcade" % wskin)
 		assert_ne(b_tex.get_image().get_data(), uno_back_img.get_data(), "Wizard %s back must differ completely from UNO classic_arcade" % wskin)
 		assert_ne(w_tex.get_image().get_data(), j_tex.get_image().get_data(), "Wizard and Jester art must differ in %s" % wskin)
+
+func test_custom_skin_image_and_svg_import_with_safe_fallback() -> void:
+	assert_not_null(_gen_script)
+	var tmp_dir := ProjectSettings.globalize_path("user://test_custom_img_tmp")
+	DirAccess.make_dir_recursive_absolute(tmp_dir)
+	var png_path := tmp_dir.path_join("front_test.png")
+	var svg_path := tmp_dir.path_join("back_test.svg")
+
+	var sample_img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	sample_img.fill(Color(0.95, 0.22, 0.65, 1.0))
+	assert_eq(sample_img.save_png(png_path), OK)
+
+	var svg_f := FileAccess.open(svg_path, FileAccess.WRITE)
+	svg_f.store_string("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"180\"><rect width=\"128\" height=\"180\" fill=\"#0ea5e9\"/><circle cx=\"64\" cy=\"90\" r=\"36\" fill=\"#facc15\"/></svg>")
+	svg_f.close()
+
+	assert_not_null(_gen_script.load_custom_image(png_path, 192, 272), "Custom PNG must load via load_custom_image")
+	assert_not_null(_gen_script.load_custom_image(svg_path, 192, 272), "Custom SVG must load via load_custom_image")
+	assert_null(_gen_script.load_custom_image("user://nonexistent_file_xyz.png", 192, 272), "Missing image must safely return null")
+
+	var plain_id := "custom_plain_cmp"
+	var img_id := "custom_img_cmp"
+	_gen_script.register_custom_skin({ "id": plain_id, "name": "Plain" }, false)
+	_gen_script.register_custom_skin({
+		"id": img_id,
+		"name": "With Art",
+		"front_image_path": png_path,
+		"back_image_path": svg_path
+	}, false)
+
+	var card := { "id": "r7", "color": "red", "value": "7" }
+	var plain_front: Image = _gen_script.get_card_front_texture(card, plain_id, true).get_image()
+	var custom_front: Image = _gen_script.get_card_front_texture(card, img_id, true).get_image()
+	var plain_back: Image = _gen_script.get_card_back_texture(plain_id).get_image()
+	var custom_back: Image = _gen_script.get_card_back_texture(img_id).get_image()
+	assert_ne(plain_front.get_data(), custom_front.get_data(), "Imported front image must visibly alter custom skin front")
+	assert_ne(plain_back.get_data(), custom_back.get_data(), "Imported back SVG must visibly alter custom skin back")
+
+	# Missing file path in skin still renders cleanly without crashing
+	_gen_script.register_custom_skin({
+		"id": "custom_broken_path",
+		"name": "Broken",
+		"front_image_path": "user://missing_front_xyz.png",
+		"back_image_path": "user://missing_back_xyz.svg"
+	}, false)
+	assert_not_null(_gen_script.get_card_front_texture(card, "custom_broken_path", true))
+	assert_not_null(_gen_script.get_card_back_texture("custom_broken_path"))
+
+	if FileAccess.file_exists(png_path):
+		DirAccess.remove_absolute(png_path)
+	if FileAccess.file_exists(svg_path):
+		DirAccess.remove_absolute(svg_path)

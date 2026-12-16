@@ -678,27 +678,34 @@ func _sync_option_by_meta(opt: OptionButton, meta_val: String) -> void:
 			opt.select(i)
 			return
 
+func _get_active_table_scale_xz() -> Vector2:
+	if active_table_3d != null and active_table_3d.has_method("get_table_scale_xz"):
+		return active_table_3d.get_table_scale_xz()
+	return Vector2.ONE
+
 func _setup_3d_table_elements() -> void:
 	if active_table_3d == null or CardMeshScene == null:
 		return
 	var draw_pos = active_table_3d.get_draw_pile_position() if active_table_3d.has_method("get_draw_pile_position") else Vector3(-0.34, 0.755, 0.0)
 	var center_y: float = draw_pos.y
+	var scale_xz := _get_active_table_scale_xz()
+	var left_x := -0.46 * clampf(scale_xz.x, 1.0, 1.35)
 
 	direction_ring_3d = Node3D.new()
-	direction_ring_3d.position = Vector3(0.0, center_y + 0.001, 0.0)
+	direction_ring_3d.position = Vector3(0.0, center_y + 0.001, -0.025)
 	active_table_3d.add_child(direction_ring_3d)
 	_ring_mesh_instance = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.365
-	torus.outer_radius = 0.382
+	torus.inner_radius = 0.395
+	torus.outer_radius = 0.412
 	torus.rings = 48
 	torus.ring_segments = 8
 	_ring_mesh_instance.mesh = torus
-	_ring_mesh_instance.scale = Vector3(1.0, 0.18, 1.0)
+	_ring_mesh_instance.scale = Vector3(clampf(scale_xz.x, 1.0, 1.35), 0.18, 1.0)
 	direction_ring_3d.add_child(_ring_mesh_instance)
 
 	draw_pile_3d_root = Node3D.new()
-	draw_pile_3d_root.position = Vector3(-0.36, center_y, -0.05)
+	draw_pile_3d_root.position = Vector3(left_x, center_y, -0.09)
 	active_table_3d.add_child(draw_pile_3d_root)
 	for i in range(8):
 		var stack_card = CardMeshScene.instantiate()
@@ -710,12 +717,12 @@ func _setup_3d_table_elements() -> void:
 			draw_pile_3d_root.add_child(stack_card)
 
 	trump_card_3d_root = Node3D.new()
-	trump_card_3d_root.position = Vector3(-0.36, center_y, 0.09)
+	trump_card_3d_root.position = Vector3(left_x, center_y, 0.09)
 	active_table_3d.add_child(trump_card_3d_root)
 
 	trick_cards_3d_root = Node3D.new()
 	trick_cards_3d_root.name = "TrickCards3DRoot"
-	trick_cards_3d_root.position = Vector3(0.04, center_y, 0.0)
+	trick_cards_3d_root.position = Vector3(0.0, center_y, -0.025)
 	active_table_3d.add_child(trick_cards_3d_root)
 
 	trick_piles_3d_root = Node3D.new()
@@ -798,20 +805,22 @@ func _compute_trick_card_local_pos(entry: Dictionary, play_idx: int, total_playe
 	var card_d: Dictionary = entry.get("card", {})
 	var pl: Dictionary = card_d.get("placement", {}) if card_d.get("placement") is Dictionary else {}
 	var is_winning := bool(entry.get("is_winning", false))
-	var y_lift := 0.022 if is_winning else 0.005
+	var y_lift := 0.028 if is_winning else 0.008
+	var scale_xz := _get_active_table_scale_xz()
+	var width_factor := clampf(scale_xz.x, 1.0, 1.35)
 
 	if active_trick_layout == TablePlacementPolicyScript.MODE_TRICK_ROW:
-		var spacing := 0.115 if total_players <= 5 else 0.095
+		var spacing := (0.145 if total_players <= 5 else 0.120) * clampf(scale_xz.x, 1.0, 1.25)
 		var base_x := (float(play_idx) - float(total_players - 1) * 0.5) * spacing
 		var jz := clampf(float(pl.get("z", 0.0)), -0.02, 0.02)
 		return Vector3(base_x, y_lift, jz)
 
-	# Default in Godot app: seat-circle slots rotated relative to local player's seat (bottom)
+	# Default in Godot app: wider oval seat-circle slots rotated relative to local player's seat (bottom)
 	var seat_idx := int(entry.get("seat", play_idx))
 	var rel := posmod(seat_idx - my_seat, maxi(3, total_players))
 	var ang := PI * 0.5 + float(rel) * TAU / float(maxi(3, total_players))
-	var rx := 0.165
-	var rz := 0.125
+	var rx := 0.215 * width_factor
+	var rz := 0.145
 	return Vector3(cos(ang) * rx, y_lift, sin(ang) * rz)
 
 func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
@@ -844,7 +853,17 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				if ch.visible:
 					CardTextureGenScript.apply_card_materials_to_mesh(ch, { "masked": true }, active_card_skin, colorblind_mode, false)
 
-	# Flipped Trump card next to draw pile
+	# Keep left-side piles aligned if table scaled dynamically
+	var scale_xz := _get_active_table_scale_xz()
+	var left_x := -0.46 * clampf(scale_xz.x, 1.0, 1.35)
+	if draw_pile_3d_root != null:
+		draw_pile_3d_root.position.x = left_x
+	if trump_card_3d_root != null:
+		trump_card_3d_root.position.x = left_x
+	if _ring_mesh_instance != null:
+		_ring_mesh_instance.scale = Vector3(clampf(scale_xz.x, 1.0, 1.35), 0.18, 1.0)
+
+	# Flipped Trump card next to draw pile (larger & slightly tilted toward viewer)
 	if trump_card_3d_root != null:
 		for ch in trump_card_3d_root.get_children():
 			trump_card_3d_root.remove_child(ch)
@@ -853,13 +872,14 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 		if not t_card.is_empty():
 			var tc := CardMeshScene.instantiate()
 			if tc != null:
-				tc.position = Vector3(0.0, 0.005, 0.0)
-				tc.rotation_degrees = Vector3(0.0, 5.0, 0.0)
-				tc.scale = Vector3.ONE * 1.95
+				tc.position = Vector3(0.0, 0.012, 0.0)
+				var trump_tilt := 14.0 if active_view_mode != "table_role" else 0.0
+				tc.rotation_degrees = Vector3(trump_tilt, 6.0, 0.0)
+				tc.scale = Vector3.ONE * 2.35
 				CardTextureGenScript.apply_card_materials_to_mesh(tc, t_card, active_card_skin, colorblind_mode, true)
 				trump_card_3d_root.add_child(tc)
 
-	# Current Trick Cards (side-by-side in trick_slots or trick_row + golden highlight on winning card!)
+	# Current Trick Cards (side-by-side in trick_slots or trick_row + golden highlight + player tags)
 	if trick_winner_tag_layer != null:
 		for ch in trick_winner_tag_layer.get_children():
 			trick_winner_tag_layer.remove_child(ch)
@@ -870,9 +890,15 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 			trick_cards_3d_root.remove_child(ch)
 			ch.queue_free()
 
+		var player_names_by_seat := {}
+		for p_info in pub_state.get("players", []):
+			if p_info is Dictionary:
+				player_names_by_seat[int(p_info.get("seat", 0))] = str(p_info.get("name", ""))
+
 		var trick: Array = pub_state.get("current_trick", [])
 		var cam: Camera3D = active_table_3d.get_camera() if active_table_3d.has_method("get_camera") else null
 		var vp_size := size if size.x > 100.0 else Vector2(1280.0, 720.0)
+		var card_tilt_x := 12.0 if active_view_mode != "table_role" else 0.0
 
 		for idx in range(trick.size()):
 			var entry: Dictionary = trick[idx]
@@ -884,10 +910,10 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 
 			var local_pos := _compute_trick_card_local_pos(entry, idx, total_players, my_seat)
 			var pl: Dictionary = c_data.get("placement", {}) if c_data.get("placement") is Dictionary else {}
-			var yaw_ang := clampf(float(pl.get("yaw_deg", 0.0)), -15.0, 15.0)
+			var yaw_ang := clampf(float(pl.get("yaw_deg", 0.0)), -12.0, 12.0)
 			card_3d.position = local_pos
-			card_3d.rotation_degrees = Vector3(0.0, yaw_ang, 0.0)
-			card_3d.scale = Vector3.ONE * (2.25 if is_winning else 2.05)
+			card_3d.rotation_degrees = Vector3(card_tilt_x, yaw_ang, 0.0)
+			card_3d.scale = Vector3.ONE * (2.68 if is_winning else 2.45)
 			CardTextureGenScript.apply_card_materials_to_mesh(card_3d, c_data, active_card_skin, colorblind_mode, true)
 			trick_cards_3d_root.add_child(card_3d)
 
@@ -895,12 +921,12 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				# Golden Halo Underlay on 3D table
 				var gold_ring := MeshInstance3D.new()
 				var ring_m := TorusMesh.new()
-				ring_m.inner_radius = 0.050
-				ring_m.outer_radius = 0.059
+				ring_m.inner_radius = 0.058
+				ring_m.outer_radius = 0.068
 				ring_m.rings = 24
 				ring_m.ring_segments = 8
 				gold_ring.mesh = ring_m
-				gold_ring.position = Vector3(local_pos.x, 0.003, local_pos.z)
+				gold_ring.position = Vector3(local_pos.x, 0.004, local_pos.z)
 				gold_ring.scale = Vector3(1.0, 0.2, 1.35)
 				gold_ring.rotation_degrees = Vector3(0.0, yaw_ang, 0.0)
 				var g_mat := StandardMaterial3D.new()
@@ -911,23 +937,29 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				gold_ring.material_override = g_mat
 				trick_cards_3d_root.add_child(gold_ring)
 
-				# Project floating 👑 badge over the winning card
-				if trick_winner_tag_layer != null and cam != null and table_viewport != null and table_viewport.size.x > 0:
-					var world_p := trick_cards_3d_root.global_position + local_pos + Vector3(0.0, 0.05, 0.0)
-					if not cam.is_position_behind(world_p):
-						var proj := cam.unproject_position(world_p)
-						var sx := (proj.x / float(table_viewport.size.x)) * vp_size.x
-						var sy := (proj.y / float(table_viewport.size.y)) * vp_size.y
-						var crown_pill := PanelContainer.new()
-						crown_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-						crown_pill.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.24, 0.17, 0.02, 0.94), Color(1.0, 0.84, 0.20, 1.0), 999, 4))
-						var c_lbl := Label.new()
-						c_lbl.text = I18nServiceScript.t("wizard.ui.leading_badge")
-						c_lbl.add_theme_font_size_override("font_size", 11)
-						c_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48))
-						crown_pill.add_child(c_lbl)
-						crown_pill.position = Vector2(clampf(sx - 38.0, 8.0, vp_size.x - 90.0), clampf(sy - 46.0, 68.0, vp_size.y - 220.0))
-						trick_winner_tag_layer.add_child(crown_pill)
+			# Project player attribution tag for every card in the trick (with crown on winning card)
+			if trick_winner_tag_layer != null and cam != null and table_viewport != null and table_viewport.size.x > 0:
+				var world_p := trick_cards_3d_root.global_position + local_pos + Vector3(0.0, 0.065 if is_winning else 0.045, 0.0)
+				if not cam.is_position_behind(world_p):
+					var proj := cam.unproject_position(world_p)
+					var sx := (proj.x / float(table_viewport.size.x)) * vp_size.x
+					var sy := (proj.y / float(table_viewport.size.y)) * vp_size.y
+					var seat_num := int(entry.get("seat", idx))
+					var p_name := str(entry.get("player_name", player_names_by_seat.get(seat_num, "P%d" % (seat_num + 1))))
+					if p_name.length() > 11:
+						p_name = p_name.substr(0, 10) + "…"
+					var tag_pill := PanelContainer.new()
+					tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					var bg_c := Color(0.24, 0.17, 0.02, 0.94) if is_winning else Color(0.06, 0.09, 0.15, 0.88)
+					var brd_c := Color(1.0, 0.84, 0.20, 1.0) if is_winning else Color(0.45, 0.62, 0.88, 0.65)
+					tag_pill.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(bg_c, brd_c, 999, 4))
+					var c_lbl := Label.new()
+					c_lbl.text = ("👑 " + p_name) if is_winning else p_name
+					c_lbl.add_theme_font_size_override("font_size", 11)
+					c_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48) if is_winning else Color(0.88, 0.93, 1.0))
+					tag_pill.add_child(c_lbl)
+					tag_pill.position = Vector2(clampf(sx - 44.0, 8.0, vp_size.x - 104.0), clampf(sy - 48.0, 68.0, vp_size.y - 220.0))
+					trick_winner_tag_layer.add_child(tag_pill)
 
 	# Opponent hands (supports Blind Round 1 visible cards!)
 	if opponent_hands_3d_root != null:
@@ -955,10 +987,11 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 				if card_3d == null:
 					continue
 				var offset_norm := float(c_idx) - float(maxi(0, c_count - 1)) * 0.5
-				card_3d.position = Vector3(offset_norm * spacing, 0.055, absf(offset_norm) * 0.005)
-				card_3d.transform.basis = Basis(Vector3.RIGHT, deg_to_rad(64.0)) * Basis(Vector3.UP, deg_to_rad(-offset_norm * 4.0))
-				card_3d.scale = Vector3.ONE * 1.85
-				if vis_card is Dictionary and c_idx == 0:
+				var is_blind_vis := (vis_card is Dictionary and c_idx == 0)
+				card_3d.position = Vector3(offset_norm * spacing, 0.085 if is_blind_vis else 0.055, absf(offset_norm) * 0.005)
+				card_3d.transform.basis = Basis(Vector3.RIGHT, deg_to_rad(76.0 if is_blind_vis else 66.0)) * Basis(Vector3.UP, deg_to_rad(-offset_norm * 4.0))
+				card_3d.scale = Vector3.ONE * (2.35 if is_blind_vis else 1.92)
+				if is_blind_vis:
 					# Blind Round 1: show opponent's forehead card face-up toward local camera
 					CardTextureGenScript.apply_card_materials_to_mesh(card_3d, vis_card, active_card_skin, colorblind_mode, true)
 				else:
@@ -1006,9 +1039,9 @@ func _rebuild_player_hand_3d(my_view: Dictionary, total_players: int, my_seat: i
 		var is_masked := bool(c_data.get("masked", false))
 		var is_blind_own := bool(c_data.get("blind_own", false))
 		var playable := is_my_turn and bool(c_data.get("playable", false)) and (not is_masked or is_blind_own)
-		var base_pos := seat0_pos + Vector3(off * spacing, 0.14 - absf(off) * 0.004 + (0.015 if playable else 0.0), 0.14 + float(idx) * 0.0024)
+		var base_pos := seat0_pos + Vector3(off * spacing, 0.095 - absf(off) * 0.004 + (0.016 if playable else 0.0), 0.18 + float(idx) * 0.0024)
 		var roll_deg := -off * clampf(3.8, 1.2, 32.0 / float(maxi(1, hand_len)))
-		var card_basis := Basis(Vector3.RIGHT, deg_to_rad(52.0)) * Basis(Vector3.UP, deg_to_rad(roll_deg))
+		var card_basis := Basis(Vector3.RIGHT, deg_to_rad(58.0)) * Basis(Vector3.UP, deg_to_rad(roll_deg))
 		if is_masked:
 			card_basis = card_basis * Basis(Vector3.FORWARD, PI)
 		c_node.position = base_pos
@@ -1253,7 +1286,8 @@ func _animate_card_to_trick(from_seat: int, events: Array, fallback_card: Dictio
 		var from_pos := _get_seat_3d_anchor(from_seat, total_p, my_seat) + Vector3(0.0, 0.08, 0.0)
 		var to_pos := trick_cards_3d_root.global_position + _compute_trick_card_local_pos(entry, last_idx, total_p, my_seat)
 		var yaw_deg := float(pl.get("yaw_deg", 0.0))
-		animator.animate_3d_card_arc(active_table_3d, CardMeshScene, played_card, from_pos, to_pos, Vector3(0.0, yaw_deg, 0.0), Vector3.ONE * 2.05, active_card_skin, colorblind_mode, true, Callable(), pl)
+		var card_tilt_x := 12.0 if active_view_mode != "table_role" else 0.0
+		animator.animate_3d_card_arc(active_table_3d, CardMeshScene, played_card, from_pos, to_pos, Vector3(card_tilt_x, yaw_deg, 0.0), Vector3.ONE * 2.45, active_card_skin, colorblind_mode, true, Callable(), pl)
 
 func _on_trump_chosen(color_id: String) -> void:
 	if cartridge == null:
