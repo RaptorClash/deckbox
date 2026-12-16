@@ -187,3 +187,59 @@ func test_uno_game_swipe_gesture_and_layered_3d_discard_stack() -> void:
 	var under_card: Node3D = game.discard_pile_3d_root.get_child(cnt - 2)
 	var top_card: Node3D = game.discard_pile_3d_root.get_child(cnt - 1)
 	assert_gt(top_card.position.y, under_card.position.y, "Top card must sit strictly higher than previous card")
+
+func test_trick_slots_supports_3_to_6_players_with_throw_physics() -> void:
+	var policy = load(POLICY_PATH)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+
+	for p_count in [3, 4, 5, 6]:
+		var positions: Array[Vector2] = []
+		for seat in range(p_count):
+			var pl: Dictionary = policy.compute_placement(
+				{ "mode": "trick_slots", "player_count": p_count },
+				{ "dx": 0.65, "dy": 0.7, "speed": 0.8, "spin": 0.35, "is_swipe": true },
+				rng,
+				seat
+			)
+			assert_eq(str(pl.get("mode", "")), "trick_slots")
+			assert_eq(int(pl.get("seat_slot", -1)), seat)
+			assert_true(bool(pl.get("is_swipe", false)))
+			assert_gt(float(pl.get("arc_height", 0.0)), 0.18)
+			assert_ne(float(pl.get("curve_x", 0.0)), 0.0, "Swipe throw must keep flight curve in trick_slots")
+			var clean: Dictionary = policy.sanitize_placement(pl)
+			assert_eq(str(clean.get("mode", "")), "trick_slots")
+			assert_almost_eq(float(clean.get("x", 0.0)), float(pl.get("x", 0.0)), 0.001)
+			assert_almost_eq(float(clean.get("z", 0.0)), float(pl.get("z", 0.0)), 0.001)
+			positions.append(Vector2(float(pl["x"]), float(pl["z"])))
+
+		# Verify no two seats overlap
+		for i in range(p_count):
+			for j in range(i + 1, p_count):
+				assert_gt(positions[i].distance_to(positions[j]), 0.09, "Seats %d and %d in %d-player trick_slots must be separated" % [i, j, p_count])
+
+func test_trick_row_side_by_side_and_swipe_throw() -> void:
+	var policy = load(POLICY_PATH)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	assert_eq(policy.MODE_TRICK_ROW, "trick_row")
+
+	var xs: Array[float] = []
+	for idx in range(5):
+		var pl: Dictionary = policy.compute_placement(
+			{ "mode": "trick_row", "player_count": 5, "play_index": idx },
+			{ "dx": -0.5, "dy": 0.8, "speed": 0.75, "spin": -0.3, "is_swipe": true },
+			rng,
+			idx
+		)
+		assert_eq(str(pl.get("mode", "")), "trick_row")
+		assert_eq(int(pl.get("play_index", -1)), idx)
+		assert_true(bool(pl.get("is_swipe", false)))
+		assert_lte(absf(float(pl.get("z", 0.0))), 0.025, "Row cards stay aligned along horizontal row")
+		var clean: Dictionary = policy.sanitize_placement(pl)
+		assert_eq(str(clean.get("mode", "")), "trick_row")
+		assert_almost_eq(float(clean.get("x", 0.0)), float(pl.get("x", 0.0)), 0.001)
+		xs.append(float(pl["x"]))
+
+	for i in range(1, xs.size()):
+		assert_gt(xs[i] - xs[i - 1], 0.06, "Row cards must be strictly side-by-side left-to-right")

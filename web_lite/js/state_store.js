@@ -31,6 +31,31 @@ export class StateStore {
       mySeat: null,
       myHand: [],
       isMyTurn: false,
+      gameId: 'uno',
+      phase: '',
+      roundNumber: 1,
+      totalRounds: 15,
+      trickNumber: 1,
+      dealerSeat: 0,
+      trumpSuit: '',
+      trumpCard: null,
+      leadSuit: '',
+      currentTrick: [],
+      winningTrickIndex: -1,
+      lastTrickWinnerSeat: -1,
+      scoreboard: { rounds: [], totals: {} },
+      forbiddenBid: -1,
+      blindFirstRound: false,
+      opponentVisibleCards: {},
+      myBid: -1,
+      myTricksWon: 0,
+      myScore: 0,
+      secretBiddingActive: false,
+      manualTrickAdvance: false,
+      wizardTrumpAllowNone: false,
+      wizardTrickLayout: 'row',
+      cardSkin: 'classic_arcade',
+      cardSkinManual: false,
       lobbyState: {
         phase: 'lobby',
         gameId: 'uno',
@@ -48,6 +73,23 @@ export class StateStore {
   getState() {
     // Return deep cloned snapshot to preserve immutability
     return JSON.parse(JSON.stringify(this._state));
+  }
+
+  setWizardTrickLayout(mode) {
+    const next = (mode === 'slots') ? 'slots' : 'row';
+    if (this._state.wizardTrickLayout === next) return;
+    const prevState = this.getState();
+    this._state.wizardTrickLayout = next;
+    this._notifyListeners(this.getState(), prevState);
+  }
+
+  setCardSkin(skin) {
+    const clean = String(skin || '').trim().toLowerCase();
+    if (!clean || this._state.cardSkin === clean) return;
+    const prevState = this.getState();
+    this._state.cardSkin = clean;
+    this._state.cardSkinManual = true;
+    this._notifyListeners(this.getState(), prevState);
   }
 
   subscribe(listener) {
@@ -116,7 +158,31 @@ export class StateStore {
   _applyPublicUpdate(payload, seq) {
     this._state.seq = seq;
     if (payload.match_id !== undefined) this._state.matchId = payload.match_id;
+    if (payload.game_id !== undefined && payload.game_id !== '') this._state.gameId = String(payload.game_id);
+    if (!this._state.cardSkinManual) {
+      if (payload.card_skin !== undefined && payload.card_skin !== '') {
+        this._state.cardSkin = String(payload.card_skin).toLowerCase();
+      } else if (this._state.gameId === 'wizard' && !String(this._state.cardSkin || '').startsWith('wizard_')) {
+        this._state.cardSkin = 'wizard_parchment';
+      }
+    }
     if (payload.status !== undefined) this._state.status = payload.status;
+    if (payload.phase !== undefined) this._state.phase = String(payload.phase);
+    if (payload.round_number !== undefined) this._state.roundNumber = Number(payload.round_number) || 1;
+    if (payload.total_rounds !== undefined) this._state.totalRounds = Number(payload.total_rounds) || 15;
+    if (payload.trick_number !== undefined) this._state.trickNumber = Number(payload.trick_number) || 1;
+    if (payload.dealer_seat !== undefined) this._state.dealerSeat = Number(payload.dealer_seat) || 0;
+    if (payload.trump_suit !== undefined) this._state.trumpSuit = String(payload.trump_suit || '');
+    if (payload.trump_card !== undefined) this._state.trumpCard = payload.trump_card && Object.keys(payload.trump_card).length > 0 ? payload.trump_card : null;
+    if (payload.lead_suit !== undefined) this._state.leadSuit = String(payload.lead_suit || '');
+    if (Array.isArray(payload.current_trick)) this._state.currentTrick = payload.current_trick;
+    if (payload.winning_trick_index !== undefined) this._state.winningTrickIndex = Number(payload.winning_trick_index);
+    if (payload.last_trick_winner_seat !== undefined) this._state.lastTrickWinnerSeat = Number(payload.last_trick_winner_seat);
+    if (payload.scoreboard && typeof payload.scoreboard === 'object') this._state.scoreboard = payload.scoreboard;
+    if (payload.secret_bidding_active !== undefined) this._state.secretBiddingActive = Boolean(payload.secret_bidding_active);
+    if (payload.blind_first_round !== undefined) this._state.blindFirstRound = Boolean(payload.blind_first_round);
+    if (payload.manual_trick_advance !== undefined) this._state.manualTrickAdvance = Boolean(payload.manual_trick_advance);
+    if (payload.wizard_trump_allow_none !== undefined) this._state.wizardTrumpAllowNone = Boolean(payload.wizard_trump_allow_none);
     if (payload.top_discard !== undefined) {
       this._state.topDiscard = payload.top_discard;
       if (!Array.isArray(payload.recent_discards)) {
@@ -154,7 +220,11 @@ export class StateStore {
         calledUno: Boolean(p.called_uno ?? p.calledUno),
         unoCatchable: p.uno_catchable !== undefined ? Boolean(p.uno_catchable) : (p.unoCatchable !== undefined ? Boolean(p.unoCatchable) : true),
         isBot: Boolean(p.is_bot ?? p.isBot),
-        id: p.id || null,
+        id: p.id || p.player_id || null,
+        hasBid: Boolean(p.has_bid),
+        bid: p.bid !== undefined ? Number(p.bid) : -1,
+        tricksWon: Number(p.tricks_won ?? 0),
+        score: Number(p.score ?? 0),
         visibleBacks: Array.isArray(p.visible_backs)
           ? p.visible_backs
               .filter(b => b && typeof b === 'object')
@@ -217,6 +287,13 @@ export class StateStore {
 
     if (payload.my_player_id !== undefined) this._state.myPlayerId = payload.my_player_id;
     if (payload.my_seat !== undefined) this._state.mySeat = payload.my_seat;
+    if (payload.my_bid !== undefined) this._state.myBid = Number(payload.my_bid);
+    if (payload.my_tricks_won !== undefined) this._state.myTricksWon = Number(payload.my_tricks_won);
+    if (payload.my_score !== undefined) this._state.myScore = Number(payload.my_score);
+    if (payload.forbidden_bid !== undefined) this._state.forbiddenBid = Number(payload.forbidden_bid);
+    if (payload.opponent_visible_cards && typeof payload.opponent_visible_cards === 'object') {
+      this._state.opponentVisibleCards = payload.opponent_visible_cards;
+    }
     this._state.canChallengePlusFour = Boolean(payload.can_challenge_plus_four);
     this._state.mustPlayAfterUno = Boolean(payload.must_play_after_uno);
     this._state.jumpInCardIds = Array.isArray(payload.jump_in_card_ids)

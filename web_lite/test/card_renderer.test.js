@@ -277,5 +277,36 @@ describe('CardRenderer (HTML/CSS DOM Generation & Accessibility)', () => {
       assert.equal(clickedCard.id, 'clickable-1');
       assert.equal(clickedCard.value, '7');
     });
+
+    it('18. Renders dedicated Wizard deck skins without leaking masked card values', () => {
+      const wizCard = { id: 'w-r7', color: 'red', value: '7', playable: true };
+      const el = renderer.renderCard(wizCard, { gameId: 'wizard', cardSkin: 'wizard_parchment' });
+      assert.equal(el.classList.contains('card--wizard-deck'), true);
+      assert.equal(el.classList.contains('card--skin-wizard_parchment'), true);
+
+      const arcaneEl = renderer.renderCard({ id: 'wiz_1', color: 'wild', value: 'wizard' }, { gameId: 'wizard', cardSkin: 'wizard_arcane' });
+      assert.equal(arcaneEl.classList.contains('card--wizard-deck'), true);
+      assert.equal(arcaneEl.classList.contains('card--skin-wizard_arcane'), true);
+
+      const maskedEl = renderer.renderCard({ masked: true }, { gameId: 'wizard', cardSkin: 'wizard_royal' });
+      assert.equal(maskedEl.classList.contains('card--masked'), true);
+      assert.equal(maskedEl.classList.contains('card--wizard-deck'), true);
+      assert.equal(maskedEl.classList.contains('card--skin-wizard_royal'), true);
+      assert.equal(maskedEl.getAttribute('data-color'), null);
+      assert.equal(maskedEl.getAttribute('data-value'), null);
+    });
+
+    it('19. Renders inline SVG emblems on Wizard cards without leaking masked cards', () => {
+      const wizFire = renderer.renderCard({ id: 'r11', color: 'red', value: '11', playable: true }, { gameId: 'wizard', cardSkin: 'wizard_parchment' });
+      const svgEl = wizFire.querySelector('svg');
+      assert.notEqual(svgEl, null, 'Wizard suit card must render inline <svg> emblem');
+      assert.equal(svgEl.classList.contains('card__wizard-svg'), true);
+
+      const wizBoss = renderer.renderCard({ id: 'wiz_1', color: 'wild', value: 'wizard', playable: true }, { gameId: 'wizard', cardSkin: 'wizard_arcane' });
+      assert.notEqual(wizBoss.querySelector('svg'), null, 'Wizard character card must render inline <svg> emblem');
+
+      const jesCard = renderer.renderCard({ id: 'jes_1', color: 'wild', value: 'jester', playable: true }, { gameId: 'wizard', cardSkin: 'wizard_royal' });
+      assert.notEqual(jesCard.querySelector('svg'), null, 'Jester character card must render inline <svg> emblem');
+    });
   });
 });

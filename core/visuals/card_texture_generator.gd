@@ -1,11 +1,19 @@
 # core/visuals/card_texture_generator.gd
-# Procedural high-resolution UNO & Custom Card Texture & 3D Material Generator.
-# Supports two built-in visual skins: "classic_arcade" and "minimal_dark".
+# Procedural high-resolution UNO, Wizard & Custom Card Texture & 3D Material Generator.
+# Supports UNO skins ("classic_arcade", "minimal_dark") and dedicated Wizard decks
+# ("wizard_parchment", "wizard_arcane", "wizard_royal").
 class_name CardTextureGenerator
 extends RefCounted
 
+const I18nServiceScript = preload("res://core/i18n/i18n_service.gd")
+const WizardSvgCardBuilderScript = preload("res://core/visuals/wizard_svg_card_builder.gd")
+
 const TEX_W: int = 192
 const TEX_H: int = 272
+const CUSTOM_ASSETS_DIR: String = "user://database/custom_assets"
+
+const UNO_SKIN_IDS: Array[String] = ["classic_arcade", "minimal_dark"]
+const WIZARD_SKIN_IDS: Array[String] = ["wizard_parchment", "wizard_arcane", "wizard_royal"]
 
 const CLASSIC_COLORS: Dictionary = {
 	"red": Color(0.90, 0.15, 0.14, 1.0),
@@ -107,7 +115,9 @@ static func register_custom_skin(skin_dict: Dictionary, persist: bool = true) ->
 		"accent_color": str(skin_dict.get("accent_color", "#F2C138")),
 		"back_primary": str(skin_dict.get("back_primary", "#18243E")),
 		"back_secondary": str(skin_dict.get("back_secondary", "#F2C138")),
-		"back_emblem": str(skin_dict.get("back_emblem", "DB")).substr(0, 3).to_upper()
+		"back_emblem": str(skin_dict.get("back_emblem", "DB")).substr(0, 3).to_upper(),
+		"front_image_path": str(skin_dict.get("front_image_path", "")).strip_edges(),
+		"back_image_path": str(skin_dict.get("back_image_path", "")).strip_edges()
 	}
 	if str(entry["name"]).is_empty():
 		entry["name"] = sid
@@ -123,9 +133,17 @@ static func get_custom_skins() -> Dictionary:
 	_ensure_custom_skins_loaded()
 	return _custom_skins.duplicate(true)
 
-static func get_available_skin_ids() -> Array[String]:
+static func get_available_skin_ids(game_id: String = "") -> Array[String]:
 	_ensure_custom_skins_loaded()
-	var ids: Array[String] = ["classic_arcade", "minimal_dark"]
+	var gid := game_id.strip_edges().to_lower()
+	var ids: Array[String] = []
+	if gid == "wizard":
+		ids.append_array(WIZARD_SKIN_IDS)
+	elif gid == "all":
+		ids.append_array(UNO_SKIN_IDS)
+		ids.append_array(WIZARD_SKIN_IDS)
+	else:
+		ids.append_array(UNO_SKIN_IDS)
 	var custom_keys := _custom_skins.keys()
 	custom_keys.sort()
 	for k in custom_keys:
@@ -134,13 +152,24 @@ static func get_available_skin_ids() -> Array[String]:
 
 static func get_skin_display_name(skin_id: String) -> String:
 	_ensure_custom_skins_loaded()
-	if skin_id == "classic_arcade":
-		return "Classic Arcade"
-	if skin_id == "minimal_dark":
-		return "Minimal Dark"
+	match skin_id:
+		"classic_arcade":
+			return "Classic Arcade"
+		"minimal_dark":
+			return "Minimal Dark"
+		"wizard_parchment":
+			return _tr_or("wizard.skin.parchment", "Pergament & Gold (Tarot)")
+		"wizard_arcane":
+			return _tr_or("wizard.skin.arcane", "Arkanes Dark-Foil")
+		"wizard_royal":
+			return _tr_or("wizard.skin.royal", "Klassisches Edel-Deck")
 	if _custom_skins.has(skin_id):
 		return "🎨 %s" % str(_custom_skins[skin_id].get("name", skin_id))
 	return skin_id
+
+static func _tr_or(key: String, fallback: String) -> String:
+	var txt := I18nServiceScript.t(key)
+	return fallback if txt == key else txt
 
 static func save_custom_skins_to_disk() -> bool:
 	var gpath := ProjectSettings.globalize_path(CUSTOM_DESIGNS_PATH)
@@ -169,14 +198,66 @@ static func load_custom_skins_from_disk() -> void:
 				if not str(d["id"]).is_empty():
 					_custom_skins[d["id"]] = d
 
-static func normalize_skin(skin_id: String) -> String:
+static func normalize_skin(skin_id: String, game_id: String = "") -> String:
 	_ensure_custom_skins_loaded()
-	var s = skin_id.to_lower().strip_edges()
+	var s := skin_id.to_lower().strip_edges()
+	var gid := game_id.to_lower().strip_edges()
+	if s in WIZARD_SKIN_IDS:
+		return s
 	if _custom_skins.has(s):
 		return s
+	if gid == "wizard":
+		return "wizard_parchment"
 	if s == "minimal_dark" or s == "minimal":
 		return "minimal_dark"
 	return "classic_arcade"
+
+static func load_custom_image(path: String, target_w: int, target_h: int) -> Image:
+	var clean_path := path.strip_edges()
+	if clean_path.is_empty():
+		return null
+	var gpath := ProjectSettings.globalize_path(clean_path)
+	if not FileAccess.file_exists(gpath):
+		return null
+	var ext := gpath.get_extension().to_lower()
+	var img := Image.new()
+	if ext == "svg":
+		var svg_str := FileAccess.get_file_as_string(gpath)
+		if svg_str.is_empty():
+			return null
+		if img.load_svg_from_string(svg_str, 1.0) != OK or img.is_empty():
+			return null
+	elif ext in ["png", "jpg", "jpeg", "webp", "bmp"]:
+		if img.load(gpath) != OK or img.is_empty():
+			return null
+	else:
+		return null
+
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+
+	var sw := float(img.get_width())
+	var sh := float(img.get_height())
+	if sw <= 0.0 or sh <= 0.0 or target_w <= 0 or target_h <= 0:
+		return null
+
+	# Aspect-cover crop + Lanczos resize so custom artwork fills the card cleanly without distortion
+	var target_aspect := float(target_w) / float(target_h)
+	var src_aspect := sw / sh
+	if absf(src_aspect - target_aspect) > 0.01:
+		var crop_w := int(sw)
+		var crop_h := int(sh)
+		if src_aspect > target_aspect:
+			crop_w = maxi(1, int(round(sh * target_aspect)))
+		else:
+			crop_h = maxi(1, int(round(sw / target_aspect)))
+		var cx := maxi(0, (int(sw) - crop_w) / 2)
+		var cy := maxi(0, (int(sh) - crop_h) / 2)
+		img = img.get_region(Rect2i(cx, cy, crop_w, crop_h))
+
+	if img.get_width() != target_w or img.get_height() != target_h:
+		img.resize(target_w, target_h, Image.INTERPOLATE_LANCZOS)
+	return img
 
 static func clear_cache() -> void:
 	_front_tex_cache.clear()
@@ -229,7 +310,7 @@ static func apply_card_materials_to_mesh(card_root: Node, card_data: Dictionary,
 		var b_val = str(back_card_data.get("value", back_card_data.get("name", "?"))).to_lower()
 		back_tex = get_card_front_texture(back_card_data, skin, colorblind)
 		back_key = "OPP|%s|%s|%s" % [b_col, b_val, "cb1" if colorblind else "cb0"]
-		back_special = (b_col == "wild" or b_val in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip"])
+		back_special = (b_col == "wild" or b_val in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip", "wizard", "jester"])
 	else:
 		back_tex = get_card_back_texture(skin)
 		back_key = "BACK"
@@ -244,7 +325,7 @@ static func apply_card_materials_to_mesh(card_root: Node, card_data: Dictionary,
 		if not CLASSIC_COLORS.has(chosen_col) or chosen_col == "wild":
 			chosen_col = ""
 		var val_name = str(card_data.get("value", card_data.get("name", "?"))).to_lower()
-		var is_special = (col_name == "wild" or val_name in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip"])
+		var is_special = (col_name == "wild" or val_name in ["skip", "skip_everyone", "reverse", "draw_two", "draw_five", "wild", "wild_draw_four", "flip", "wizard", "jester"])
 		var front_tex = get_card_front_texture(card_data, skin, colorblind)
 		front_mat = _get_or_create_material(skin, "%s:%s|%s|%s" % [col_name, chosen_col, val_name, "cb1" if colorblind else "cb0"], is_special, front_tex, true)
 
@@ -297,7 +378,7 @@ static func _get_or_create_material(skin: String, key: String, is_special: bool,
 	var mat = StandardMaterial3D.new()
 	mat.albedo_texture = tex
 	mat.albedo_color = tint
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.roughness = 0.74 if tint != Color(1.0, 1.0, 1.0, 1.0) else (0.34 if is_special else 0.46)
 	mat.metallic = 0.12 if (is_special and tint == Color(1.0, 1.0, 1.0, 1.0)) else 0.02
 	if tint == Color(1.0, 1.0, 1.0, 1.0):
@@ -318,6 +399,12 @@ static func _get_or_create_edge_material(skin: String) -> StandardMaterial3D:
 	var mat = StandardMaterial3D.new()
 	if _custom_skins.has(skin):
 		mat.albedo_color = Color.html(str(_custom_skins[skin].get("frame_color", "#F5F5F0")))
+	elif skin == "wizard_parchment":
+		mat.albedo_color = Color(0.82, 0.67, 0.34)
+	elif skin == "wizard_arcane":
+		mat.albedo_color = Color(0.14, 0.16, 0.30)
+	elif skin == "wizard_royal":
+		mat.albedo_color = Color(0.92, 0.88, 0.78)
 	else:
 		mat.albedo_color = Color(0.12, 0.14, 0.20) if skin == "minimal_dark" else Color(0.95, 0.94, 0.91)
 	mat.roughness = 0.5
@@ -325,6 +412,8 @@ static func _get_or_create_edge_material(skin: String) -> StandardMaterial3D:
 	return mat
 
 static func _render_front_image(col_name: String, val_name: String, skin: String, colorblind: bool, chosen_col: String = "") -> Image:
+	if skin in WIZARD_SKIN_IDS:
+		return WizardSvgCardBuilderScript.render_front_image(col_name, val_name, skin, colorblind, chosen_col)
 	var img = Image.create(TEX_W, TEX_H, false, Image.FORMAT_RGBA8)
 	if _custom_skins.has(skin):
 		_draw_custom_skin_front(img, col_name, val_name, _custom_skins[skin], colorblind, chosen_col)
@@ -349,11 +438,18 @@ static func _draw_custom_skin_front(img: Image, col_name: String, val_name: Stri
 	img.fill(frame_col)
 	_fill_rounded_rect(img, Rect2i(10, 10, TEX_W - 20, TEX_H - 20), 14, blended_body)
 	_fill_rounded_rect(img, Rect2i(14, 14, TEX_W - 28, TEX_H - 28), 11, blended_body.darkened(0.12))
-	if col_name == "wild":
-		_draw_wild_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, frame_col if not chosen_col.is_empty() else accent_col, 5.0)
+	var art_img := load_custom_image(str(skin_cfg.get("front_image_path", "")), TEX_W - 28, TEX_H - 28)
+	if art_img != null:
+		img.blend_rect(art_img, Rect2i(0, 0, art_img.get_width(), art_img.get_height()), Vector2i(14, 14))
+		# Subtle suit-tinted vignette frame & top/bottom badge backing so rank stays crisp over custom art
+		_fill_rounded_rect(img, Rect2i(14, 14, 60, 42), 8, Color(blended_body.r, blended_body.g, blended_body.b, 0.72))
+		_fill_rounded_rect(img, Rect2i(TEX_W - 74, TEX_H - 56, 60, 42), 8, Color(blended_body.r, blended_body.g, blended_body.b, 0.72))
 	else:
-		_draw_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, blended_body.darkened(0.18), accent_col, 5.0)
-	_draw_center_symbol(img, val_name, cx, cy, fg, shadow, false)
+		if col_name == "wild":
+			_draw_wild_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, frame_col if not chosen_col.is_empty() else accent_col, 5.0)
+		else:
+			_draw_tilted_oval(img, cx, cy, 56.0, 82.0, -0.34, blended_body.darkened(0.18), accent_col, 5.0)
+		_draw_center_symbol(img, val_name, cx, cy, fg, shadow, false)
 	var corner_text := _get_corner_label(val_name)
 	_draw_text(img, corner_text, 20, 20, 3, fg, shadow)
 	_draw_text_rotated_180(img, corner_text, TEX_W - 20, TEX_H - 20, 3, fg, shadow)
@@ -455,6 +551,8 @@ static func _draw_minimal_dark_front(img: Image, col_name: String, val_name: Str
 		_draw_cb_shape(img, eff_col, 30, TEX_H - 30, 8.5, accent.lightened(0.2))
 
 static func _render_back_image(skin: String) -> Image:
+	if skin in WIZARD_SKIN_IDS:
+		return WizardSvgCardBuilderScript.render_back_image(skin)
 	var img = Image.create(TEX_W, TEX_H, false, Image.FORMAT_RGBA8)
 	var cx = TEX_W * 0.5
 	var cy = TEX_H * 0.5
@@ -466,11 +564,15 @@ static func _render_back_image(skin: String) -> Image:
 		var emblem := str(sc.get("back_emblem", "DB")).substr(0, 3).to_upper()
 		img.fill(frame_col)
 		_fill_rounded_rect(img, Rect2i(10, 10, TEX_W - 20, TEX_H - 20), 14, p_col)
-		_draw_ring(img, cx, cy, 48.0, 53.0, s_col)
-		_draw_tilted_oval(img, cx, cy, 52.0, 76.0, -0.34, p_col.darkened(0.22), s_col, 4.0)
-		var em_scale := 4 if emblem.length() >= 3 else 5
-		var em_w := emblem.length() * 6 * em_scale
-		_draw_text(img, emblem, int(cx - float(em_w) * 0.5), int(cy) - (em_scale * 3 + 2), em_scale, s_col, Color(0.03, 0.04, 0.07, 0.9))
+		var back_art := load_custom_image(str(sc.get("back_image_path", "")), TEX_W - 28, TEX_H - 28)
+		if back_art != null:
+			img.blend_rect(back_art, Rect2i(0, 0, back_art.get_width(), back_art.get_height()), Vector2i(14, 14))
+		else:
+			_draw_ring(img, cx, cy, 48.0, 53.0, s_col)
+			_draw_tilted_oval(img, cx, cy, 52.0, 76.0, -0.34, p_col.darkened(0.22), s_col, 4.0)
+			var em_scale := 4 if emblem.length() >= 3 else 5
+			var em_w := emblem.length() * 6 * em_scale
+			_draw_text(img, emblem, int(cx - float(em_w) * 0.5), int(cy) - (em_scale * 3 + 2), em_scale, s_col, Color(0.03, 0.04, 0.07, 0.9))
 	elif skin == "minimal_dark":
 		var bg = Color(0.055, 0.065, 0.105, 1.0)
 		var cyan = Color(0.0, 0.85, 1.0, 1.0)
@@ -512,8 +614,12 @@ static func _get_corner_label(val_name: String) -> String:
 		"flip": return "FL"
 		"custom_shield": return "0"
 		"custom_swap": return "SW"
-		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
+		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13":
 			return val_name
+		"wizard":
+			return "W"
+		"jester":
+			return "N"
 		_:
 			return "*"
 
@@ -580,6 +686,27 @@ static func _draw_center_symbol(img: Image, val_name: String, cx: float, cy: flo
 		"wild_color_roulette", "wild_draw_color":
 			_draw_wild_ring(img, cx, cy, 22.0, 34.0)
 			_draw_text(img, "?", int(cx) - 11, int(cy) - 14, 4, fg, shadow)
+		"wizard":
+			# Arcane Wizard Star & Crown Emblem
+			var wiz_gold := Color(1.0, 0.84, 0.22, 1.0)
+			var wiz_violet := Color(0.68, 0.36, 1.0, 1.0)
+			_draw_ring(img, cx, cy, 28.0, 35.0, wiz_violet)
+			_draw_thick_segment(img, Vector2(cx - 26.0, cy), Vector2(cx + 26.0, cy), 4.0, wiz_gold)
+			_draw_thick_segment(img, Vector2(cx, cy - 30.0), Vector2(cx, cy + 30.0), 4.0, wiz_gold)
+			_draw_thick_segment(img, Vector2(cx - 19.0, cy - 19.0), Vector2(cx + 19.0, cy + 19.0), 3.0, wiz_gold)
+			_draw_thick_segment(img, Vector2(cx - 19.0, cy + 19.0), Vector2(cx + 19.0, cy - 19.0), 3.0, wiz_gold)
+			_draw_text(img, "W", int(cx) - 14, int(cy) - 20, 6, Color(1.0, 0.96, 0.84), shadow)
+		"jester":
+			# Jester Diamond Crown & Bells Emblem
+			var jes_cyan := Color(0.28, 0.86, 0.98, 1.0)
+			var jes_silver := Color(0.88, 0.92, 0.98, 1.0)
+			_draw_thick_segment(img, Vector2(cx, cy - 30.0), Vector2(cx + 26.0, cy), 4.5, jes_cyan)
+			_draw_thick_segment(img, Vector2(cx + 26.0, cy), Vector2(cx, cy + 30.0), 4.5, jes_cyan)
+			_draw_thick_segment(img, Vector2(cx, cy + 30.0), Vector2(cx - 26.0, cy), 4.5, jes_cyan)
+			_draw_thick_segment(img, Vector2(cx - 26.0, cy), Vector2(cx, cy - 30.0), 4.5, jes_cyan)
+			_draw_ring(img, cx - 22.0, cy - 16.0, 2.0, 6.0, jes_silver)
+			_draw_ring(img, cx + 22.0, cy - 16.0, 2.0, 6.0, jes_silver)
+			_draw_text(img, "N", int(cx) - 14, int(cy) - 20, 6, jes_silver, shadow)
 		_:
 			if val_name.begins_with("custom_draw_"):
 				var amt = "+" + val_name.substr(12)
@@ -597,6 +724,8 @@ static func _draw_center_symbol(img: Image, val_name: String, cx: float, cy: flo
 				if val_name == "6" or val_name == "9":
 					_draw_thick_segment(img, Vector2(cx - 18.0, cy + 42.0) + Vector2(2, 3), Vector2(cx + 18.0, cy + 42.0) + Vector2(2, 3), 3.2, shadow)
 					_draw_thick_segment(img, Vector2(cx - 18.0, cy + 42.0), Vector2(cx + 18.0, cy + 42.0), 3.2, fg)
+			elif val_name in ["10", "11", "12", "13"]:
+				_draw_text(img, val_name, int(cx) - 36, int(cy) - 24, 7, fg, shadow)
 			else:
 				_draw_text(img, "*", int(cx) - 22, int(cy) - 31, 9, fg, shadow)
 
@@ -917,6 +1046,228 @@ static func _draw_cb_shape(img: Image, col_name: String, cx: int, cy: int, r: fl
 						img.set_pixel(px, py, col)
 		_:
 			_draw_ring(img, float(cx), float(cy), r * 0.4, r * 0.85, col)
+
+static func _get_wizard_palette(skin: String) -> Dictionary:
+	match skin:
+		"wizard_arcane":
+			return {
+				"outer": Color(0.14, 0.16, 0.28, 1.0),
+				"trim": Color(0.56, 0.36, 0.98, 1.0),
+				"body": Color(0.06, 0.08, 0.14, 1.0),
+				"panel": Color(0.09, 0.12, 0.21, 1.0),
+				"ink": Color(0.94, 0.96, 1.0, 1.0),
+				"shadow": Color(0.01, 0.02, 0.05, 0.92),
+				"gold": Color(0.98, 0.80, 0.26, 1.0),
+				"suit_tint": 0.22,
+				"suits": {
+					"red": Color(1.0, 0.30, 0.36, 1.0),
+					"blue": Color(0.24, 0.66, 1.0, 1.0),
+					"green": Color(0.20, 0.88, 0.50, 1.0),
+					"yellow": Color(1.0, 0.80, 0.16, 1.0),
+					"wild": Color(0.76, 0.44, 1.0, 1.0)
+				}
+			}
+		"wizard_royal":
+			return {
+				"outer": Color(0.95, 0.93, 0.88, 1.0),
+				"trim": Color(0.14, 0.20, 0.40, 1.0),
+				"body": Color(0.98, 0.97, 0.94, 1.0),
+				"panel": Color(0.93, 0.90, 0.84, 1.0),
+				"ink": Color(0.12, 0.14, 0.20, 1.0),
+				"shadow": Color(0.0, 0.0, 0.0, 0.20),
+				"gold": Color(0.80, 0.60, 0.16, 1.0),
+				"suit_tint": 0.10,
+				"suits": {
+					"red": Color(0.78, 0.12, 0.18, 1.0),
+					"blue": Color(0.10, 0.34, 0.76, 1.0),
+					"green": Color(0.10, 0.54, 0.26, 1.0),
+					"yellow": Color(0.84, 0.56, 0.04, 1.0),
+					"wild": Color(0.42, 0.20, 0.68, 1.0)
+				}
+			}
+		_: # wizard_parchment (default Tarot)
+			return {
+				"outer": Color(0.84, 0.69, 0.36, 1.0),
+				"trim": Color(0.56, 0.41, 0.14, 1.0),
+				"body": Color(0.94, 0.89, 0.77, 1.0),
+				"panel": Color(0.89, 0.82, 0.67, 1.0),
+				"ink": Color(0.18, 0.12, 0.07, 1.0),
+				"shadow": Color(0.10, 0.06, 0.02, 0.30),
+				"gold": Color(0.84, 0.64, 0.18, 1.0),
+				"suit_tint": 0.14,
+				"suits": {
+					"red": Color(0.76, 0.15, 0.14, 1.0),
+					"blue": Color(0.12, 0.38, 0.78, 1.0),
+					"green": Color(0.12, 0.54, 0.26, 1.0),
+					"yellow": Color(0.82, 0.56, 0.06, 1.0),
+					"wild": Color(0.46, 0.22, 0.66, 1.0)
+				}
+			}
+
+static func _draw_wizard_front(img: Image, col_name: String, val_name: String, skin: String, colorblind: bool, chosen_col: String = "") -> void:
+	var pal := _get_wizard_palette(skin)
+	var eff_col := chosen_col if (col_name == "wild" and not chosen_col.is_empty()) else col_name
+	var suits: Dictionary = pal["suits"]
+	var suit_col: Color = suits.get(eff_col, suits["wild"])
+	var body_col: Color = (pal["body"] as Color).lerp(suit_col, float(pal["suit_tint"]))
+	var panel_col: Color = (pal["panel"] as Color).lerp(suit_col, float(pal["suit_tint"]) * 1.15)
+	var trim_col: Color = suit_col if skin == "wizard_arcane" else pal["trim"]
+	var fg_col: Color = suit_col if skin != "wizard_arcane" else suit_col.lightened(0.28)
+	var shadow: Color = pal["shadow"]
+	var gold: Color = pal["gold"]
+	var cx := TEX_W * 0.5
+	var cy := TEX_H * 0.5
+
+	# Layered ornate Tarot/Fantasy frame (zero UNO oval!)
+	img.fill(pal["outer"])
+	_fill_rounded_rect(img, Rect2i(7, 7, TEX_W - 14, TEX_H - 14), 14, trim_col)
+	_fill_rounded_rect(img, Rect2i(11, 11, TEX_W - 22, TEX_H - 22), 11, body_col)
+	_fill_rounded_rect(img, Rect2i(22, 46, TEX_W - 44, TEX_H - 92), 10, gold if skin == "wizard_parchment" else trim_col)
+	_fill_rounded_rect(img, Rect2i(25, 49, TEX_W - 50, TEX_H - 98), 8, panel_col)
+
+	# Corner diamond/star medallions
+	for pt in [Vector2i(18, 52), Vector2i(TEX_W - 19, 52), Vector2i(18, TEX_H - 53), Vector2i(TEX_W - 19, TEX_H - 53)]:
+		_draw_ring(img, float(pt.x), float(pt.y), 0.0, 4.0, gold)
+
+	# Center illustration: Wizard, Jester, or Elemental Suit Crest + Rank
+	if val_name == "wizard":
+		_draw_wizard_character_art(img, cx, cy, gold, suits["wild"], pal["ink"], shadow, skin == "wizard_arcane")
+	elif val_name == "jester":
+		_draw_jester_character_art(img, cx, cy, suits["blue"], gold, suits["red"], pal["ink"], shadow)
+	else:
+		_draw_ring(img, cx, cy - 10.0, 38.0, 43.0, gold if skin != "wizard_arcane" else suit_col.lightened(0.15))
+		_draw_wizard_suit_emblem(img, eff_col, cx, cy - 12.0, 28.0, suit_col, gold)
+		var rank_w := val_name.length() * 6 * 4
+		_draw_text(img, val_name, int(cx - float(rank_w) * 0.5) + 3, int(cy) + 32, 4, fg_col, shadow)
+
+	# Crisp corner rank indices (1..13, Z for Wizard, N for Jester)
+	var corner_txt := _get_wizard_corner_label(val_name)
+	_draw_text(img, corner_txt, 17, 17, 3, fg_col, shadow)
+	_draw_text_rotated_180(img, corner_txt, TEX_W - 17, TEX_H - 17, 3, fg_col, shadow)
+
+	# Small suit emblem & optional colorblind geometric shape in opposite corners
+	if eff_col != "wild":
+		_draw_wizard_suit_emblem(img, eff_col, 26.0, 44.0, 6.0, suit_col, gold)
+		_draw_wizard_suit_emblem(img, eff_col, float(TEX_W - 26), float(TEX_H - 44), 6.0, suit_col, gold)
+	if colorblind:
+		_draw_cb_shape(img, eff_col, TEX_W - 27, 27, 8.0, fg_col)
+		_draw_cb_shape(img, eff_col, 27, TEX_H - 27, 8.0, fg_col)
+
+static func _get_wizard_corner_label(val_name: String) -> String:
+	if val_name == "wizard":
+		return "Z"
+	if val_name == "jester":
+		return "N"
+	return _get_corner_label(val_name)
+
+static func _draw_wizard_suit_emblem(img: Image, suit: String, cx: float, cy: float, r: float, col: Color, accent: Color) -> void:
+	match suit:
+		"red": # Arcane Flame
+			var p_top := Vector2(cx, cy - r * 1.15)
+			var p_l := Vector2(cx - r * 0.72, cy + r * 0.35)
+			var p_r := Vector2(cx + r * 0.72, cy + r * 0.35)
+			var p_b := Vector2(cx, cy + r * 0.95)
+			_draw_thick_segment(img, p_top, p_l, r * 0.28, col)
+			_draw_thick_segment(img, p_top, p_r, r * 0.28, col)
+			_draw_thick_segment(img, p_l, p_b, r * 0.34, col)
+			_draw_thick_segment(img, p_r, p_b, r * 0.34, col)
+			_draw_ring(img, cx, cy + r * 0.2, 0.0, r * 0.45, col)
+			_draw_ring(img, cx, cy + r * 0.28, 0.0, r * 0.22, accent)
+		"blue": # Tidal Droplet
+			var top := Vector2(cx, cy - r * 1.1)
+			var bl := Vector2(cx - r * 0.66, cy + r * 0.28)
+			var br := Vector2(cx + r * 0.66, cy + r * 0.28)
+			_draw_thick_segment(img, top, bl, r * 0.26, col)
+			_draw_thick_segment(img, top, br, r * 0.26, col)
+			_draw_ring(img, cx, cy + r * 0.32, 0.0, r * 0.68, col)
+			_draw_ring(img, cx - r * 0.18, cy + r * 0.22, 0.0, r * 0.16, Color(0.95, 0.98, 1.0, 0.75))
+		"green": # Emerald Leaf
+			var tip := Vector2(cx, cy - r * 1.05)
+			var stem := Vector2(cx, cy + r * 1.0)
+			_draw_tilted_oval(img, cx, cy - r * 0.05, r * 0.62, r * 0.95, 0.0, col, col.darkened(0.25), maxf(1.5, r * 0.10))
+			_draw_thick_segment(img, tip, stem, maxf(1.2, r * 0.10), accent)
+			_draw_thick_segment(img, Vector2(cx - r * 0.36, cy - r * 0.12), Vector2(cx, cy + r * 0.15), maxf(1.0, r * 0.08), accent)
+			_draw_thick_segment(img, Vector2(cx + r * 0.36, cy - r * 0.12), Vector2(cx, cy + r * 0.15), maxf(1.0, r * 0.08), accent)
+		"yellow": # Storm Bolt / Sunburst
+			_draw_thick_segment(img, Vector2(cx + r * 0.25, cy - r * 1.05), Vector2(cx - r * 0.42, cy + r * 0.05), maxf(1.8, r * 0.22), col)
+			_draw_thick_segment(img, Vector2(cx - r * 0.42, cy + r * 0.05), Vector2(cx + r * 0.38, cy + r * 0.05), maxf(1.8, r * 0.20), col)
+			_draw_thick_segment(img, Vector2(cx + r * 0.38, cy + r * 0.05), Vector2(cx - r * 0.22, cy + r * 1.05), maxf(1.8, r * 0.22), col)
+		_:
+			_draw_ring(img, cx, cy, r * 0.45, r * 0.9, col)
+
+static func _draw_wizard_character_art(img: Image, cx: float, cy: float, gold: Color, arcane: Color, ink: Color, shadow: Color, is_dark: bool) -> void:
+	# Radiant celestial halo
+	_draw_ring(img, cx, cy - 8.0, 44.0, 49.0, gold)
+	_draw_ring(img, cx, cy - 8.0, 34.0, 38.0, arcane.lightened(0.25))
+	# Pointed wizard hat cone + brim
+	var hat_col := arcane.darkened(0.15) if not is_dark else Color(0.24, 0.18, 0.56, 1.0)
+	_draw_thick_segment(img, Vector2(cx + 8.0, cy - 56.0), Vector2(cx - 24.0, cy - 6.0), 10.0, hat_col)
+	_draw_thick_segment(img, Vector2(cx + 8.0, cy - 56.0), Vector2(cx + 22.0, cy - 6.0), 10.0, hat_col)
+	_draw_thick_segment(img, Vector2(cx, cy - 40.0), Vector2(cx, cy - 8.0), 14.0, hat_col)
+	# Hat brim & gold band
+	_draw_thick_segment(img, Vector2(cx - 38.0, cy - 4.0), Vector2(cx + 38.0, cy - 4.0), 5.5, hat_col.darkened(0.2))
+	_draw_thick_segment(img, Vector2(cx - 24.0, cy - 10.0), Vector2(cx + 24.0, cy - 10.0), 3.0, gold)
+	# Sparkling stars on hat + staff orb
+	_draw_ring(img, cx + 2.0, cy - 28.0, 0.0, 4.5, gold)
+	_draw_thick_segment(img, Vector2(cx - 30.0, cy + 52.0), Vector2(cx - 18.0, cy + 8.0), 3.2, gold)
+	_draw_ring(img, cx - 17.0, cy + 5.0, 0.0, 8.5, Color(0.32, 0.88, 1.0, 1.0))
+	# Bold Wizard glyph below
+	_draw_text(img, "Z", int(cx) + 4, int(cy) + 16, 6, gold if is_dark else ink, shadow)
+
+static func _draw_jester_character_art(img: Image, cx: float, cy: float, cyan: Color, gold: Color, crimson: Color, ink: Color, shadow: Color) -> void:
+	# Diamond motley frame
+	_draw_thick_segment(img, Vector2(cx, cy - 52.0), Vector2(cx + 42.0, cy - 4.0), 4.0, gold)
+	_draw_thick_segment(img, Vector2(cx + 42.0, cy - 4.0), Vector2(cx, cy + 44.0), 4.0, gold)
+	_draw_thick_segment(img, Vector2(cx, cy + 44.0), Vector2(cx - 42.0, cy - 4.0), 4.0, gold)
+	_draw_thick_segment(img, Vector2(cx - 42.0, cy - 4.0), Vector2(cx, cy - 52.0), 4.0, gold)
+	# Twin curved jester horns with golden bells
+	_draw_thick_segment(img, Vector2(cx - 4.0, cy - 8.0), Vector2(cx - 32.0, cy - 36.0), 7.5, cyan)
+	_draw_thick_segment(img, Vector2(cx + 4.0, cy - 8.0), Vector2(cx + 32.0, cy - 36.0), 7.5, crimson)
+	_draw_thick_segment(img, Vector2(cx - 22.0, cy - 4.0), Vector2(cx + 22.0, cy - 4.0), 5.0, gold)
+	_draw_ring(img, cx - 34.0, cy - 36.0, 0.0, 6.5, gold)
+	_draw_ring(img, cx + 34.0, cy - 36.0, 0.0, 6.5, gold)
+	_draw_ring(img, cx, cy - 28.0, 0.0, 5.5, gold)
+	_draw_text(img, "N", int(cx) - 14, int(cy) + 12, 6, gold if ink.r > 0.5 else ink, shadow)
+
+static func _draw_wizard_back(img: Image, skin: String) -> void:
+	var cx := TEX_W * 0.5
+	var cy := TEX_H * 0.5
+	var border_col: Color
+	var bg_col: Color
+	var accent: Color
+	var secondary: Color
+	match skin:
+		"wizard_arcane":
+			border_col = Color(0.24, 0.20, 0.46, 1.0)
+			bg_col = Color(0.05, 0.06, 0.12, 1.0)
+			accent = Color(0.68, 0.40, 1.0, 1.0)
+			secondary = Color(0.20, 0.86, 0.98, 1.0)
+		"wizard_royal":
+			border_col = Color(0.95, 0.93, 0.88, 1.0)
+			bg_col = Color(0.46, 0.08, 0.14, 1.0)
+			accent = Color(0.92, 0.74, 0.24, 1.0)
+			secondary = Color(0.14, 0.22, 0.48, 1.0)
+		_: # wizard_parchment
+			border_col = Color(0.84, 0.69, 0.36, 1.0)
+			bg_col = Color(0.08, 0.13, 0.26, 1.0)
+			accent = Color(0.94, 0.76, 0.28, 1.0)
+			secondary = Color(0.32, 0.54, 0.86, 1.0)
+
+	img.fill(border_col)
+	_fill_rounded_rect(img, Rect2i(9, 9, TEX_W - 18, TEX_H - 18), 14, bg_col)
+	_fill_rounded_rect(img, Rect2i(16, 16, TEX_W - 32, TEX_H - 32), 10, accent)
+	_fill_rounded_rect(img, Rect2i(19, 19, TEX_W - 38, TEX_H - 38), 8, bg_col)
+
+	# Celestial compass star + twin rings
+	_draw_ring(img, cx, cy, 48.0, 53.0, accent)
+	_draw_ring(img, cx, cy, 34.0, 38.0, secondary)
+	_draw_thick_segment(img, Vector2(cx - 44.0, cy), Vector2(cx + 44.0, cy), 3.0, accent)
+	_draw_thick_segment(img, Vector2(cx, cy - 54.0), Vector2(cx, cy + 54.0), 3.0, accent)
+	_draw_thick_segment(img, Vector2(cx - 28.0, cy - 28.0), Vector2(cx + 28.0, cy + 28.0), 2.5, secondary)
+	_draw_thick_segment(img, Vector2(cx - 28.0, cy + 28.0), Vector2(cx + 28.0, cy - 28.0), 2.5, secondary)
+	_draw_ring(img, cx, cy, 0.0, 20.0, bg_col)
+	_draw_ring(img, cx, cy, 18.0, 21.0, accent)
+	_draw_text(img, "W", int(cx) - 12, int(cy) - 14, 4, accent, Color(0.02, 0.02, 0.05, 0.9))
 
 static func _find_first_mesh_instance(root: Node) -> MeshInstance3D:
 	if root is MeshInstance3D:

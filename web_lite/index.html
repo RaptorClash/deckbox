@@ -26,6 +26,9 @@
       <div class="header-controls">
         <button id="btn-toggle-swipe" class="btn-header-icon" type="button" title="Swipe-Wurf ein/aus">Swipe: An</button>
         <button id="btn-toggle-vibrate" class="btn-header-icon" type="button" title="Vibration bei Zug">Vib: An</button>
+        <button id="btn-wizard-skin" class="btn-header-icon btn-header-icon--hidden" type="button" title="Wizard-Kartendeck wechseln">🎴 Pergament</button>
+        <button id="btn-wizard-layout" class="btn-header-icon btn-header-icon--hidden" type="button" title="Stich-Ablage wechseln">▤ Reihe</button>
+        <button id="btn-wizard-block" class="btn-header-icon btn-header-icon--hidden" type="button" title="Block der Wahrheit">📜 Block</button>
         <button id="btn-rules" class="btn-header-icon btn-header-icon--hidden" type="button">? Regeln</button>
         <div id="room-badge" class="badge badge--room">PIN: <strong id="display-room-code">----</strong></div>
       </div>
@@ -59,6 +62,30 @@
           <button id="btn-jump-in" class="btn-react btn-react--jump" type="button" hidden>⚡ Dazwischen!</button>
           <button id="btn-catch-uno" class="btn-react btn-react--catch" type="button" hidden>🚨 UNO fangen!</button>
           <button id="btn-challenge-plus4" class="btn-react btn-react--challenge" type="button" hidden>🕵️ +4 anzweifeln</button>
+        </div>
+
+        <!-- Wizard Trump Picker, Bidding Bar & Next-Trick Controls -->
+        <div id="wizard-trump-picker" class="wizard-panel" hidden>
+          <div class="wizard-panel__title">🧙 Zauberer! Trumpf wählen:</div>
+          <div class="wizard-trump-grid">
+            <button class="btn-trump-pick color-pick--blue" data-trump="blue" type="button">◆ Blau</button>
+            <button class="btn-trump-pick color-pick--green" data-trump="green" type="button">● Grün</button>
+            <button class="btn-trump-pick color-pick--red" data-trump="red" type="button">▲ Rot</button>
+            <button class="btn-trump-pick color-pick--yellow" data-trump="yellow" type="button">★ Gelb</button>
+            <button id="btn-trump-none" class="btn-trump-pick" data-trump="none" type="button" hidden>Kein Trumpf</button>
+          </div>
+        </div>
+
+        <div id="wizard-bid-bar" class="wizard-panel" hidden>
+          <div class="wizard-panel__title">Stiche ansagen:</div>
+          <div id="wizard-bid-buttons" class="wizard-bid-buttons"></div>
+          <div id="wizard-bid-hint" class="wizard-panel__hint"></div>
+        </div>
+
+        <div id="wizard-next-trick-bar" class="wizard-panel" hidden>
+          <span id="wizard-trick-winner-lbl" class="wizard-panel__title"></span>
+          <button id="btn-wizard-next-trick" class="btn btn--primary" type="button" hidden>Nächster Stich →</button>
+          <button id="btn-wizard-next-round" class="btn btn--primary" type="button" hidden>Nächste Runde →</button>
         </div>
       </section>
 
@@ -204,6 +231,15 @@
         <button id="btn-close-flip-backs" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
       </div>
       <div id="flip-backs-grid" class="modal-scroll-body flip-backs-grid"></div>
+    </dialog>
+
+    <!-- Wizard Block der Wahrheit Scoreboard Modal -->
+    <dialog id="wizard-block-modal" class="modal-dialog modal-dialog--wide">
+      <div class="modal-header-row">
+        <h3 class="modal-title">📜 Block der Wahrheit</h3>
+        <button id="btn-close-wizard-block" class="btn-modal-close" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <div id="wizard-block-body" class="modal-scroll-body"></div>
     </dialog>
   </div>
 

@@ -40,6 +40,12 @@ var _deck_counts: Dictionary = {} # key -> int
 var _deck_spin_map: Dictionary = {} # key -> SpinBox
 var _editing_deck_id: String = ""
 var _deck_preview_sample: Dictionary = {}
+var _design_front_image_path: String = ""
+var _design_back_image_path: String = ""
+var _design_front_path_lbl: Label = null
+var _design_back_path_lbl: Label = null
+var _image_file_dialog: FileDialog = null
+var _pending_image_slot: String = ""
 
 @onready var status_label: Label = $VBoxContainer/FooterCard/FooterVBox/StatusLabel
 @onready var share_path_edit: LineEdit = $VBoxContainer/FooterCard/FooterVBox/SharePathEdit
@@ -100,6 +106,7 @@ func _ready() -> void:
 	deck_service = DeckServiceScript.new()
 	_load_persisted_custom_cards()
 	_setup_options()
+	_setup_design_image_controls()
 	_setup_3d_card_stage()
 	_wire_deck_builder_signals()
 	_sync_ui_from_model()
@@ -310,13 +317,152 @@ func _populate_deck_skin_options() -> void:
 	if deck_skin_opt.selected >= 0:
 		prev = str(deck_skin_opt.get_item_metadata(deck_skin_opt.selected))
 	deck_skin_opt.clear()
-	var ids: Array[String] = CardTextureGenScript.get_available_skin_ids()
+	var target_game := str(model.get_target_game()) if model != null else "uno"
+	var ids: Array[String] = CardTextureGenScript.get_available_skin_ids(target_game)
 	for i in range(ids.size()):
 		var sid := ids[i]
 		deck_skin_opt.add_item(CardTextureGenScript.get_skin_display_name(sid), i)
 		deck_skin_opt.set_item_metadata(i, sid)
 		if sid == prev:
 			deck_skin_opt.select(i)
+
+func _setup_design_image_controls() -> void:
+	var design_box := get_node_or_null("VBoxContainer/MainColumns/EditorLeftPanel/LeftVBox/TabContainer/Design/DesignScroll/DesignBox") as VBoxContainer
+	if design_box == null or design_box.get_node_or_null("CustomArtSection") != null:
+		return
+
+	var art_box := VBoxContainer.new()
+	art_box.name = "CustomArtSection"
+	art_box.add_theme_constant_override("separation", 6)
+
+	var hdr := Label.new()
+	hdr.text = "Eigene Karten-Grafiken (PNG / JPG / WebP / SVG)"
+	hdr.add_theme_font_size_override("font_size", 13)
+	art_box.add_child(hdr)
+
+	for slot_info in [
+		["front", "🖼 Vorderseite wählen…"],
+		["back", "🖼 Rückseite wählen…"]
+	]:
+		var slot: String = slot_info[0]
+		var btn_label: String = slot_info[1]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+
+		var pick_btn := Button.new()
+		pick_btn.text = btn_label
+		pick_btn.custom_minimum_size = Vector2(180, 32)
+		UIThemeScript.apply_secondary_button(pick_btn, _active_style)
+		pick_btn.pressed.connect(func(): _open_design_image_picker(slot))
+		row.add_child(pick_btn)
+
+		var path_lbl := Label.new()
+		path_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+		path_lbl.text = "Standard-Vektorgrafik"
+		path_lbl.clip_text = true
+		path_lbl.add_theme_font_size_override("font_size", 12)
+		row.add_child(path_lbl)
+		if slot == "front":
+			_design_front_path_lbl = path_lbl
+		else:
+			_design_back_path_lbl = path_lbl
+
+		var clr_btn := Button.new()
+		clr_btn.text = "✕"
+		clr_btn.tooltip_text = "Bild zurücksetzen"
+		clr_btn.custom_minimum_size = Vector2(32, 32)
+		UIThemeScript.apply_ghost_button(clr_btn, _active_style)
+		clr_btn.pressed.connect(func(): clear_design_image(slot))
+		row.add_child(clr_btn)
+
+		art_box.add_child(row)
+
+	var actions_row := design_box.get_node_or_null("DesignActionsRow")
+	design_box.add_child(art_box)
+	if actions_row != null:
+		design_box.move_child(art_box, actions_row.get_index())
+
+	if _image_file_dialog == null:
+		_image_file_dialog = FileDialog.new()
+		_image_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		_image_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		_image_file_dialog.use_native_dialog = true
+		_image_file_dialog.filters = PackedStringArray(["*.png, *.jpg, *.jpeg, *.webp, *.svg ; Karten-Grafiken (PNG, JPG, WebP, SVG)"])
+		_image_file_dialog.file_selected.connect(_on_design_image_file_selected)
+		add_child(_image_file_dialog)
+
+func _open_design_image_picker(slot: String) -> void:
+	_pending_image_slot = slot
+	if _image_file_dialog != null:
+		_image_file_dialog.title = "Kartenvorderseite wählen" if slot == "front" else "Kartenrückseite wählen"
+		_image_file_dialog.popup_centered_ratio(0.65)
+
+func _on_design_image_file_selected(file_path: String) -> void:
+	var slot := _pending_image_slot if _pending_image_slot in ["front", "back"] else "front"
+	import_design_image(slot, file_path)
+
+func import_design_image(slot: String, source_path: String) -> Dictionary:
+	var clean_slot := slot.strip_edges().to_lower()
+	if not (clean_slot in ["front", "back"]):
+		return { "success": false, "error": "Invalid image slot" }
+
+	var raw_src := source_path.strip_edges()
+	if raw_src.is_empty():
+		return { "success": false, "error": "Empty path" }
+	var gsrc := ProjectSettings.globalize_path(raw_src)
+	if not FileAccess.file_exists(gsrc):
+		_set_status("❌ Bilddatei nicht gefunden: %s" % raw_src)
+		return { "success": false, "error": "File not found" }
+
+	var ext := gsrc.get_extension().to_lower()
+	if not (ext in ["png", "jpg", "jpeg", "webp", "svg"]):
+		_set_status("❌ Nicht unterstütztes Bildformat (.%s)." % ext)
+		return { "success": false, "error": "Unsupported format" }
+
+	if CardTextureGenScript.load_custom_image(gsrc, 192, 272) == null:
+		_set_status("❌ Datei konnte nicht als Bild/SVG geladen werden.")
+		return { "success": false, "error": "Failed to decode image" }
+
+	var did := design_id_edit.text.strip_edges().to_lower() if design_id_edit != null else "custom_design"
+	if did.is_empty():
+		did = "custom_design"
+	did = DeckServiceScript.slugify_id(did, "custom_design")
+
+	var dest_dir := ProjectSettings.globalize_path(CardTextureGenScript.CUSTOM_ASSETS_DIR)
+	DirAccess.make_dir_recursive_absolute(dest_dir)
+	var dest_user := "%s/%s_%s.%s" % [CardTextureGenScript.CUSTOM_ASSETS_DIR, did, clean_slot, ext]
+	var gdest := ProjectSettings.globalize_path(dest_user)
+	var src_bytes := FileAccess.get_file_as_bytes(gsrc)
+	if src_bytes.is_empty():
+		return { "success": false, "error": "Empty image file" }
+	var out_f := FileAccess.open(gdest, FileAccess.WRITE)
+	if out_f == null:
+		return { "success": false, "error": "Cannot write asset copy" }
+	out_f.store_buffer(src_bytes)
+	out_f.close()
+
+	if clean_slot == "front":
+		_design_front_image_path = dest_user
+	else:
+		_design_back_image_path = dest_user
+	_refresh_design_image_labels()
+	_update_card_preview()
+	_set_status("🖼 Grafik für %s importiert: %s" % ["Vorderseite" if clean_slot == "front" else "Rückseite", gsrc.get_file()])
+	return { "success": true, "path": dest_user }
+
+func clear_design_image(slot: String) -> void:
+	if slot == "front":
+		_design_front_image_path = ""
+	elif slot == "back":
+		_design_back_image_path = ""
+	_refresh_design_image_labels()
+	_update_card_preview()
+
+func _refresh_design_image_labels() -> void:
+	if _design_front_path_lbl != null:
+		_design_front_path_lbl.text = _design_front_image_path.get_file() if not _design_front_image_path.is_empty() else "Standard-Vektorgrafik"
+	if _design_back_path_lbl != null:
+		_design_back_path_lbl.text = _design_back_image_path.get_file() if not _design_back_image_path.is_empty() else "Standard-Vektorgrafik"
 
 func _selected_color_id() -> String:
 	if card_color_opt != null and card_color_opt.selected >= 0:
@@ -387,7 +533,9 @@ func _build_current_design_dict() -> Dictionary:
 		"accent_color": "#" + (accent_color_picker.color.to_html(false) if accent_color_picker != null else "F2C138"),
 		"back_primary": "#" + (back_primary_picker.color.to_html(false) if back_primary_picker != null else "18243E"),
 		"back_secondary": "#" + (back_secondary_picker.color.to_html(false) if back_secondary_picker != null else "F2C138"),
-		"back_emblem": emblem.substr(0, 3)
+		"back_emblem": emblem.substr(0, 3),
+		"front_image_path": _design_front_image_path,
+		"back_image_path": _design_back_image_path
 	}
 
 func _update_card_preview() -> void:
@@ -437,6 +585,7 @@ func _on_design_color_changed(_c: Color) -> void:
 func _on_target_game_selected(index: int) -> void:
 	if model != null and target_game_opt != null and index >= 0:
 		model.set_target_game(str(target_game_opt.get_item_metadata(index)))
+		_populate_deck_skin_options()
 		_rebuild_deck_builder_ui()
 		_set_status("Zielspiel gesetzt: %s" % target_game_opt.get_item_text(index))
 
@@ -469,6 +618,7 @@ func _sync_ui_from_model() -> void:
 			if str(target_game_opt.get_item_metadata(i)) == tg:
 				target_game_opt.select(i)
 				break
+	_populate_deck_skin_options()
 	_refresh_card_list()
 
 func _refresh_card_list() -> void:
@@ -598,6 +748,9 @@ func import_pack_or_design_from_file(input_path: String) -> Dictionary:
 				design_name_edit.text = str(d.get("name", ""))
 			if design_emblem_edit != null:
 				design_emblem_edit.text = str(d.get("back_emblem", "DB"))
+			_design_front_image_path = str(d.get("front_image_path", ""))
+			_design_back_image_path = str(d.get("back_image_path", ""))
+			_refresh_design_image_labels()
 			_update_card_preview()
 			design_saved.emit(str(d.get("id", "")))
 			_set_status("📥 Design '%s' importiert & aktiviert!" % str(d.get("name", d.get("id", ""))))

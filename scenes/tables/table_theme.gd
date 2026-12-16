@@ -29,6 +29,8 @@ func apply_location_environment(location_id: String) -> void:
 
 var _total_players: int = 4
 var _scale_xz: float = 1.0
+var _scale_x: float = 1.0
+var _scale_z: float = 1.0
 var _view_mode: String = "full_3d"
 var _is_table_role: bool = false
 
@@ -109,10 +111,13 @@ func configure_for_player_count(player_count: int, view_mode: String = "full_3d"
 	_view_mode = view_mode
 	_is_table_role = is_table_role
 
-	# Scale table horizontally so large groups (5..32+) have generous space around the stadium perimeter
-	_scale_xz = 1.0 + clampf(float(maxi(0, _total_players - 4)) * 0.14, 0.0, 2.35)
+	# Asymmetric pub-table -> dining-table scaling: grows wider horizontally so players fit comfortably in an oval
+	var extra_players := float(maxi(0, _total_players - 3))
+	_scale_x = 1.0 + clampf(extra_players * 0.18, 0.0, 2.80)
+	_scale_z = 1.0 + clampf(extra_players * 0.11, 0.0, 1.80)
+	_scale_xz = (_scale_x + _scale_z) * 0.5
 	if table_mesh != null:
-		table_mesh.scale = Vector3(_scale_xz, 1.0, _scale_xz)
+		table_mesh.scale = Vector3(_scale_x, 1.0, _scale_z)
 
 	if draw_pile_anchor != null:
 		draw_pile_anchor.position = Vector3(-0.145, 0.755, 0.0)
@@ -127,30 +132,32 @@ func _update_camera_rig() -> void:
 
 	var cam_pos: Vector3
 	var target: Vector3
-	var cam_fov: float = 54.0
-	var cam_scale = lerpf(1.0, _scale_xz, 0.72)
+	var cam_fov: float = 52.0
+	var cam_scale_x := lerpf(1.0, _scale_x, 0.65)
+	var cam_scale_z := lerpf(1.0, _scale_z, 0.72)
+	var cam_fit := maxf(cam_scale_x * 0.92, cam_scale_z)
 
 	if _is_table_role or _view_mode == "table_role":
 		# Symmetric arena view for TV / shared tabletop displays
-		cam_pos = Vector3(0.0, 2.34 * cam_scale, 0.44 * cam_scale)
+		cam_pos = Vector3(0.0, 2.40 * cam_fit, 0.42 * cam_fit)
 		target = Vector3(0.0, 0.75, 0.0)
 		cam_fov = 54.0
 	elif _view_mode == "clean_25d":
 		# Crisp high-angle 2.5D top-down overview (high readability on smaller screens / Android)
-		cam_pos = Vector3(0.0, 2.08 * cam_scale, 0.62 * cam_scale)
-		target = Vector3(0.0, 0.75, 0.06)
+		cam_pos = Vector3(0.0, 2.16 * cam_fit, 0.58 * cam_fit)
+		target = Vector3(0.0, 0.75, 0.05)
 		cam_fov = 50.0
 	elif _view_mode == "hybrid_25d":
 		# Slightly higher view leaving clean foreground room for the 2.5D curved hand fan
-		cam_pos = Vector3(0.0, 1.84 * cam_scale, 1.24 * cam_scale)
-		target = Vector3(0.0, 0.72, 0.12)
-		cam_fov = 54.0
-	else:
-		# Full 3D Immersive over-the-hand perspective
-		var extra_h = (cam_scale - 1.0) * 0.75
-		cam_pos = Vector3(0.0, 1.62 + extra_h, 1.28 * cam_scale)
+		cam_pos = Vector3(0.0, 2.04 * cam_fit, 0.96 * cam_fit)
 		target = Vector3(0.0, 0.74, 0.08)
-		cam_fov = 58.0
+		cam_fov = 52.0
+	else:
+		# Full 3D ergonomic ~50 deg angle: table center & opponent cards clearly readable without top-down switch
+		var extra_h := (cam_fit - 1.0) * 0.85
+		cam_pos = Vector3(0.0, 1.98 + extra_h, 1.04 * cam_fit)
+		target = Vector3(0.0, 0.74, 0.04)
+		cam_fov = 52.0
 
 	camera_3d.fov = cam_fov
 	var dir = (target - cam_pos).normalized()
@@ -164,6 +171,9 @@ func get_camera() -> Camera3D:
 func get_table_scale() -> float:
 	return _scale_xz
 
+func get_table_scale_xz() -> Vector2:
+	return Vector2(_scale_x, _scale_z)
+
 func get_draw_pile_position() -> Vector3:
 	return draw_pile_anchor.global_position if (draw_pile_anchor and draw_pile_anchor.is_inside_tree()) else (draw_pile_anchor.position if draw_pile_anchor else Vector3(-0.145, 0.755, 0.0))
 
@@ -174,6 +184,6 @@ func get_seat_position(seat_index: int, total_players: int = -1, local_seat: int
 	var count = _total_players if total_players <= 0 else maxi(2, total_players)
 	var rel_idx = ((seat_index - local_seat) % count + count) % count
 	var angle = PI * 0.5 + float(rel_idx) * TAU / float(count)
-	var rx = 0.94 * _scale_xz
-	var rz = 0.54 * _scale_xz
+	var rx = 0.94 * _scale_x
+	var rz = 0.54 * _scale_z
 	return Vector3(cos(angle) * rx, 0.755, sin(angle) * rz)

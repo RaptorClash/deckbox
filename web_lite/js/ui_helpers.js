@@ -296,3 +296,46 @@ export function renderLobbyScreen(refs, lobbyState, localClientId = '') {
     }
   }
 }
+
+/**
+ * Renders a compact overlapping visual trick pile badge for Wizard players.
+ * @param {number} tricksWon
+ * @param {number} bid
+ * @param {boolean} [secretActive]
+ * @returns {HTMLElement}
+ */
+export function createWizardTrickStackEl(tricksWon, bid, secretActive = false) {
+  const doc = globalThis.document;
+  const won = Math.max(0, Number(tricksWon) || 0);
+  const bNum = Number(bid);
+  const hasBid = !secretActive && Number.isFinite(bNum) && bNum >= 0;
+
+  let statusClass = 'wizard-trick-stack--neutral';
+  if (hasBid) {
+    if (won === bNum) statusClass = 'wizard-trick-stack--exact';
+    else if (won > bNum) statusClass = 'wizard-trick-stack--over';
+    else statusClass = 'wizard-trick-stack--under';
+  }
+
+  const wrap = doc.createElement('div');
+  wrap.className = `wizard-trick-stack ${statusClass}`;
+  const bidText = secretActive ? '?' : (hasBid ? String(bNum) : '-');
+  wrap.setAttribute('aria-label', `Stiche ${won} von ${bidText}`);
+
+  const pipsRow = doc.createElement('div');
+  pipsRow.className = 'wizard-trick-pips';
+  const visiblePips = Math.min(won, 6);
+  for (let i = 0; i < visiblePips; i++) {
+    const pip = doc.createElement('span');
+    pip.className = 'wizard-trick-pip';
+    pipsRow.appendChild(pip);
+  }
+  wrap.appendChild(pipsRow);
+
+  const label = doc.createElement('span');
+  label.className = 'wizard-trick-count';
+  label.textContent = `${won}/${bidText}`;
+  wrap.appendChild(label);
+
+  return wrap;
+}

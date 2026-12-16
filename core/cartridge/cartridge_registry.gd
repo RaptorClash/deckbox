@@ -75,3 +75,14 @@ func auto_register_builtin_cartridges() -> void:
 				"min_players": 2,
 				"max_players": 999
 			})
+
+	const WIZARD_PATH = "res://games/wizard/wizard_cartridge.gd"
+	if ResourceLoader.exists(WIZARD_PATH):
+		var wiz_script = load(WIZARD_PATH)
+		if wiz_script != null:
+			register_cartridge("wizard", wiz_script, {
+				"game_id": "wizard",
+				"display_name": "Zauber-Stiche",
+				"min_players": 3,
+				"max_players": 6
+			})

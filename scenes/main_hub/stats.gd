@@ -10,7 +10,8 @@ const UIThemeScript = preload("res://core/visuals/deckbox_ui_theme.gd")
 const I18nServiceScript = preload("res://core/i18n/i18n_service.gd")
 
 const GAME_DISPLAY_NAMES: Dictionary = {
-	"uno": "Alle Ablegen!"
+	"uno": "Alle Ablegen!",
+	"wizard": "Zauber-Stiche"
 }
 
 var _stats_svc: RefCounted
