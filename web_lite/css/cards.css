@@ -437,3 +437,89 @@
 .card--blind-own {
   border: 2px dashed #c084fc !important;
 }
+
+/* ==========================================================================
+   3 Dedicated Wizard Card Decks (Parchment Tarot, Arcane Dark-Foil, Royal)
+   ========================================================================== */
+.card--wizard-deck::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(212, 175, 55, 0.55);
+  pointer-events: none;
+}
+
+.card--wizard-deck .card__center {
+  flex-direction: column;
+  gap: 2px;
+  background: transparent !important;
+  transform: none !important;
+  border-radius: 8px;
+}
+
+.card--wizard-deck .card__wizard-crest {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.card--wizard-deck .card__wizard-suit {
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+/* Deck 1: Pergament & Gold (Tarot) */
+.card--wizard-deck.card--skin-wizard_parchment {
+  background: linear-gradient(155deg, #f6edd8 0%, #eadbb8 100%);
+  border: 2px solid #c99a3b;
+  color: #2b1d0e;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(201, 154, 59, 0.35);
+}
+
+.card--wizard-deck.card--skin-wizard_parchment.card--red { color: #991b1b; border-color: #b91c1c; }
+.card--wizard-deck.card--skin-wizard_parchment.card--blue { color: #1e40af; border-color: #1d4ed8; }
+.card--wizard-deck.card--skin-wizard_parchment.card--green { color: #166534; border-color: #15803d; }
+.card--wizard-deck.card--skin-wizard_parchment.card--yellow { color: #92400e; border-color: #d97706; }
+
+.card--wizard-deck.card--skin-wizard_parchment.card--back {
+  background: radial-gradient(circle at center, #1e3a6e 0%, #0f1b38 78%) !important;
+  border: 2px solid #d4af37 !important;
+  color: #f6d365 !important;
+}
+
+/* Deck 2: Arkanes Dark-Foil */
+.card--wizard-deck.card--skin-wizard_arcane {
+  background: linear-gradient(160deg, #15192e 0%, #0b0e1c 100%);
+  border: 2px solid #7c3aed;
+  color: #e2e8f0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.72), 0 0 10px rgba(124, 58, 237, 0.25);
+}
+
+.card--wizard-deck.card--skin-wizard_arcane.card--red { border-color: #fb7185; color: #fda4af; }
+.card--wizard-deck.card--skin-wizard_arcane.card--blue { border-color: #38bdf8; color: #7dd3fc; }
+.card--wizard-deck.card--skin-wizard_arcane.card--green { border-color: #34d399; color: #6ee7b7; }
+.card--wizard-deck.card--skin-wizard_arcane.card--yellow { border-color: #fbbf24; color: #fde68a; }
+
+.card--wizard-deck.card--skin-wizard_arcane.card--back {
+  background: radial-gradient(circle at center, #2e1065 0%, #090b16 80%) !important;
+  border: 2px solid #a855f7 !important;
+  color: #38bdf8 !important;
+}
+
+/* Deck 3: Klassisches Edel-Deck */
+.card--wizard-deck.card--skin-wizard_royal {
+  background: linear-gradient(170deg, #ffffff 0%, #f1ede2 100%);
+  border: 2px solid #1e293b;
+  color: #0f172a;
+}
+
+.card--wizard-deck.card--skin-wizard_royal.card--red { color: #b91c1c; }
+.card--wizard-deck.card--skin-wizard_royal.card--blue { color: #1d4ed8; }
+.card--wizard-deck.card--skin-wizard_royal.card--green { color: #15803d; }
+.card--wizard-deck.card--skin-wizard_royal.card--yellow { color: #b45309; }
+
+.card--wizard-deck.card--skin-wizard_royal.card--back {
+  background: repeating-linear-gradient(45deg, #7f1d1d 0px, #7f1d1d 6px, #641515 6px, #641515 12px) !important;
+  border: 2px solid #f5e6c4 !important;
+  color: #fde68a !important;
+}

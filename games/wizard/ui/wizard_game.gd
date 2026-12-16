@@ -69,7 +69,9 @@ var colorblind_mode: bool = true
 var swipe_throw_enabled: bool = true
 
 var _rules_dialog: Control = null
-var _scoreboard_dialog: AcceptDialog = null
+var _scoreboard_overlay: ColorRect = null
+var _scoreboard_card: PanelContainer = null
+var _scoreboard_title_lbl: Label = null
 var _scoreboard_scroll: ScrollContainer = null
 var _scoreboard_grid: GridContainer = null
 var _local_human_ids: Array[String] = []
@@ -97,6 +99,7 @@ var direction_ring_3d: Node3D = null
 var draw_pile_3d_root: Node3D = null
 var trump_card_3d_root: Node3D = null
 var trick_cards_3d_root: Node3D = null
+var trick_piles_3d_root: Node3D = null
 var opponent_hands_3d_root: Node3D = null
 var player_hand_3d_root: Node3D = null
 var seat_turn_beacon_3d: OmniLight3D = null
@@ -156,6 +159,7 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var bid_buttons_flow: HFlowContainer = $HudLayer/BiddingPanel/BidBox/BidButtonsFlow
 @onready var bid_hint_lbl: Label = $HudLayer/BiddingPanel/BidBox/BidHintLabel
 @onready var trump_picker_panel: PanelContainer = $HudLayer/TrumpPickerPanel
+@onready var trump_title_lbl: Label = $HudLayer/TrumpPickerPanel/TrumpBox/TrumpTitle
 @onready var trump_buttons_flow: HFlowContainer = $HudLayer/TrumpPickerPanel/TrumpBox/TrumpButtonsFlow
 @onready var next_trick_panel: PanelContainer = $HudLayer/NextTrickPanel
 @onready var trick_winner_lbl: Label = $HudLayer/NextTrickPanel/NextTrickBox/TrickWinnerLabel
@@ -166,6 +170,10 @@ var _rng_visual: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var winner_label: Label = $RoundOverOverlay/RoundBox/WinnerLabel
 @onready var round_score_summary: Label = $RoundOverOverlay/RoundBox/RoundScoreSummary
 @onready var next_round_btn: Button = $RoundOverOverlay/RoundBox/Actions/NextRoundBtn
+@onready var open_block_btn: Button = $RoundOverOverlay/RoundBox/Actions/OpenBlockBtn
+@onready var back_hub_btn: Button = $RoundOverOverlay/RoundBox/Actions/BackHubBtn
+@onready var back_button: Button = $HudLayer/TopLeftBar/BackButton
+@onready var settings_toggle_btn: Button = $HudLayer/TopRightControls/SettingsToggleBtn
 
 func _ready() -> void:
 	_rng_visual.seed = 2026
@@ -232,7 +240,21 @@ func _apply_hud_accent_styles() -> void:
 		if p != null:
 			p.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(UIThemeScript.COL_GLASS_SURFACE, Color(0.45, 0.65, 1.0, 0.35), 14, 10))
 	if round_over_overlay != null:
-		round_over_overlay.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.04, 0.06, 0.11, 0.92), UIThemeScript.COL_BORDER_GOLD, 0, 24))
+		round_over_overlay.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.04, 0.06, 0.11, 0.94), UIThemeScript.COL_BORDER_GOLD, 0, 24))
+	if bidding_panel != null:
+		bidding_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.06, 0.09, 0.16, 0.94), UIThemeScript.COL_BORDER_GOLD, 16, 14))
+	if trump_picker_panel != null:
+		trump_picker_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.06, 0.09, 0.17, 0.96), UIThemeScript.COL_BORDER_GOLD, 18, 16))
+	if next_trick_panel != null:
+		next_trick_panel.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.06, 0.09, 0.16, 0.94), UIThemeScript.COL_BORDER_CYAN, 14, 12))
+	if next_round_btn != null:
+		UIThemeScript.apply_primary_button(next_round_btn, active_ui_style)
+	if next_trick_btn != null:
+		UIThemeScript.apply_primary_button(next_trick_btn, active_ui_style)
+	if open_block_btn != null:
+		UIThemeScript.apply_secondary_button(open_block_btn, active_ui_style)
+	if back_hub_btn != null:
+		UIThemeScript.apply_secondary_button(back_hub_btn, active_ui_style)
 	if curtain_overlay != null:
 		curtain_overlay.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.03, 0.04, 0.08, 0.98), UIThemeScript.COL_BORDER_CYAN, 0, 24))
 
@@ -284,13 +306,13 @@ func _init_drawer_controls() -> void:
 			view_mode_option.set_item_metadata(view_mode_option.item_count - 1, vm)
 
 	if trick_layout_option != null and trick_layout_option.item_count == 0:
-		trick_layout_option.add_item("◯ Sitzplatz-Kreis")
+		trick_layout_option.add_item(I18nServiceScript.t("wizard.ui.layout_slots_full"))
 		trick_layout_option.set_item_metadata(0, TablePlacementPolicyScript.MODE_TRICK_SLOTS)
-		trick_layout_option.add_item("▤ Horizontale Reihe")
+		trick_layout_option.add_item(I18nServiceScript.t("wizard.ui.layout_row_full"))
 		trick_layout_option.set_item_metadata(1, TablePlacementPolicyScript.MODE_TRICK_ROW)
 
 	if skin_option != null and skin_option.item_count == 0:
-		for sid in CardTextureGenScript.get_available_skin_ids():
+		for sid in CardTextureGenScript.get_available_skin_ids("wizard"):
 			skin_option.add_item(CardTextureGenScript.get_skin_display_name(sid))
 			skin_option.set_item_metadata(skin_option.item_count - 1, sid)
 
@@ -303,31 +325,66 @@ func _init_drawer_controls() -> void:
 		theme_option.set_item_metadata(2, "clean_25d")
 
 	if speed_option != null and speed_option.item_count == 0:
-		speed_option.add_item("Normal")
+		speed_option.add_item(I18nServiceScript.t("wizard.ui.speed_normal"))
 		speed_option.set_item_metadata(0, "normal")
-		speed_option.add_item("Schnell")
+		speed_option.add_item(I18nServiceScript.t("wizard.ui.speed_fast"))
 		speed_option.set_item_metadata(1, "fast")
-		speed_option.add_item("Sofort")
+		speed_option.add_item(I18nServiceScript.t("wizard.ui.speed_instant"))
 		speed_option.set_item_metadata(2, "instant")
 
 	if quality_option != null and quality_option.item_count == 0:
-		quality_option.add_item("Hoch")
+		quality_option.add_item(I18nServiceScript.t("wizard.ui.quality_high"))
 		quality_option.set_item_metadata(0, "high")
-		quality_option.add_item("Mittel")
+		quality_option.add_item(I18nServiceScript.t("wizard.ui.quality_medium"))
 		quality_option.set_item_metadata(1, "medium")
-		quality_option.add_item("Niedrig")
+		quality_option.add_item(I18nServiceScript.t("wizard.ui.quality_low"))
 		quality_option.set_item_metadata(2, "low")
 
 	if colorblind_btn != null:
 		colorblind_btn.button_pressed = colorblind_mode
 
 func apply_language() -> void:
+	if back_button != null:
+		back_button.text = I18nServiceScript.t("hud.hub_btn")
 	if scoreboard_btn != null:
 		scoreboard_btn.text = I18nServiceScript.t("wizard.ui.block_btn")
 	if layout_toggle_btn != null:
 		layout_toggle_btn.text = I18nServiceScript.t("wizard.ui.layout_row") if active_trick_layout == TablePlacementPolicyScript.MODE_TRICK_ROW else I18nServiceScript.t("wizard.ui.layout_slots")
 	if rules_btn != null:
-		rules_btn.text = I18nServiceScript.t("hud.rules")
+		rules_btn.text = I18nServiceScript.t("ui.rules.btn")
+	if settings_toggle_btn != null:
+		settings_toggle_btn.text = I18nServiceScript.t("hud.options_btn")
+	if bid_title_lbl != null:
+		bid_title_lbl.text = I18nServiceScript.t("wizard.ui.bid_prompt")
+	if trump_title_lbl != null:
+		trump_title_lbl.text = I18nServiceScript.t("wizard.ui.trump_prompt")
+	if next_trick_btn != null:
+		next_trick_btn.text = I18nServiceScript.t("wizard.ui.next_trick_btn")
+	if open_block_btn != null:
+		open_block_btn.text = I18nServiceScript.t("wizard.ui.block_title")
+	if back_hub_btn != null:
+		back_hub_btn.text = I18nServiceScript.t("hud.back_hub")
+	if _scoreboard_title_lbl != null:
+		_scoreboard_title_lbl.text = I18nServiceScript.t("wizard.ui.block_title")
+	if trick_layout_option != null and trick_layout_option.item_count >= 2:
+		trick_layout_option.set_item_text(0, I18nServiceScript.t("wizard.ui.layout_slots_full"))
+		trick_layout_option.set_item_text(1, I18nServiceScript.t("wizard.ui.layout_row_full"))
+	if skin_option != null:
+		for i in range(skin_option.item_count):
+			var sid := str(skin_option.get_item_metadata(i))
+			skin_option.set_item_text(i, CardTextureGenScript.get_skin_display_name(sid))
+	if speed_option != null and speed_option.item_count >= 3:
+		speed_option.set_item_text(0, I18nServiceScript.t("wizard.ui.speed_normal"))
+		speed_option.set_item_text(1, I18nServiceScript.t("wizard.ui.speed_fast"))
+		speed_option.set_item_text(2, I18nServiceScript.t("wizard.ui.speed_instant"))
+	if quality_option != null and quality_option.item_count >= 3:
+		quality_option.set_item_text(0, I18nServiceScript.t("wizard.ui.quality_high"))
+		quality_option.set_item_text(1, I18nServiceScript.t("wizard.ui.quality_medium"))
+		quality_option.set_item_text(2, I18nServiceScript.t("wizard.ui.quality_low"))
+	if colorblind_btn != null:
+		colorblind_btn.text = I18nServiceScript.t("settings.colorblind")
+	if cartridge != null:
+		refresh_display()
 
 func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 	var vp := target_size if (target_size.x > 0.0 and target_size.y > 0.0) else size
@@ -371,6 +428,26 @@ func apply_responsive_hud(target_size: Vector2 = Vector2.ZERO) -> void:
 		turn_timer_panel.offset_top = 64.0
 		turn_timer_panel.offset_bottom = 106.0
 
+	if _scoreboard_card != null and _scoreboard_scroll != null:
+		var sb_w := clampf(vp.x - 64.0, 420.0, 860.0)
+		var sb_h := clampf(vp.y - 84.0, 320.0, 560.0)
+		_scoreboard_card.custom_minimum_size = Vector2(sb_w, sb_h)
+		_scoreboard_scroll.custom_minimum_size = Vector2(sb_w - 40.0, sb_h - 84.0)
+
+	if bidding_panel != null:
+		var bid_w := minf(600.0, vp.x - 36.0)
+		bidding_panel.offset_left = -bid_w * 0.5
+		bidding_panel.offset_right = bid_w * 0.5
+		bidding_panel.offset_top = -328.0
+		bidding_panel.offset_bottom = -216.0
+
+	if next_trick_panel != null:
+		var nt_w := minf(480.0, vp.x - 36.0)
+		next_trick_panel.offset_left = -nt_w * 0.5
+		next_trick_panel.offset_right = nt_w * 0.5
+		next_trick_panel.offset_top = -270.0
+		next_trick_panel.offset_bottom = -212.0
+
 func configure_match(options: Dictionary = {}) -> void:
 	_last_options = options.duplicate(true)
 	_match_gen_id += 1
@@ -392,17 +469,23 @@ func configure_match(options: Dictionary = {}) -> void:
 	active_location_id = str(options.get("location_id", active_location_id))
 	active_jukebox_mode = str(options.get("jukebox_mode", active_jukebox_mode))
 	active_ui_style = UIThemeScript.normalize_style_id(str(options.get("ui_style", active_ui_style)))
-	colorblind_mode = bool(options.get("colorblind", colorblind_mode))
+	colorblind_mode = bool(options.get("colorblind_mode", options.get("colorblind", colorblind_mode)))
 
 	if options.has("trick_layout"):
 		active_trick_layout = str(options.get("trick_layout"))
 	cartridge.set_table_layout_mode(active_trick_layout)
 
 	var players: Array[Dictionary] = []
-	if options.has("players") and options["players"] is Array and (options["players"] as Array).size() >= 3:
-		for raw_p in options["players"]:
-			if raw_p is Dictionary:
-				players.append(raw_p.duplicate(true))
+	var raw_roster: Variant = options.get("players_roster", options.get("players", []))
+	if raw_roster is Array and not (raw_roster as Array).is_empty():
+		for raw_p in raw_roster:
+			if raw_p is Dictionary and players.size() < 6:
+				var entry: Dictionary = raw_p.duplicate(true)
+				entry["seat"] = players.size()
+				players.append(entry)
+		while players.size() < 3:
+			var pad_idx := players.size()
+			players.append({ "player_id": "p%d" % pad_idx, "seat": pad_idx, "name": "Bot %d" % pad_idx, "is_bot": true, "is_remote": false })
 	elif match_mode == "pass_and_play":
 		var p_count = clampi(int(options.get("human_count", options.get("player_count", 3))), 1, 6)
 		var bot_c = clampi(int(options.get("bot_count", 0)), 0, 6 - p_count)
@@ -453,7 +536,7 @@ func configure_match(options: Dictionary = {}) -> void:
 
 	_update_table_qr_badge(options)
 	set_bot_speed(speed_m)
-	active_card_skin = CardTextureGenScript.normalize_skin(skin_m)
+	active_card_skin = CardTextureGenScript.normalize_skin(skin_m, "wizard")
 	_sync_option_by_meta(skin_option, active_card_skin)
 	_sync_option_by_meta(trick_layout_option, active_trick_layout)
 	active_view_mode = view_m if view_m in VALID_VIEW_MODES else "full_3d"
@@ -574,7 +657,7 @@ func set_quality_preset(preset: String) -> void:
 		active_table_3d.apply_quality_preset(active_quality_preset)
 
 func set_card_skin(skin_id: String) -> void:
-	active_card_skin = CardTextureGenScript.normalize_skin(skin_id)
+	active_card_skin = CardTextureGenScript.normalize_skin(skin_id, "wizard")
 	_sync_option_by_meta(skin_option, active_card_skin)
 	refresh_display()
 
@@ -635,6 +718,10 @@ func _setup_3d_table_elements() -> void:
 	trick_cards_3d_root.position = Vector3(0.04, center_y, 0.0)
 	active_table_3d.add_child(trick_cards_3d_root)
 
+	trick_piles_3d_root = Node3D.new()
+	trick_piles_3d_root.name = "TrickPiles3DRoot"
+	active_table_3d.add_child(trick_piles_3d_root)
+
 	opponent_hands_3d_root = Node3D.new()
 	active_table_3d.add_child(opponent_hands_3d_root)
 
@@ -664,6 +751,48 @@ func _get_seat_3d_anchor(seat_index: int, total_players: int = 4, local_seat: in
 	var rel = posmod(seat_index - local_seat, maxi(3, total_players))
 	var ang = PI * 0.5 + float(rel) * TAU / float(maxi(3, total_players))
 	return Vector3(cos(ang) * 0.78, 0.755, sin(ang) * 0.47)
+
+func _get_trick_pile_3d_anchor(seat_index: int, total_players: int = 4, local_seat: int = 0) -> Vector3:
+	var seat_pos := _get_seat_3d_anchor(seat_index, total_players, local_seat)
+	if active_view_mode != "table_role" and seat_index == local_seat:
+		return Vector3(0.32, seat_pos.y + 0.002, 0.34)
+	var to_center := Vector3(-seat_pos.x, 0.0, -seat_pos.z)
+	var dir_c := to_center.normalized() if not to_center.is_zero_approx() else Vector3(0.0, 0.0, -1.0)
+	var tangent := Vector3(-dir_c.z, 0.0, dir_c.x)
+	return seat_pos + dir_c * 0.11 + tangent * 0.17
+
+func _rebuild_trick_piles_3d(pub_state: Dictionary, total_players: int, my_seat: int) -> void:
+	if trick_piles_3d_root == null or CardMeshScene == null:
+		return
+	for ch in trick_piles_3d_root.get_children():
+		trick_piles_3d_root.remove_child(ch)
+		ch.queue_free()
+	for p in pub_state.get("players", []):
+		var won := int(p.get("tricks_won", 0))
+		if won <= 0:
+			continue
+		var s_idx := int(p.get("seat", 0))
+		var pile_pos := _get_trick_pile_3d_anchor(s_idx, total_players, my_seat)
+		var pile_holder := Node3D.new()
+		pile_holder.name = "TrickPileSeat_%d" % s_idx
+		pile_holder.position = pile_pos
+		var look_dir := Vector3(0.0, pile_pos.y, 0.0) - pile_pos
+		if not look_dir.is_zero_approx():
+			pile_holder.transform.basis = Basis.looking_at(look_dir.normalized(), Vector3.UP)
+		trick_piles_3d_root.add_child(pile_holder)
+
+		var packet_count := mini(won, 12)
+		for t_idx in range(packet_count):
+			var pkt := CardMeshScene.instantiate()
+			if pkt == null:
+				continue
+			var x_off := float((t_idx % 3) - 1) * 0.005
+			var z_off := float(t_idx / 3) * 0.004
+			pkt.position = Vector3(x_off, 0.004 + float(t_idx) * 0.0055, z_off)
+			pkt.rotation_degrees = Vector3(0.0, 18.0 if (t_idx % 2 == 0) else -18.0, 180.0)
+			pkt.scale = Vector3.ONE * 1.48
+			CardTextureGenScript.apply_card_materials_to_mesh(pkt, { "masked": true }, active_card_skin, colorblind_mode, false)
+			pile_holder.add_child(pkt)
 
 func _compute_trick_card_local_pos(entry: Dictionary, play_idx: int, total_players: int, my_seat: int) -> Vector3:
 	var card_d: Dictionary = entry.get("card", {})
@@ -793,7 +922,7 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 						crown_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 						crown_pill.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.24, 0.17, 0.02, 0.94), Color(1.0, 0.84, 0.20, 1.0), 999, 4))
 						var c_lbl := Label.new()
-						c_lbl.text = "👑 FÜHRT"
+						c_lbl.text = I18nServiceScript.t("wizard.ui.leading_badge")
 						c_lbl.add_theme_font_size_override("font_size", 11)
 						c_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48))
 						crown_pill.add_child(c_lbl)
@@ -836,6 +965,7 @@ func _sync_3d_table_state(pub_state: Dictionary, my_view: Dictionary) -> void:
 					CardTextureGenScript.apply_card_materials_to_mesh(card_3d, { "masked": true }, active_card_skin, colorblind_mode, false)
 				fan_holder.add_child(card_3d)
 
+	_rebuild_trick_piles_3d(pub_state, total_players, my_seat)
 	_rebuild_player_hand_3d(my_view, total_players, my_seat)
 
 	var active_seat := int(pub_state.get("current_turn_seat", 0))
@@ -989,13 +1119,19 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _scoreboard_overlay != null and _scoreboard_overlay.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			close_scoreboard_dialog()
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+		return
 	if _handle_3d_pointer_event(event) and get_viewport() != null:
 		get_viewport().set_input_as_handled()
 
 func _handle_3d_pointer_event(event: InputEvent) -> bool:
 	if event == null or event == _last_handled_event or active_view_mode != "full_3d":
 		return false
-	if (curtain_overlay != null and curtain_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible):
+	if (_scoreboard_overlay != null and _scoreboard_overlay.visible) or (curtain_overlay != null and curtain_overlay.visible) or (round_over_overlay != null and round_over_overlay.visible):
 		return false
 	if event is InputEventMouseMotion:
 		_last_handled_event = event
@@ -1154,7 +1290,7 @@ func _resolve_current_trick() -> void:
 	var total_p := maxi(3, pub_before.get("players", []).size())
 	var my_seat := int(cartridge.get_player_view(current_player_id).get("my_seat", 0))
 	if animator != null and active_table_3d != null and trick_cards_3d_root != null and animator.get_flight_duration() > 0.0:
-		var win_pos := _get_seat_3d_anchor(win_seat, total_p, my_seat) + Vector3(0.0, 0.06, 0.0)
+		var win_pos := _get_trick_pile_3d_anchor(win_seat, total_p, my_seat) + Vector3(0.0, 0.04, 0.0)
 		for idx in range(pub_before.get("current_trick", []).size()):
 			var entry: Dictionary = pub_before["current_trick"][idx]
 			var from_p := trick_cards_3d_root.global_position + _compute_trick_card_local_pos(entry, idx, total_p, my_seat)
@@ -1292,18 +1428,23 @@ func refresh_display() -> void:
 	if color_dot != null:
 		color_dot.color = SUIT_COLORS.get(trump_suit, SUIT_COLORS[""])
 	if active_color_label != null:
-		var trump_txt := trump_suit.to_upper() if not trump_suit.is_empty() else I18nServiceScript.t("wizard.ui.no_trump_short")
+		var trump_txt := I18nServiceScript.t("wizard.ui.suit_" + trump_suit) if not trump_suit.is_empty() else I18nServiceScript.t("wizard.ui.no_trump_short")
 		var sym := AccessibilitySymbolsScript.get_char(trump_suit) if (colorblind_mode and not trump_suit.is_empty()) else ""
-		active_color_label.text = "R%d/%d • %s %s • Stich %d/%d" % [round_num, total_rounds, trump_txt, sym, trick_num, round_num]
+		active_color_label.text = I18nServiceScript.t("wizard.ui.status_bar_fmt", {
+			"round": round_num,
+			"total": total_rounds,
+			"trump": ("%s %s" % [trump_txt, sym]).strip_edges(),
+			"trick": trick_num
+		})
 
 	if turn_label != null:
 		var active_p: Dictionary = cartridge.get_player_by_seat(turn_s)
 		var phase_lbl := ""
 		match phase:
-			"choosing_trump": phase_lbl = "Trumpfwahl"
-			"bidding": phase_lbl = "Ansage"
-			"trick_resolve": phase_lbl = "Stich-Auswertung"
-			_: phase_lbl = "Am Zug"
+			"choosing_trump": phase_lbl = I18nServiceScript.t("wizard.ui.phase_choosing_trump")
+			"bidding": phase_lbl = I18nServiceScript.t("wizard.ui.phase_bidding")
+			"trick_resolve": phase_lbl = I18nServiceScript.t("wizard.ui.phase_trick_resolve")
+			_: phase_lbl = I18nServiceScript.t("wizard.ui.phase_playing")
 		turn_label.text = "%s: %s" % [phase_lbl, str(active_p.get("name", "Player"))]
 
 	_rebuild_bidding_and_trump_ui(pub_state, my_view, curtain_shown, is_local_turn)
@@ -1314,7 +1455,7 @@ func refresh_display() -> void:
 	_sync_turn_timer_from_state(pub_state)
 	_check_round_or_match_over(pub_state)
 
-	if _scoreboard_dialog != null and _scoreboard_dialog.visible:
+	if _scoreboard_overlay != null and _scoreboard_overlay.visible:
 		_populate_scoreboard_grid()
 
 	match_state_changed.emit(pub_state)
@@ -1331,15 +1472,20 @@ func _rebuild_bidding_and_trump_ui(pub_state: Dictionary, my_view: Dictionary, c
 			for ch in trump_buttons_flow.get_children():
 				trump_buttons_flow.remove_child(ch)
 				ch.queue_free()
+			var suit_icons := { "blue": "💧", "green": "🌿", "red": "🔥", "yellow": "⚡" }
 			for s in ["blue", "green", "red", "yellow"]:
 				var btn := Button.new()
-				btn.custom_minimum_size = Vector2(96, 42)
-				btn.text = "%s %s" % [AccessibilitySymbolsScript.get_char(s), s.capitalize()]
+				btn.custom_minimum_size = Vector2(108, 44)
+				var s_col: Color = SUIT_COLORS.get(s, Color.WHITE)
+				btn.add_theme_stylebox_override("normal", UIThemeScript.make_glass_panel(s_col.darkened(0.62), s_col.lightened(0.25), 10, 8))
+				btn.add_theme_stylebox_override("hover", UIThemeScript.make_glass_panel(s_col.darkened(0.45), s_col.lightened(0.45), 10, 8))
+				btn.text = "%s %s %s" % [suit_icons.get(s, ""), AccessibilitySymbolsScript.get_char(s), I18nServiceScript.t("wizard.ui.suit_" + s)]
 				btn.pressed.connect(_on_trump_chosen.bind(s))
 				trump_buttons_flow.add_child(btn)
 			if bool(pub_state.get("wizard_trump_allow_none", false)):
 				var nb := Button.new()
-				nb.custom_minimum_size = Vector2(120, 42)
+				nb.custom_minimum_size = Vector2(130, 44)
+				UIThemeScript.apply_secondary_button(nb, active_ui_style)
 				nb.text = I18nServiceScript.t("wizard.ui.no_trump_short")
 				nb.pressed.connect(_on_trump_chosen.bind("none"))
 				trump_buttons_flow.add_child(nb)
@@ -1359,9 +1505,10 @@ func _rebuild_bidding_and_trump_ui(pub_state: Dictionary, my_view: Dictionary, c
 				btn.text = str(b)
 				if b == forb:
 					btn.disabled = true
-					btn.modulate = Color(1.0, 0.35, 0.35, 0.65)
+					btn.add_theme_stylebox_override("disabled", UIThemeScript.make_glass_panel(Color(0.32, 0.08, 0.10, 0.72), Color(0.95, 0.30, 0.30, 0.85), 8, 4))
 					btn.tooltip_text = I18nServiceScript.t("wizard.ui.forbidden_bid_hint", { "bid": forb, "round": r_num })
 				else:
+					UIThemeScript.apply_secondary_button(btn, active_ui_style)
 					btn.pressed.connect(_on_bid_button_pressed.bind(b))
 				bid_buttons_flow.add_child(btn)
 			if bid_hint_lbl != null:
@@ -1378,14 +1525,14 @@ func _rebuild_bidding_and_trump_ui(pub_state: Dictionary, my_view: Dictionary, c
 		if show_nt and trick_winner_lbl != null:
 			var win_seat := int(pub_state.get("last_trick_winner_seat", 0))
 			var win_p: Dictionary = cartridge.get_player_by_seat(win_seat)
-			trick_winner_lbl.text = "👑 %s gewinnt den Stich!" % str(win_p.get("name", "Spieler"))
+			trick_winner_lbl.text = I18nServiceScript.t("wizard.ui.trick_winner_fmt", { "name": str(win_p.get("name", "Player")) })
 
 	if turn_hint_panel != null and turn_hint_label != null:
 		if curtain_shown or active_view_mode == "table_role" or (phase in ["round_summary", "match_over"]):
 			turn_hint_panel.visible = false
 		elif phase == "playing_trick" and not is_local_turn:
 			turn_hint_panel.visible = true
-			turn_hint_label.text = "⏳ Warte auf deinen Zug..."
+			turn_hint_label.text = I18nServiceScript.t("wizard.ui.wait_turn")
 		else:
 			turn_hint_panel.visible = false
 
@@ -1421,17 +1568,35 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 		vbox.add_child(name_lbl)
 
 		var b_val := int(p.get("bid", -1))
-		var b_txt := "?" if (bool(pub_state.get("secret_bidding_active", false)) and bool(p.get("has_bid", false))) else ("-" if b_val < 0 else str(b_val))
+		var w_val := int(p.get("tricks_won", 0))
+		var secret_bid := bool(pub_state.get("secret_bidding_active", false)) and bool(p.get("has_bid", false))
+		var b_txt := "?" if secret_bid else ("-" if b_val < 0 else str(b_val))
+		var stats_row := HBoxContainer.new()
+		stats_row.add_theme_constant_override("separation", 6)
+		var stack_ctrl := _make_mini_trick_stack_control(w_val, b_val, secret_bid)
+		stats_row.add_child(stack_ctrl)
 		var stats_lbl := Label.new()
-		stats_lbl.text = "Stiche: %d/%s • %d Pkt" % [int(p.get("tricks_won", 0)), b_txt, int(p.get("score", 0))]
+		stats_lbl.text = "%s: %d/%s • %d %s" % [I18nServiceScript.t("wizard.ui.tricks_short"), w_val, b_txt, int(p.get("score", 0)), I18nServiceScript.t("wizard.ui.pts_short")]
 		stats_lbl.add_theme_font_size_override("font_size", 12)
-		stats_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.38) if is_active else Color(0.78, 0.90, 1.0))
-		vbox.add_child(stats_lbl)
+		var stat_col := Color(0.78, 0.90, 1.0)
+		if b_val >= 0 and not secret_bid:
+			if w_val == b_val:
+				stat_col = Color(0.45, 0.95, 0.62)
+			elif w_val > b_val:
+				stat_col = Color(1.0, 0.48, 0.48)
+		elif is_active:
+			stat_col = Color(1.0, 0.86, 0.38)
+		stats_lbl.add_theme_color_override("font_color", stat_col)
+		stats_row.add_child(stats_lbl)
+		vbox.add_child(stats_row)
 
 		if opp_vis.has(str(p_seat)):
 			var oc: Dictionary = opp_vis[str(p_seat)]
 			var vis_lbl := Label.new()
-			vis_lbl.text = "Stirn: %s %s" % [str(oc.get("color", "")).to_upper(), str(oc.get("value", "")).to_upper()]
+			vis_lbl.text = I18nServiceScript.t("wizard.ui.forehead_fmt", {
+				"color": str(oc.get("color", "")).to_upper(),
+				"value": str(oc.get("value", "")).to_upper()
+			})
 			vis_lbl.add_theme_font_size_override("font_size", 11)
 			vis_lbl.add_theme_color_override("font_color", Color(0.95, 0.75, 1.0))
 			vbox.add_child(vis_lbl)
@@ -1444,6 +1609,44 @@ func _rebuild_opponent_badges(pub_state: Dictionary, my_view: Dictionary) -> voi
 		var cx := vp_size.x * 0.5 + cos(ang) * vp_size.x * 0.40
 		var cy := vp_size.y * 0.42 + sin(ang) * vp_size.y * 0.34
 		badge.position = Vector2(clampf(cx - 64.0, 16.0, vp_size.x - 165.0), clampf(cy - 26.0, 72.0, vp_size.y - 195.0))
+
+func _make_mini_trick_stack_control(won: int, bid_val: int, secret_bid: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", -5)
+	var shown := mini(won, 5)
+	var pip_col := Color(0.32, 0.56, 0.92)
+	var pip_border := Color(0.92, 0.78, 0.32)
+	if bid_val >= 0 and not secret_bid:
+		if won == bid_val:
+			pip_col = Color(0.18, 0.68, 0.38)
+			pip_border = Color(0.55, 0.98, 0.68)
+		elif won > bid_val:
+			pip_col = Color(0.72, 0.22, 0.24)
+			pip_border = Color(1.0, 0.58, 0.58)
+	for i in range(shown):
+		var pip := PanelContainer.new()
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.custom_minimum_size = Vector2(9, 13)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = pip_col
+		sb.border_color = pip_border
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(2)
+		pip.add_theme_stylebox_override("panel", sb)
+		row.add_child(pip)
+	if won == 0:
+		var empty_pip := PanelContainer.new()
+		empty_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		empty_pip.custom_minimum_size = Vector2(9, 13)
+		var sb_e := StyleBoxFlat.new()
+		sb_e.bg_color = Color(0.15, 0.18, 0.26, 0.45)
+		sb_e.border_color = Color(0.45, 0.52, 0.65, 0.45)
+		sb_e.set_border_width_all(1)
+		sb_e.set_corner_radius_all(2)
+		empty_pip.add_theme_stylebox_override("panel", sb_e)
+		row.add_child(empty_pip)
+	return row
 
 func _rebuild_host_roster_strip(pub_state: Dictionary, my_view: Dictionary) -> void:
 	if host_roster_panel == null or host_roster_flow == null:
@@ -1464,13 +1667,20 @@ func _rebuild_host_roster_strip(pub_state: Dictionary, my_view: Dictionary) -> v
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.24, 0.19, 0.08, 0.94) if is_active else Color(0.09, 0.12, 0.19, 0.85), Color(1.0, 0.82, 0.25, 0.95) if is_active else Color(1.0, 1.0, 1.0, 0.15), 999, 6))
 		var b_val := int(p.get("bid", -1))
-		var b_txt := "?" if (bool(pub_state.get("secret_bidding_active", false)) and bool(p.get("has_bid", false))) else ("-" if b_val < 0 else str(b_val))
+		var w_val := int(p.get("tricks_won", 0))
+		var secret_bid := bool(pub_state.get("secret_bidding_active", false)) and bool(p.get("has_bid", false))
+		var b_txt := "?" if secret_bid else ("-" if b_val < 0 else str(b_val))
 		var dealer_tag := " 🃏" if p_seat == dealer_s else ""
 		var icon := "🤖" if bool(p.get("is_bot", false)) else ("👑" if p_seat == my_seat else "👤")
+		var hbox := HBoxContainer.new()
+		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_theme_constant_override("separation", 6)
+		hbox.add_child(_make_mini_trick_stack_control(w_val, b_val, secret_bid))
 		var lbl := Label.new()
 		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.text = "%s %s%s · %d/%s · %dP" % [icon, str(p.get("name", "")), dealer_tag, int(p.get("tricks_won", 0)), b_txt, int(p.get("score", 0))]
-		chip.add_child(lbl)
+		lbl.text = "%s %s%s · %d/%s · %dP" % [icon, str(p.get("name", "")), dealer_tag, w_val, b_txt, int(p.get("score", 0))]
+		hbox.add_child(lbl)
+		chip.add_child(hbox)
 		host_roster_flow.add_child(chip)
 
 func _check_round_or_match_over(pub_state: Dictionary) -> void:
@@ -1488,17 +1698,19 @@ func _check_round_or_match_over(pub_state: Dictionary) -> void:
 		return int(a.get("score", 0)) > int(b.get("score", 0))
 	)
 
+	var medals: Array[String] = ["🥇", "🥈", "🥉"]
 	var lines: Array[String] = []
 	for idx in range(sorted_p.size()):
 		var p: Dictionary = sorted_p[idx]
-		lines.append("#%d  %s — %d Punkte" % [idx + 1, str(p.get("name", "")), int(p.get("score", 0))])
+		var rank_tag: String = medals[idx] if idx < medals.size() else ("#%d" % (idx + 1))
+		lines.append("%s  %s — %d %s" % [rank_tag, str(p.get("name", "")), int(p.get("score", 0)), I18nServiceScript.t("wizard.ui.pts_short")])
 
 	if phase == "match_over":
 		var top_name := str(sorted_p[0].get("name", "")) if not sorted_p.is_empty() else ""
 		if winner_label != null:
-			winner_label.text = "🏆 %s gewinnt Zauber-Stiche!" % top_name
+			winner_label.text = I18nServiceScript.t("wizard.ui.match_winner_fmt", { "name": top_name })
 		if next_round_btn != null:
-			next_round_btn.text = "Nochmal spielen"
+			next_round_btn.text = I18nServiceScript.t("wizard.ui.play_again")
 		if not _match_recorded and stats_svc != null:
 			_match_recorded = true
 			if sfx_player != null:
@@ -1513,26 +1725,87 @@ func _check_round_or_match_over(pub_state: Dictionary) -> void:
 			})
 	else:
 		if winner_label != null:
-			winner_label.text = "Runde %d / %d abgeschlossen" % [int(pub_state.get("round_number", 1)), int(pub_state.get("total_rounds", 15))]
+			winner_label.text = I18nServiceScript.t("wizard.ui.round_done_fmt", {
+				"round": int(pub_state.get("round_number", 1)),
+				"total": int(pub_state.get("total_rounds", 15))
+			})
 		if next_round_btn != null:
-			next_round_btn.text = "Nächste Runde →"
+			next_round_btn.text = I18nServiceScript.t("wizard.ui.next_round_btn")
 
 	if round_score_summary != null:
 		round_score_summary.text = "\n".join(lines)
 
 func _init_scoreboard_dialog() -> void:
-	_scoreboard_dialog = AcceptDialog.new()
-	_scoreboard_dialog.title = "📜 Block der Wahrheit"
-	_scoreboard_dialog.min_size = Vector2i(660, 440)
-	_scoreboard_dialog.theme = UIThemeScript.create_theme(active_ui_style)
+	_scoreboard_overlay = ColorRect.new()
+	_scoreboard_overlay.name = "ScoreboardOverlay"
+	_scoreboard_overlay.color = Color(0.02, 0.03, 0.06, 0.78)
+	_scoreboard_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scoreboard_overlay.visible = false
+	_scoreboard_overlay.z_index = 60
+	_scoreboard_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_scoreboard_overlay.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			close_scoreboard_dialog()
+	)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_PASS
+	_scoreboard_overlay.add_child(center)
+
+	_scoreboard_card = PanelContainer.new()
+	_scoreboard_card.custom_minimum_size = Vector2(720, 460)
+	_scoreboard_card.add_theme_stylebox_override("panel", UIThemeScript.make_glass_panel(Color(0.05, 0.08, 0.14, 0.96), UIThemeScript.COL_BORDER_GOLD, 16, 20))
+	center.add_child(_scoreboard_card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	_scoreboard_card.add_child(vbox)
+
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 10)
+	_scoreboard_title_lbl = Label.new()
+	_scoreboard_title_lbl.text = I18nServiceScript.t("wizard.ui.block_title")
+	_scoreboard_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scoreboard_title_lbl.add_theme_font_size_override("font_size", 20)
+	_scoreboard_title_lbl.add_theme_color_override("font_color", UIThemeScript.COL_BORDER_GOLD)
+	hdr_row.add_child(_scoreboard_title_lbl)
+
+	var close_btn := Button.new()
+	close_btn.custom_minimum_size = Vector2(36, 36)
+	close_btn.text = "✕"
+	UIThemeScript.apply_secondary_button(close_btn, active_ui_style)
+	close_btn.pressed.connect(close_scoreboard_dialog)
+	hdr_row.add_child(close_btn)
+	vbox.add_child(hdr_row)
+
 	_scoreboard_scroll = ScrollContainer.new()
-	_scoreboard_scroll.custom_minimum_size = Vector2(620, 360)
+	_scoreboard_scroll.custom_minimum_size = Vector2(680, 380)
+	_scoreboard_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scoreboard_grid = GridContainer.new()
-	_scoreboard_grid.add_theme_constant_override("h_separation", 14)
+	_scoreboard_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scoreboard_grid.add_theme_constant_override("h_separation", 8)
 	_scoreboard_grid.add_theme_constant_override("v_separation", 6)
 	_scoreboard_scroll.add_child(_scoreboard_grid)
-	_scoreboard_dialog.add_child(_scoreboard_scroll)
-	add_child(_scoreboard_dialog)
+	vbox.add_child(_scoreboard_scroll)
+
+	add_child(_scoreboard_overlay)
+
+func _make_scoreboard_cell(txt: String, bg: Color, text_col: Color, bold_size: int = 13) -> PanelContainer:
+	var cell := PanelContainer.new()
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(6)
+	cell.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = txt
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", bold_size)
+	lbl.add_theme_color_override("font_color", text_col)
+	cell.add_child(lbl)
+	return cell
 
 func _populate_scoreboard_grid() -> void:
 	if _scoreboard_grid == null or cartridge == null:
@@ -1545,47 +1818,38 @@ func _populate_scoreboard_grid() -> void:
 	var players_list: Array = pub.get("players", [])
 	_scoreboard_grid.columns = 1 + players_list.size()
 
-	var r_hdr := Label.new()
-	r_hdr.text = "Runde"
-	_scoreboard_grid.add_child(r_hdr)
+	var hdr_bg := Color(0.11, 0.16, 0.28, 0.92)
+	_scoreboard_grid.add_child(_make_scoreboard_cell(I18nServiceScript.t("wizard.ui.round_col"), hdr_bg, Color(0.85, 0.90, 1.0), 14))
 	for p in players_list:
-		var ph := Label.new()
-		ph.text = "%s (%d)" % [str(p.get("name", "")), int(p.get("score", 0))]
-		ph.add_theme_color_override("font_color", UIThemeScript.COL_BORDER_GOLD)
-		_scoreboard_grid.add_child(ph)
+		_scoreboard_grid.add_child(_make_scoreboard_cell("%s (%d)" % [str(p.get("name", "")), int(p.get("score", 0))], hdr_bg, UIThemeScript.COL_BORDER_GOLD, 14))
 
 	var rounds: Array = pub.get("scoreboard", {}).get("rounds", [])
-	for r_entry in rounds:
-		var rl := Label.new()
-		rl.text = "R%d" % int(r_entry.get("round", 0))
-		_scoreboard_grid.add_child(rl)
+	for r_idx in range(rounds.size()):
+		var r_entry: Dictionary = rounds[r_idx]
+		var row_bg := Color(0.08, 0.11, 0.18, 0.72) if (r_idx % 2 == 0) else Color(0.10, 0.14, 0.22, 0.72)
+		_scoreboard_grid.add_child(_make_scoreboard_cell("R%d" % int(r_entry.get("round", 0)), row_bg, Color(0.75, 0.85, 0.98), 13))
 		var entries: Dictionary = r_entry.get("entries", {})
 		for p in players_list:
 			var pid := str(p.get("player_id", ""))
 			var e: Dictionary = entries.get(pid, {})
-			var cl := Label.new()
 			var d := int(e.get("delta", 0))
-			cl.text = "%d/%d  (%s%d) → %d" % [int(e.get("won", 0)), int(e.get("bid", 0)), "+" if d >= 0 else "", d, int(e.get("total", 0))]
-			cl.add_theme_color_override("font_color", Color(0.45, 0.95, 0.60) if d > 0 else Color(1.0, 0.48, 0.45))
-			_scoreboard_grid.add_child(cl)
+			var col := Color(0.45, 0.95, 0.60) if d > 0 else Color(1.0, 0.48, 0.45)
+			var txt := "%d/%d  (%s%d) → %d" % [int(e.get("won", 0)), int(e.get("bid", 0)), "+" if d >= 0 else "", d, int(e.get("total", 0))]
+			_scoreboard_grid.add_child(_make_scoreboard_cell(txt, row_bg, col, 13))
 
 func open_scoreboard_dialog() -> bool:
-	if _scoreboard_dialog == null:
+	if _scoreboard_overlay == null:
 		return false
 	_populate_scoreboard_grid()
-	if DisplayServer.get_name().to_lower().contains("headless"):
-		_scoreboard_dialog.visible = true
-	else:
-		_scoreboard_dialog.popup_centered()
-		_scoreboard_dialog.visible = true
+	_scoreboard_overlay.visible = true
 	return true
 
 func close_scoreboard_dialog() -> void:
-	if _scoreboard_dialog != null:
-		_scoreboard_dialog.visible = false
+	if _scoreboard_overlay != null:
+		_scoreboard_overlay.visible = false
 
 func is_scoreboard_dialog_visible() -> bool:
-	return _scoreboard_dialog != null and _scoreboard_dialog.visible
+	return _scoreboard_overlay != null and _scoreboard_overlay.visible
 
 func _on_scoreboard_btn_pressed() -> void:
 	open_scoreboard_dialog()

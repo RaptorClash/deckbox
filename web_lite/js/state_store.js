@@ -54,6 +54,8 @@ export class StateStore {
       manualTrickAdvance: false,
       wizardTrumpAllowNone: false,
       wizardTrickLayout: 'row',
+      cardSkin: 'classic_arcade',
+      cardSkinManual: false,
       lobbyState: {
         phase: 'lobby',
         gameId: 'uno',
@@ -78,6 +80,15 @@ export class StateStore {
     if (this._state.wizardTrickLayout === next) return;
     const prevState = this.getState();
     this._state.wizardTrickLayout = next;
+    this._notifyListeners(this.getState(), prevState);
+  }
+
+  setCardSkin(skin) {
+    const clean = String(skin || '').trim().toLowerCase();
+    if (!clean || this._state.cardSkin === clean) return;
+    const prevState = this.getState();
+    this._state.cardSkin = clean;
+    this._state.cardSkinManual = true;
     this._notifyListeners(this.getState(), prevState);
   }
 
@@ -148,6 +159,13 @@ export class StateStore {
     this._state.seq = seq;
     if (payload.match_id !== undefined) this._state.matchId = payload.match_id;
     if (payload.game_id !== undefined && payload.game_id !== '') this._state.gameId = String(payload.game_id);
+    if (!this._state.cardSkinManual) {
+      if (payload.card_skin !== undefined && payload.card_skin !== '') {
+        this._state.cardSkin = String(payload.card_skin).toLowerCase();
+      } else if (this._state.gameId === 'wizard' && !String(this._state.cardSkin || '').startsWith('wizard_')) {
+        this._state.cardSkin = 'wizard_parchment';
+      }
+    }
     if (payload.status !== undefined) this._state.status = payload.status;
     if (payload.phase !== undefined) this._state.phase = String(payload.phase);
     if (payload.round_number !== undefined) this._state.roundNumber = Number(payload.round_number) || 1;

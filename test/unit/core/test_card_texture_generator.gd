@@ -166,3 +166,40 @@ func test_wizard_cards_10_to_13_wizard_and_jester() -> void:
 				if img_10.get_pixel(px, py) != img_b13.get_pixel(px, py):
 					corner_diffs += 1
 		assert_gt(corner_diffs, 5, "10 and 13 corner labels must render distinct digits in %s" % skin)
+
+func test_dedicated_wizard_skins_separation_and_distinct_artwork() -> void:
+	assert_not_null(_gen_script, "CardTextureGenerator script must exist")
+	var wiz_skins: Array[String] = _gen_script.get_available_skin_ids("wizard")
+	assert_has(wiz_skins, "wizard_parchment")
+	assert_has(wiz_skins, "wizard_arcane")
+	assert_has(wiz_skins, "wizard_royal")
+	assert_false("classic_arcade" in wiz_skins, "Wizard skin list must not expose UNO classic_arcade skin")
+	assert_false("minimal_dark" in wiz_skins, "Wizard skin list must not expose UNO minimal_dark skin")
+
+	# Backward-compatible UNO list still includes UNO skins
+	var uno_skins: Array[String] = _gen_script.get_available_skin_ids()
+	assert_has(uno_skins, "classic_arcade")
+	assert_has(uno_skins, "minimal_dark")
+
+	# Normalize skin defaults UNO skins to wizard_parchment when game_id is wizard
+	assert_eq(_gen_script.normalize_skin("classic_arcade", "wizard"), "wizard_parchment")
+	assert_eq(_gen_script.normalize_skin("wizard_arcane", "wizard"), "wizard_arcane")
+
+	var red7 := { "id": "r7", "color": "red", "value": "7" }
+	var wiz_card := { "id": "wiz_1", "color": "wild", "value": "wizard" }
+	var jes_card := { "id": "jes_1", "color": "wild", "value": "jester" }
+	var uno_red7_img: Image = _gen_script.get_card_front_texture(red7, "classic_arcade", true).get_image()
+	var uno_back_img: Image = _gen_script.get_card_back_texture("classic_arcade").get_image()
+
+	for wskin in ["wizard_parchment", "wizard_arcane", "wizard_royal"]:
+		var f_tex = _gen_script.get_card_front_texture(red7, wskin, true)
+		var w_tex = _gen_script.get_card_front_texture(wiz_card, wskin, true)
+		var j_tex = _gen_script.get_card_front_texture(jes_card, wskin, true)
+		var b_tex = _gen_script.get_card_back_texture(wskin)
+		assert_not_null(f_tex)
+		assert_not_null(w_tex)
+		assert_not_null(j_tex)
+		assert_not_null(b_tex)
+		assert_ne(f_tex.get_image().get_data(), uno_red7_img.get_data(), "Wizard %s front must differ completely from UNO classic_arcade" % wskin)
+		assert_ne(b_tex.get_image().get_data(), uno_back_img.get_data(), "Wizard %s back must differ completely from UNO classic_arcade" % wskin)
+		assert_ne(w_tex.get_image().get_data(), j_tex.get_image().get_data(), "Wizard and Jester art must differ in %s" % wskin)

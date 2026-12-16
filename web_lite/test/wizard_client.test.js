@@ -148,4 +148,43 @@ describe('Web-Lite Wizard Support', () => {
     assert.equal(blind.getAttribute('data-color'), null);
     assert.equal(blind.getAttribute('data-value'), null);
   });
+
+  it('4. StateStore syncs cardSkin from server payload and supports local Wizard skin switching', () => {
+    const store = new StateStore();
+    store.applyMessage({
+      v: 1,
+      type: 'PLAYER_VIEW_UPDATE',
+      seq: 8,
+      payload: {
+        game_id: 'wizard',
+        card_skin: 'wizard_arcane',
+        status: 'in_progress',
+        phase: 'playing_trick',
+        my_player_id: 'p0',
+        my_seat: 0,
+        my_hand: []
+      }
+    });
+    assert.equal(store.getState().cardSkin, 'wizard_arcane');
+    store.setCardSkin('wizard_royal');
+    assert.equal(store.getState().cardSkin, 'wizard_royal');
+  });
+
+  it('5. createWizardTrickStackEl renders accurate mini trick stack & bid status classes', async () => {
+    const uiHelpers = await import('../js/ui_helpers.js');
+    assert.equal(typeof uiHelpers.createWizardTrickStackEl, 'function');
+
+    const exact = uiHelpers.createWizardTrickStackEl(2, 2);
+    assert.equal(exact.classList.contains('wizard-trick-stack--exact'), true);
+    assert.equal(exact.querySelectorAll('.wizard-trick-pip').length, 2);
+
+    const over = uiHelpers.createWizardTrickStackEl(8, 3);
+    assert.equal(over.classList.contains('wizard-trick-stack--over'), true);
+    assert.equal(over.querySelectorAll('.wizard-trick-pip').length, 6);
+    assert.match(over.textContent, /8\/3/);
+
+    const zero = uiHelpers.createWizardTrickStackEl(0, 1);
+    assert.equal(zero.classList.contains('wizard-trick-stack--under'), true);
+    assert.equal(zero.querySelectorAll('.wizard-trick-pip').length, 0);
+  });
 });

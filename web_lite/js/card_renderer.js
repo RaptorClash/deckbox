@@ -15,6 +15,16 @@ export const COLOR_SYMBOLS = {
   wild: { name: 'Wild', char: '✱', shape: 'wild' }
 };
 
+export const WIZARD_SKIN_IDS = ['wizard_parchment', 'wizard_arcane', 'wizard_royal'];
+
+export const WIZARD_SUIT_GLYPHS = {
+  red: '🔥',
+  blue: '💧',
+  green: '🌿',
+  yellow: '⚡',
+  wild: '✦'
+};
+
 export const VALUE_LABELS = {
   '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
   '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
@@ -55,9 +65,18 @@ export class CardRenderer {
       return cardEl;
     }
 
+    const rawSkin = String(renderOptions.cardSkin || '').trim().toLowerCase();
+    const isWizardDeck = renderOptions.gameId === 'wizard' || WIZARD_SKIN_IDS.includes(rawSkin);
+    const wizardSkin = isWizardDeck
+      ? (WIZARD_SKIN_IDS.includes(rawSkin) ? rawSkin : 'wizard_parchment')
+      : '';
+
     // Masked opponent card handling (strict anti-leak)
     if (card.masked === true || card.masked === 'true' || card.masked === 1) {
       cardEl.classList.add('card--masked', 'card--back');
+      if (isWizardDeck) {
+        cardEl.classList.add('card--wizard-deck', `card--skin-${wizardSkin}`);
+      }
       if (card.blind_own === true) {
         cardEl.classList.add('card--blind-own');
         if (card.id) cardEl.setAttribute('data-card-id', String(card.id));
@@ -78,7 +97,7 @@ export class CardRenderer {
 
       const backLogo = doc.createElement('div');
       backLogo.classList.add('card__back-logo');
-      backLogo.textContent = card.blind_own === true ? '?' : 'DeckBox';
+      backLogo.textContent = card.blind_own === true ? '?' : (isWizardDeck ? '✦' : 'DeckBox');
       cardEl.appendChild(backLogo);
 
       // NEVER attach color or value attributes to masked cards
@@ -96,6 +115,9 @@ export class CardRenderer {
 
     // Visual classes
     cardEl.classList.add(`card--${color}`);
+    if (isWizardDeck) {
+      cardEl.classList.add('card--wizard-deck', `card--skin-${wizardSkin}`);
+    }
     if (chosenColor) {
       cardEl.classList.add('card--wild-chosen', `card--chosen-${chosenColor}`);
       cardEl.setAttribute('data-chosen-color', chosenColor);
@@ -147,9 +169,10 @@ export class CardRenderer {
     cardEl.setAttribute('aria-label', ariaText);
 
     // Corner badges with geometric symbol
-    const cornerTop = this._createCornerBadge(displayLabel, symbolInfo, 'top-left');
-    const centerDisplay = this._createCenterDisplay(displayLabel, symbolInfo, color);
-    const cornerBottom = this._createCornerBadge(displayLabel, symbolInfo, 'bottom-right');
+    const suitGlyph = isWizardDeck ? (WIZARD_SUIT_GLYPHS[chosenColor || color] || '✦') : '';
+    const cornerTop = this._createCornerBadge(displayLabel, symbolInfo, 'top-left', suitGlyph);
+    const centerDisplay = this._createCenterDisplay(displayLabel, symbolInfo, color, suitGlyph);
+    const cornerBottom = this._createCornerBadge(displayLabel, symbolInfo, 'bottom-right', suitGlyph);
 
     cardEl.appendChild(cornerTop);
     cardEl.appendChild(centerDisplay);
@@ -158,7 +181,7 @@ export class CardRenderer {
     return cardEl;
   }
 
-  _createCornerBadge(label, symbolInfo, position) {
+  _createCornerBadge(label, symbolInfo, position, suitGlyph = '') {
     const doc = globalThis.document;
     const badge = doc.createElement('div');
     badge.classList.add('card__badge', `card__badge--${position}`);
@@ -167,6 +190,14 @@ export class CardRenderer {
     valSpan.classList.add('card__val');
     valSpan.textContent = label;
     badge.appendChild(valSpan);
+
+    if (suitGlyph) {
+      const wizSym = doc.createElement('span');
+      wizSym.classList.add('card__wizard-suit');
+      wizSym.setAttribute('aria-hidden', 'true');
+      wizSym.textContent = suitGlyph;
+      badge.appendChild(wizSym);
+    }
 
     if (this.options.enableColorblindSymbols) {
       const symSpan = doc.createElement('span');
@@ -179,10 +210,18 @@ export class CardRenderer {
     return badge;
   }
 
-  _createCenterDisplay(label, symbolInfo, color) {
+  _createCenterDisplay(label, symbolInfo, color, suitGlyph = '') {
     const doc = globalThis.document;
     const center = doc.createElement('div');
     center.classList.add('card__center');
+
+    if (suitGlyph) {
+      const wizCrest = doc.createElement('span');
+      wizCrest.classList.add('card__wizard-crest');
+      wizCrest.setAttribute('aria-hidden', 'true');
+      wizCrest.textContent = suitGlyph;
+      center.appendChild(wizCrest);
+    }
 
     const mainVal = doc.createElement('span');
     mainVal.classList.add('card__main-val');
@@ -249,13 +288,19 @@ export class CardRenderer {
     return el;
   }
 
-  renderDeck(count, container) {
+  renderDeck(count, container, renderOptions = {}) {
     if (!container) return;
     container.replaceChildren();
 
     const doc = globalThis.document;
     const deckEl = doc.createElement('div');
     deckEl.classList.add('deck-stack');
+
+    const rawSkin = String(renderOptions.cardSkin || '').trim().toLowerCase();
+    const isWizardDeck = renderOptions.gameId === 'wizard' || WIZARD_SKIN_IDS.includes(rawSkin);
+    const wizardSkin = isWizardDeck
+      ? (WIZARD_SKIN_IDS.includes(rawSkin) ? rawSkin : 'wizard_parchment')
+      : '';
 
     if (count <= 0) {
       deckEl.classList.add('deck-stack--depleted');
@@ -267,7 +312,10 @@ export class CardRenderer {
       deckEl.setAttribute('aria-label', `Draw Pile (${count} cards)`);
       const back = doc.createElement('div');
       back.classList.add('card', 'card--back');
-      back.textContent = 'DeckBox';
+      if (isWizardDeck) {
+        back.classList.add('card--wizard-deck', `card--skin-${wizardSkin}`);
+      }
+      back.textContent = isWizardDeck ? '✦' : 'DeckBox';
       deckEl.appendChild(back);
 
       const countBadge = doc.createElement('span');

@@ -7,7 +7,7 @@ import { StateStore } from './state_store.js';
 import { CardRenderer } from './card_renderer.js';
 import { ActionDispatcher, canActOnCard } from './action_dispatcher.js';
 import { RoleController } from './role_controller.js';
-import { renderRulesBookContent, renderFlipBacksGrid, sortHand, buildWebSocketUrl, renderLobbyScreen } from './ui_helpers.js';
+import { renderRulesBookContent, renderFlipBacksGrid, sortHand, buildWebSocketUrl, renderLobbyScreen, createWizardTrickStackEl } from './ui_helpers.js';
 
 class WebSocketTransport {
   constructor(url, onMessage, onOpen, onClose) {
@@ -266,17 +266,25 @@ window.addEventListener('DOMContentLoaded', async () => {
       const badges = document.createElement('div');
       badges.className = 'opponent-chip__badges';
 
-      if (p.calledUno || p.cardCount === 1) {
-        const unoBadge = document.createElement('span');
-        unoBadge.className = 'opponent-chip__uno';
-        unoBadge.textContent = 'LETZTE!';
-        badges.appendChild(unoBadge);
+      if (state.gameId === 'wizard') {
+        const stackEl = createWizardTrickStackEl(
+          p.tricksWon ?? 0,
+          p.bid ?? -1,
+          Boolean(state.secretBiddingActive && p.hasBid)
+        );
+        badges.appendChild(stackEl);
+      } else {
+        if (p.calledUno || p.cardCount === 1) {
+          const unoBadge = document.createElement('span');
+          unoBadge.className = 'opponent-chip__uno';
+          unoBadge.textContent = 'LETZTE!';
+          badges.appendChild(unoBadge);
+        }
+        const countBadge = document.createElement('span');
+        countBadge.className = 'opponent-chip__count';
+        countBadge.textContent = `${p.cardCount ?? 0} K.`;
+        badges.appendChild(countBadge);
       }
-
-      const countBadge = document.createElement('span');
-      countBadge.className = 'opponent-chip__count';
-      countBadge.textContent = `${p.cardCount ?? 0} K.`;
-      badges.appendChild(countBadge);
 
       topRow.appendChild(badges);
       chip.appendChild(topRow);
@@ -604,6 +612,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     handContainer.classList.toggle('hand-tray--compact', !handGridMode && cardsToRender.length >= 8);
 
     cardRenderer.renderHand(cardsToRender, handContainer, {
+      gameId: state.gameId,
+      cardSkin: state.cardSkin,
       onClick: (card, e) => {
         const el = e && e.currentTarget;
         if (el && el.dataset && el.dataset.swipeHandled === '1') {
@@ -913,8 +923,28 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     const isWizard = (state.gameId === 'wizard');
-    const btnWizardLayout = document.getElementById('btn-wizard-layout');
+    const btnWizardSkin = document.getElementById('btn-wizard-skin');
+    const btnWizardSkin = document.getElementById('btn-wizard-skin');
+  if (btnWizardSkin) {
+    const WIZARD_SKINS = ['wizard_parchment', 'wizard_arcane', 'wizard_royal'];
+    btnWizardSkin.addEventListener('click', () => {
+      const cur = stateStore.getState().cardSkin;
+      const idx = WIZARD_SKINS.indexOf(cur);
+      const next = WIZARD_SKINS[(idx + 1) % WIZARD_SKINS.length];
+      stateStore.setCardSkin(next);
+    });
+  }
+  const btnWizardLayout = document.getElementById('btn-wizard-layout');
     const btnWizardBlock = document.getElementById('btn-wizard-block');
+    if (btnWizardSkin) {
+      btnWizardSkin.classList.toggle('btn-header-icon--hidden', !isWizard);
+      const skinLabels = {
+        wizard_parchment: '🎴 Pergament',
+        wizard_arcane: '🎴 Arcane',
+        wizard_royal: '🎴 Edel'
+      };
+      btnWizardSkin.textContent = skinLabels[state.cardSkin] || '🎴 Pergament';
+    }
     if (btnWizardLayout) {
       btnWizardLayout.classList.toggle('btn-header-icon--hidden', !isWizard);
       btnWizardLayout.textContent = state.wizardTrickLayout === 'slots' ? '◯ Kreis' : '▤ Reihe';
@@ -926,9 +956,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (btnUnoEl) btnUnoEl.hidden = isWizard;
     if (btnDrawEl) btnDrawEl.hidden = isWizard;
 
-    if (isWizard) {
-      renderWizardTableExtensions(state);
-    } else {
+    if (!isWizard) {
       const tp = document.getElementById('wizard-trump-picker');
       const bb = document.getElementById('wizard-bid-bar');
       const nt = document.getElementById('wizard-next-trick-bar');
@@ -971,8 +999,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     // 3. Draw Pile Deck
     const drawDeckContainer = document.getElementById('draw-deck-container');
     if (drawDeckContainer) {
-      cardRenderer.renderDeck(state.drawPileCount, drawDeckContainer);
+      cardRenderer.renderDeck(state.drawPileCount, drawDeckContainer, { gameId: state.gameId, cardSkin: state.cardSkin });
       drawDeckContainer.classList.toggle('deck-area--can-draw', Boolean(state.isMyTurn && roleController.getRole() === 'player'));
+    }
+
+    if (isWizard) {
+      renderWizardTableExtensions(state);
     }
 
     // 4. Direction Indicator
@@ -1100,7 +1132,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         slot.classList.add('trick-slot');
         if (isWinning) slot.classList.add('trick-slot--winning');
 
-        const cardEl = cardRenderer.renderCard(entry.card, { isPlayable: false, isWinning });
+        const cardEl = cardRenderer.renderCard(entry.card, { isPlayable: false, isWinning, gameId: state.gameId, cardSkin: state.cardSkin });
         const pl = entry.card.placement || {};
         const yaw = Number.isFinite(Number(pl.yaw_deg)) ? Number(pl.yaw_deg) : 0;
         cardEl.style.transform = `rotate(${yaw.toFixed(1)}deg)`;
@@ -1129,7 +1161,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (drawDeckContainer && state.trumpCard) {
       const trumpWrap = document.createElement('div');
       trumpWrap.className = 'wizard-trump-preview';
-      const tCardEl = cardRenderer.renderCard(state.trumpCard, { isPlayable: false });
+      const tCardEl = cardRenderer.renderCard(state.trumpCard, { isPlayable: false, gameId: state.gameId, cardSkin: state.cardSkin });
       trumpWrap.appendChild(tCardEl);
       drawDeckContainer.appendChild(trumpWrap);
     }
@@ -1237,6 +1269,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     body.appendChild(table);
   }
 
+  const btnWizardSkin = document.getElementById('btn-wizard-skin');
+  if (btnWizardSkin) {
+    const WIZARD_SKINS = ['wizard_parchment', 'wizard_arcane', 'wizard_royal'];
+    btnWizardSkin.addEventListener('click', () => {
+      const cur = stateStore.getState().cardSkin;
+      const idx = WIZARD_SKINS.indexOf(cur);
+      const next = WIZARD_SKINS[(idx + 1) % WIZARD_SKINS.length];
+      stateStore.setCardSkin(next);
+    });
+  }
   const btnWizardLayout = document.getElementById('btn-wizard-layout');
   if (btnWizardLayout) {
     btnWizardLayout.addEventListener('click', () => {

@@ -39,3 +39,45 @@ func test_main_menu_wizard_gallery_setup_and_conflict_banner() -> void:
 	menu._on_match_back_requested()
 	if menu._profile_svc != null:
 		menu._profile_svc.update_profile({ "last_selected_game": "uno" if prev_last_game == "wizard" else prev_last_game })
+
+func test_main_menu_wizard_two_column_cards_skin_switch_and_i18n() -> void:
+	var I18nSvc = preload("res://core/i18n/i18n_service.gd")
+	var prev_lang: String = I18nSvc.get_active_language()
+	I18nSvc.set_language("de")
+
+	var menu = load(MAIN_MENU_PATH).instantiate()
+	add_child_autofree(menu)
+	var prev_last_game := str(menu._profile_svc.get_profile().get("last_selected_game", "uno")) if menu._profile_svc != null else "uno"
+
+	assert_true(menu.select_game("wizard"))
+	assert_not_null(menu._wizard_modes_card, "Wizard setup must have left WizardModesCard matching UNO 2-column layout")
+	assert_not_null(menu._wizard_rules_card, "Wizard setup must have right WizardRulesCard matching UNO 2-column layout")
+	assert_true(menu._wizard_modes_card.visible)
+	assert_true(menu._wizard_rules_card.visible)
+
+	# Skin selector must switch to dedicated Wizard card decks
+	var skin_metas: Array[String] = []
+	for i in range(menu.skin_option.item_count):
+		skin_metas.append(str(menu.skin_option.get_item_metadata(i)))
+	assert_has(skin_metas, "wizard_parchment")
+	assert_has(skin_metas, "wizard_arcane")
+	assert_has(skin_metas, "wizard_royal")
+	assert_false("classic_arcade" in skin_metas)
+
+	# Switch back to UNO -> UNO skins return
+	assert_true(menu.select_game("uno"))
+	var uno_metas: Array[String] = []
+	for i in range(menu.skin_option.item_count):
+		uno_metas.append(str(menu.skin_option.get_item_metadata(i)))
+	assert_has(uno_metas, "classic_arcade")
+	assert_false("wizard_parchment" in uno_metas)
+
+	# Language switch updates Wizard setup labels
+	assert_true(menu.select_game("wizard"))
+	I18nSvc.set_language("en")
+	menu.apply_language()
+	assert_false("Runden-Modus" in menu._wizard_round_mode_label.text, "Wizard setup labels must translate to English")
+
+	I18nSvc.set_language(prev_lang)
+	if menu._profile_svc != null:
+		menu._profile_svc.update_profile({ "last_selected_game": prev_last_game })
